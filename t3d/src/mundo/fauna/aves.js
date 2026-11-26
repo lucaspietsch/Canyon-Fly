@@ -33,8 +33,8 @@ const ESP = {
   curicaca: { nome: "Curicaca", cientifico:"Theristicus caudatus", c: .72, p: { corpo: [.5, .48, .43], peito: [.82, .62, .36], cab: [.82, .66, .4], asa: [.34, .33, .31], cauda: [.2, .2, .2], bico: [.1, .1, .1] }, bico: .24, perna: .46, pescoco: .2, vo: 13, bat: 5, voz: "curicaca", cad: [8, 18] },
   gaviao: { nome: "Gavião-de-rabo-branco", cientifico:"Geranoaetus albicaudatus", c: .52, p: { corpo: [.34, .24, .16], peito: [.86, .8, .72], cab: [.3, .22, .15], asa: [.3, .22, .15], cauda: [.38, .32, .24], bico: [.1, .1, .1] }, bico: .1, perna: .12, vo: 11, bat: 4, asa: 2.2, voz: "gaviao", cad: [6, 12] }
 };
-ESP.papagaioRoxo={...ESP.papagaio,nome:'Papagaio-de-peito-roxo',cientifico:'Amazona vinacea'};
-const ALC = { gralha: 170, papagaio: 280, picapau: 120, sabia: 95, ticotico: 55, tucano: 160, queroquero: 170, curicaca: 230, gaviao: 250, coruja: 170, alarme: 130, ra: 90 };
+ESP.papagaioRoxo={...ESP.papagaio,nome:'Papagaio-de-peito-roxo',cientifico:'Amazona vinacea',voz:'papagaioRoxo'};
+const ALC = { gralha: 170, papagaio: 280, papagaioRoxo: 260, picapau: 120, sabia: 95, ticotico: 55, tucano: 160, queroquero: 170, curicaca: 230, gaviao: 250, coruja: 170, alarme: 130, ra: 90 };
 const PARTES = ["corpo", "peito", "cab", "bico", "cauda", "asaD", "asaE", "crista", "perna", "pescoco"];
 
 export function criarAves(M){
@@ -69,20 +69,50 @@ export function criarAves(M){
     g.connect(dest); o.start(t0); o.stop(t0 + dur + .05);
   }
   function toque(a, dest, t0, f, dur, vol){ const s = a.createBufferSource(), g = a.createGain(), fl = a.createBiquadFilter(); s.buffer = S.ruido; fl.type = "bandpass"; fl.frequency.value = f; fl.Q.value = 1.6; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + dur); s.connect(fl); fl.connect(g); g.connect(dest); s.start(t0, Math.random() * .1, dur + .02); }
+  /* trinado/aspereza: modula a amplitude do som (rolado "rrr") */
+  function aspera(a, dest, t0, dur, hz, prof = .7){ const g = a.createGain(), lf = a.createOscillator(), lg = a.createGain(); g.gain.value = 1 - prof / 2; lf.type = "square"; lf.frequency.value = hz; lg.gain.value = prof / 2; lf.connect(lg); lg.connect(g.gain); lf.start(t0); lf.stop(t0 + dur + .05); g.connect(dest); return g; }
+  /* VOZES (revisadas a pedido do Lucas), sintetizadas a partir de como cada espécie canta na natureza */
   const VOZ = {
-    gralha: (a, d, t, k) => { const n = 2 + Math.floor(rnd(0, 2 + k * 2)); for(let i = 0; i < n; i++) nota(a, d, t + i * .29, "sawtooth", rnd(820, 980), 600, .24, .3, 1250, 1.2, 30); },
-    papagaio: (a, d, t, k) => { const n = 3 + Math.floor(rnd(0, 3)); for(let i = 0; i < n; i++) nota(a, d, t + i * .15, "square", rnd(1400, 1700), 1000, .12, .17, 1800, 1.6, 42); },
-    picapau: (a, d, t, k) => { if(k > .5){ for(let i = 0; i < 9; i++) toque(a, d, t + i * .046, 1700 + rnd(-200, 200), .03, .5); } else for(let i = 0; i < 3; i++) nota(a, d, t + i * .11, "sawtooth", 2400, 1900, .09, .09, 2600, 2); },
-    sabia: (a, d, t) => { const n = 5 + Math.floor(rnd(0, 4)); let tt = t; for(let i = 0; i < n; i++){ const f = rnd(1800, 3200); nota(a, d, tt, "sine", f, f * rnd(.8, 1.25), rnd(.12, .3), .17, 0, 1, 7); tt += rnd(.14, .28); } },
-    ticotico: (a, d, t) => { const n = 2 + Math.floor(rnd(0, 3)); for(let i = 0; i < n; i++) nota(a, d, t + i * .09, "sine", rnd(4200, 5800), rnd(4800, 6200), .06, .1); },
-    tucano: (a, d, t) => { for(let i = 0; i < 3; i++){ nota(a, d, t + i * .42, "sawtooth", 430, 270, .28, .3, 720, .8); nota(a, d, t + i * .42, "square", 215, 135, .28, .1, 400, .8); } },
-    queroquero: (a, d, t, k) => { const n = k > .7 ? 5 : 3; for(let i = 0; i < n; i++){ nota(a, d, t + i * (k > .7 ? .17 : .26), "sawtooth", 2300, 1950, .1, .2, 2100, 2); nota(a, d, t + i * (k > .7 ? .17 : .26) + .09, "sawtooth", 1850, 1450, .11, .22, 1900, 2); } },
-    curicaca: (a, d, t) => { for(let i = 0; i < 3; i++) nota(a, d, t + i * .62, "sawtooth", 1250 - i * 60, 720, i ? .5 : .36, .28, 1000, 1.1, 18); },
-    gaviao: (a, d, t) => { nota(a, d, t, "sine", 3100, 2050, .9, .16, 0, 1, 22); },
+    /* Gralha-azul (Cyanocorax caeruleus): gritos fortes e roucos "chéi-chéi-chéi", em séries; às vezes um "kiô" mais limpo e nasal */
+    gralha: (a, d, t, k) => { const n = 3 + Math.floor(rnd(0, 2 + k * 3)); for(let i = 0; i < n; i++){ const t0 = t + i * rnd(.22, .3), f = rnd(900, 1150), r = aspera(a, d, t0, .2, rnd(55, 75), .8); nota(a, r, t0, "sawtooth", f, f * .72, .19, .32, 1400, 1.1); toque(a, r, t0, 2200, .12, .18); }
+      if(Math.random() < .35) nota(a, d, t + n * .27 + .1, "triangle", 1300, 1700, .16, .2, 1500, 2); },
+    /* Papagaio-charão (Amazona pretrei): grasnados ásperos e rolados "crrá-crrá", em bando, rápidos e altos */
+    papagaio: (a, d, t, k) => { const n = 3 + Math.floor(rnd(0, 4)); for(let i = 0; i < n; i++){ const t0 = t + i * rnd(.13, .2), f = rnd(1250, 1550), r = aspera(a, d, t0, .14, rnd(35, 48), .9); nota(a, r, t0, "square", f, f * rnd(.7, .85), .13, .18, 1700, 1.4); } },
+    /* Papagaio-de-peito-roxo (Amazona vinacea): voz mais grave e anasalada, "uêc-uêc" com subidas e um "kirrr" no fim */
+    papagaioRoxo: (a, d, t, k) => { const n = 2 + Math.floor(rnd(0, 3)); for(let i = 0; i < n; i++){ const t0 = t + i * rnd(.24, .32), f = rnd(720, 880); nota(a, d, t0, "sawtooth", f, f * 1.35, .17, .22, 1050, 2.2, 12); }
+      const tf = t + n * .3; nota(a, aspera(a, d, tf, .3, 28, .8), tf, "square", 1100, 950, .28, .14, 1300, 1.6); },
+    /* Pica-pau-do-campo (Colaptes campestris): série alta e clara "piu-piu-piu-piu" (ou "quip"), e o tamborilar no tronco quando pousado */
+    picapau: (a, d, t, k) => { if(k > .5){ for(let i = 0; i < 11; i++) toque(a, d, t + i * .052, 1600 + rnd(-150, 150), .028, .55); return; }
+      const n = 5 + Math.floor(rnd(0, 5)); for(let i = 0; i < n; i++) nota(a, d, t + i * .16, "triangle", 2350 - i * 15, 1950 - i * 15, .1, .16, 2200, 1.6); },
+    /* Sabiá-laranjeira (Turdus rufiventris): frases melodiosas de flauta, variadas, com pausas; repete motivos */
+    sabia: (a, d, t) => { const motivo = Array.from({ length: 3 + Math.floor(rnd(0, 3)) }, () => [rnd(1700, 3100), rnd(.8, 1.25), rnd(.1, .24)]); let tt = t;
+      for(let r = 0; r < 2; r++){ for(const [f, m, du] of motivo){ nota(a, d, tt, "sine", f, f * m, du, .16, 0, 1, 6); nota(a, d, tt, "sine", f * 2, f * 2 * m, du * .8, .03); tt += du + rnd(.04, .1); } tt += rnd(.35, .6); } },
+    /* Tico-tico (Zonotrichia capensis): "tiiii-tiu" (dois assobios puros) e um trinado final "tititititi" */
+    ticotico: (a, d, t) => { nota(a, d, t, "sine", 4300, 4500, .32, .12); nota(a, d, t + .38, "sine", 5200, 3900, .26, .12); const tt = t + .74;
+      for(let i = 0; i < 7; i++) nota(a, d, tt + i * .045, "sine", 4600, 4100, .035, .09); },
+    /* Tucano-de-bico-verde (Ramphastos dicolorus): coaxado rouco e grave "grrrék… grrrék", ritmado, como um sapo */
+    tucano: (a, d, t) => { for(let i = 0; i < 4; i++){ const t0 = t + i * rnd(.5, .62), r = aspera(a, d, t0, .32, rnd(22, 30), .95); nota(a, r, t0, "sawtooth", 520, 330, .3, .32, 780, .9); nota(a, r, t0, "square", 260, 165, .3, .12, 420, .8); } },
+    /* Quero-quero (Vanellus chilensis): estridente "quéro-quéro-quéro" / "téu-téu", mais rápido e insistente em alarme */
+    queroquero: (a, d, t, k) => { const n = k > .7 ? 6 : 3, dt = k > .7 ? .16 : .25; for(let i = 0; i < n; i++){ const t0 = t + i * dt; nota(a, d, t0, "sawtooth", 2550, 2150, .08, .22, 2400, 2.4); nota(a, d, t0 + .085, "sawtooth", 2050, 1500, .1, .24, 2000, 2.2); } },
+    /* Curicaca (Theristicus caudatus): grito metálico e forte "quê-quê-cu-ri-cá", muitas vezes em dupla (o par responde) */
+    curicaca: (a, d, t) => { const seq = [[1350, 1150, .22], [1350, 1150, .22], [1150, 900, .16], [1250, 1000, .16], [1400, 980, .34]]; let tt = t;
+      for(const [f0, f1, du] of seq){ nota(a, d, tt, "sawtooth", f0, f1, du, .28, 1250, 1.3, 14); nota(a, d, tt, "square", f0 * 1.5, f1 * 1.5, du, .06, 2000, 2); tt += du + .07; }
+      if(Math.random() < .6){ const t2 = tt + .15; for(let i = 0; i < 3; i++) nota(a, d, t2 + i * .26, "sawtooth", 1180, 920, .2, .2, 1100, 1.3, 14); } },
+    /* Gavião-de-rabo-branco (Geranoaetus albicaudatus): assobio alto e lamentoso "kiii-kiii-kiii", às vezes um "quéééé" longo descendente */
+    gaviao: (a, d, t) => { if(Math.random() < .5){ for(let i = 0; i < 4; i++) nota(a, d, t + i * .3, "sine", 3000, 2600, .22, .15, 0, 1, 18); } else nota(a, d, t, "sine", 3200, 2000, 1.1, .17, 0, 1, 20); },
     coruja: (a, d, t) => { for(let i = 0; i < 2; i++) nota(a, d, t + i * .55, "sine", 390, 320, .42, .26, 0, 1, 5); },
     alarme: (a, d, t) => { for(let i = 0; i < 4; i++) nota(a, d, t + i * .07, "sawtooth", 3300, 2800, .05, .13, 3200, 2); },
     ra: (a, d, t) => { const n = 7 + Math.floor(rnd(0, 7)); for(let i = 0; i < n; i++) nota(a, d, t + i * .075, "square", 430, 380, .05, .07, 820, 4); }
   };
+  /* GRAVAÇÕES REAIS (enviadas pelo Lucas) em audio/aves/: quando existe, toca um trecho aleatório da gravação no lugar da voz sintetizada. Adicione aqui as próximas aves. */
+  const AMOSTRAS = { gralha: { arq: "gralha.mp3", janela: [2.4, 4.2] } };
+  const baseAves = () => { const sc = document.querySelector('script[src*="audio/trilha.js"]'); try{ return new URL("aves/", sc ? sc.src : new URL("audio/", document.baseURI)); }catch(_){ return "audio/aves/"; } };
+  function carregaAmostras(a){ if(S.amostrasPedidas) return; S.amostrasPedidas = true; S.buf = {};
+    for(const [v, o] of Object.entries(AMOSTRAS)) fetch(new URL(o.arq, baseAves())).then(r => r.ok ? r.arrayBuffer() : null).then(ab => ab && a.decodeAudioData(ab)).then(bf => { if(bf) S.buf[v] = bf; }).catch(() => { /* sem a gravação: fica a voz sintetizada */ }); }
+  function tocaAmostra(a, dest, voz){ const bf = S.buf && S.buf[voz], o = AMOSTRAS[voz]; if(!bf || !o) return false;
+    const dur = Math.min(bf.duration, rnd(o.janela[0], o.janela[1])), ini = rnd(0, Math.max(0, bf.duration - dur)), src = a.createBufferSource(), g = a.createGain(), t0 = a.currentTime + .005;
+    src.buffer = bf; src.playbackRate.value = rnd(.94, 1.06); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1.6, t0 + .08); g.gain.setValueAtTime(1.6, t0 + dur - .25); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    src.connect(g); g.connect(dest); src.start(t0, ini, dur + .05); return true; }
   const fw = new Vector3();
   function som(voz, x, y, z, vol = 1, k = .4){
     if(S.mudo) return; const dist = Math.hypot(x - M.cam.position.x, y - M.cam.position.y, z - M.cam.position.z) / U, alc = ALC[voz]; if(dist > alc) return;
@@ -90,7 +120,7 @@ export function criarAves(M){
     const a = audio(); if(!a) return; const gn = a.createGain(), lp = a.createBiquadFilter(); gn.gain.value = g; lp.type = "lowpass"; lp.frequency.value = Math.max(2400, 15000 - dist * 55); gn.connect(lp);
     let fim = lp; if(a.createStereoPanner){ const pn = a.createStereoPanner(); M.cam.getWorldDirection(fw); const dx = x - M.cam.position.x, dz = z - M.cam.position.z, l = Math.hypot(dx, dz) || 1; pn.pan.value = cl((dx * -fw.z + dz * fw.x) / l * .85, -1, 1); lp.connect(pn); fim = pn; }
     fim.connect(S.mestre); S.vozes = (S.vozes || 0) + 1; setTimeout(() => { S.vozes--; }, 1600);
-    try{ VOZ[voz](a, gn, a.currentTime + .005, k); }catch(_){ /* sem áudio */ }
+    carregaAmostras(a); try{ if(!tocaAmostra(a, gn, voz)) VOZ[voz](a, gn, a.currentTime + .005, k); }catch(_){ /* sem áudio */ }
   }
 
   /* ---------- poleiros (árvores do mundo) ---------- */
