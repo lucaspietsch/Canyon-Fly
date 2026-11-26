@@ -195,7 +195,7 @@ export function criarAndar(c){
     dica.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); interagir(); });
     aviso = mk("position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:86%;text-align:center;pointer-events:none;background:rgba(18,19,14,.86);border:1.5px solid #8a9a3b;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .25s;", "", ui);
     ajuda = mk("position:absolute;left:12px;bottom:12px;pointer-events:none;background:rgba(18,19,14,.82);border:1.5px solid #3a3f27;border-radius:12px;padding:10px 14px;line-height:1.7;display:" + (toque ? "none" : "block") + ";", undefined, ui);
-    ["↑ ↓   andar · ← →   girar (a câmera acompanha)", "Espaço    pular", "T   transformar Pit · G   voar/pousar", "Shift / R   correr", "E   interagir", "Q   câmera 1ª / 3ª pessoa", "Z X / mouse   olhar em volta · C atrás do Pit", "B   construir (pegar/carregar peças) · F G girar · E pegar/soltar", "H   esconder esta ajuda · Esc   sair"].forEach(t => mk("white-space:pre;", t, ajuda));
+    ["↑ ↓   andar · ← →   girar (a câmera acompanha)", "Espaço    pular", "A   golpe básico · S D F G   habilidades · H   especial (chefão)", "J   modo de poder · O   missões · N   galeria de fotos", "Shift / R   correr", "E   interagir", "Q   câmera 1ª / 3ª pessoa", "Z X / mouse   olhar em volta · C atrás do Pit", "B   construir (pegar/carregar peças) · F G girar · E pegar/soltar", "F1   esconder esta ajuda · Esc   sair"].forEach(t => mk("white-space:pre;", t, ajuda));
     ajuda.dataset.hud = "extra";
     if(!toque) setTimeout(() => { if(ajuda && W.on) ajuda.style.opacity = ".55"; }, 7000);
     if(toque) montaToque();
@@ -323,7 +323,7 @@ export function criarAndar(c){
       case "KeyQ": alternaCamera(); break;
       case "KeyR": W.correr = !W.correr; atualizaBotoes(); mostraAviso(W.correr ? "Correndo" : "Andando"); break;
       case "KeyC": W.camOff = 0; W.manual = 0; W.camPitch = .34; break;
-      case "KeyH": alternaAjuda(); break;
+      case "F1": e.preventDefault && e.preventDefault(); alternaAjuda(); break;
       case "KeyB": alternaConstruir(); break;
       case "KeyF": if(B.on) giraCarga(Math.PI / 12); break;
       case "KeyG": if(B.on) giraCarga(-Math.PI / 12); break;

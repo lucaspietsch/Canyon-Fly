@@ -12,6 +12,8 @@ import { criarCoordenacao } from "./personagens/coordenacao.js";
 import { ehToque } from "../modo.js";
 import { criarAnhangaMundo } from "./lenda/mundo.js";
 import { criarPoderes } from "./poderes/poderes.js";
+import { criarStatus } from "./poderes/status.js";
+import { PODER_SEMPRE } from "./dados/personagens.js";
 import { criarPortal } from "./portal/portal.js";
 import { registraCenasTupa } from "./lenda/cenasTupa.js";
 import { Vector3, Frustum, Matrix4 } from "three";
@@ -133,6 +135,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.registra({tick:(dt,J,E)=>{if(M.zonas.atual!=="parque"){M.fauna.ctx.pessoasRaw.length=0;if(J)M.fauna.ctx.pessoasRaw.push({x:J.x,z:J.z,jogador:true});M.fauna.serp.tick(dt,J,E);}}});
   M.registra({ tick: (dt, J, E) => M.fauna.antigo.tick(dt, J, E), info: () => M.fauna.antigo.info(), desliga: () => M.fauna.antigo.desliga() });                  // bichos do passado (só com o portal violeta), em qualquer zona
   M.portal = criarPortal(M); M.registra({ tick: (dt, J) => M.portal.tick(dt, J), desliga: () => M.portal.desliga() });
+  if(PODER_SEMPRE){ M.status = criarStatus(M); M.registra({ tick: (dt) => M.status.tick(dt), desliga: () => M.status.desliga(), info: () => M.status.info() }); }   // barras de Vida / Stamina / Mana e regras novas de combate (desligadas com ?poder=normal)
   M.poderes = criarPoderes(M); M.registra({ semCongelar: true, liga: () => M.poderes.liga(), tick: (dt, J) => M.poderes.tick(dt, J), tecla: (e) => M.poderes.tecla(e), info: () => M.poderes.info(), desliga: () => M.poderes.desliga() });
   M.anhanga = criarAnhangaMundo(M); registraCenasTupa(M); M.registra({ tick: (dt) => M.anhanga.tick(dt), desliga: () => M.anhanga.some() });
   M.lugares = criarLugares(M); M.zonas.aoMudar(() => M.lugares.monta()); M.registra({ tick: (dt, J) => M.lugares.tick(dt, J), tecla: (e) => M.lugares.tecla(e), info: () => M.lugares.info(), desliga: () => M.lugares.desliga() });

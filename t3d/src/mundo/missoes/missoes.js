@@ -270,7 +270,7 @@ export function criarMissoes(M){
       if(e.code === "PageUp"){ e.preventDefault(); if(e.shiftKey && M.dia1) M.dia1.reinicia(); else reinicia(); return true; }
       return false;
     }
-    if(e.code === "KeyJ" && !e.ctrlKey && !e.altKey && !e.metaKey){ e.preventDefault(); if(S.tela) fechaTela(); else abreTela(); return true; }
+    if(e.code === "KeyO" && !e.ctrlKey && !e.altKey && !e.metaKey){ e.preventDefault(); if(S.tela) fechaTela(); else abreTela(); return true; }
     if(S.aberta && e.code === "Escape"){ fechaTela(); return true; }
     if(e.code === "KeyE" && !S.painel && !S.aberta){
       const j = J(); if(!j) return false;

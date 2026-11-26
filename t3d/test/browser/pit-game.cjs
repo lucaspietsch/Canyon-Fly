@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1000,height:750}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('canyonfly:perfil',JSON.stringify({nome:'Teste Pit',dia:1,fim:true,pulou:true})));
- await page.goto((process.env.PIT_GAME_URL||'http://127.0.0.1:8000/')+'?modo=teclado&debug');await page.click('#jogar');await page.waitForFunction(()=>window.ctl?.mundo?.personagens,null,{timeout:180000});
+ await page.goto((process.env.PIT_GAME_URL||'http://127.0.0.1:8000/')+'?modo=teclado&debug&poder=normal');await page.click('#jogar');await page.waitForFunction(()=>window.ctl?.mundo?.personagens,null,{timeout:180000});
  const powers=await page.evaluate(()=>{
   ctl.andar(true);const M=ctl.mundo,P=M.poderes,am=ctl.andarMod,U=2.94,p=M.H.PIT_RIG,tests={};
   tests.modelo=!!p.pitVisual&&!p.pitVisual.armado;
@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   tests.familias=states.join(',')==='lobo,humano,assombracao';
   const hpInicial=a.hp;P.pit.S.foco=a;P.pit.S.focoT=6;for(let i=0;i<60;i++)P.tick(.05,J);tests.ataque=a.hp<hpInicial;
   let abriu=false;const dispose=P.pit.registraHackeavel('portao-debug',{pos:{x:J.x+Math.sin(J.yaw)*4*U,z:J.z+Math.cos(J.yaw)*4*U},hackear:()=>abriu=true});tests.hack=P.pit.hackeia(J)&&abriu;dispose();
-  tests.q=M.tecla({code:'KeyQ',preventDefault(){}});
+  tests.q=M.tecla({code:'KeyS',preventDefault(){}});
   p.av.updateMatrixWorld(true);tests.matrizes=true;p.av.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))tests.matrizes=false;});
   const snapshots=()=>{
     const water=[];M.cen.grupo.traverse(o=>{if(o.material?.uniforms)for(const [k,v]of Object.entries(o.material.uniforms))if(/time|^uT$/.test(k)&&typeof v.value==='number')water.push([o.uuid,k,v.value]);});

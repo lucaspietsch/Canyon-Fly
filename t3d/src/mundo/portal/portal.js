@@ -8,7 +8,7 @@ import { U } from "../config.js";
    Lá aparece um portal de volta (favo também) que leva à praça. Pit (tempo atual) escolhido: o portal de ida some.
    Ajustes: PORTAL abaixo. Depuração: M.portal.abre() cria um à frente · M.portal.entra() atravessa na hora.
    ============================================================================================================ */
-export const PORTAL = { distFrenteM: 9, raioM: 2.6, alturaM: 5.4, gatilhoM: 1.9, cor: 0x2fd06a, corOuro: 0xffb83a, corNucleo: 0x063d22, sumirLongeM: 140 };   // cores do vidro da Rua Coberta
+export const PORTAL = { distFrenteM: 9, raioM: 2.6, alturaM: 5.4, gatilhoM: 1.9, cor: 0x2fd06a, corOuro: 0xffb83a, corNucleo: 0x063d22, sumirLongeM: 140, naCoberta: true, inicioNaPraca: true };   // naCoberta: o portal de ida é a ENTRADA OESTE DA RUA COBERTA, sempre aberto · inicioNaPraca: o jogo começa na praça, de frente para ele (pedido do Lucas)   // cores do vidro da Rua Coberta
 
 export function criarPortal(M){
   const S = { p: null, volta: null, t: 0, viajando: false, cortina: null, oferecido:false };
@@ -17,11 +17,11 @@ export function criarPortal(M){
 
   /* PORTAL-FAVO (pedido do Lucas): hexágono de favo de mel girando e pulsando, nas cores do vidro da Rua Coberta (verde-esmeralda + dourado),
      com vórtice de favos no meio, três molduras hexagonais girando em sentidos opostos, runas-favo orbitando, fagulhas douradas em espiral e brilho no chão. */
-  function constroi(x, z, yaw, rotulo){
-    const g = new Group(), H = PORTAL.alturaM * U, R = H / 2, verde = new Color(PORTAL.cor), ouro = new Color(PORTAL.corOuro), add = { transparent: true, blending: AdditiveBlending, depthWrite: false };
-    const centro = new Group(); centro.position.y = R * 1.04; g.add(centro);
+  function constroi(x, z, yaw, rotulo, opc = {}){
+    const g = new Group(), H = opc.R ? opc.R * 2 : PORTAL.alturaM * U, R = H / 2, gb = opc.giro !== undefined ? opc.giro : Math.PI / 6, ke = R / (PORTAL.alturaM * U / 2), verde = new Color(PORTAL.cor), ouro = new Color(PORTAL.corOuro), add = { transparent: true, blending: AdditiveBlending, depthWrite: false };
+    const centro = new Group(); centro.position.y = opc.yC !== undefined ? opc.yC : R * 1.04; g.add(centro);
     /* molduras hexagonais (TorusGeometry com 6 segmentos = hexágono) */
-    const moldura = (r, tubo, cor, op) => { const m = new Mesh(new TorusGeometry(r, tubo, 6, 6), new MeshBasicMaterial({ color: cor, ...add, opacity: op })); m.rotation.z = Math.PI / 6; centro.add(m); return m; };
+    const moldura = (r, tubo, cor, op) => { const m = new Mesh(new TorusGeometry(r, tubo * Math.max(1, ke * .6), 6, 6), new MeshBasicMaterial({ color: cor, ...add, opacity: op })); m.rotation.z = gb; centro.add(m); return m; };
     const aneis = [moldura(R, .2 * U, PORTAL.corOuro, 1), moldura(R * .9, .1 * U, PORTAL.cor, .95), moldura(R * 1.16, .07 * U, PORTAL.corOuro, .55), moldura(R * 1.05, .55 * U, PORTAL.cor, .16)];
     /* vórtice de favos (shader): células verdes que pulsam, bordas douradas, giro em espiral e clarão no centro */
     const mat = new ShaderMaterial({ ...add, side: DoubleSide, uniforms: { t: { value: 0 }, c1: { value: verde }, c2: { value: new Color(PORTAL.corNucleo) }, c3: { value: ouro } },
@@ -39,7 +39,7 @@ export function criarPortal(M){
           col += mix(c3, vec3(1.0), .5) * pow(max(0.0, 1.0 - r * 1.25), 3.0) * (1.6 + .6 * sin(t * 4.0));
           float borda = smoothstep(1.0, .86, r / cos(.5236 - mod(atan(v.y, v.x) + .5236, 1.0472)) * .9);
           gl_FragColor = vec4(col * borda, 1.0); }` });
-    const disco = new Mesh(new CircleGeometry(R * .9, 6, Math.PI / 6), mat); centro.add(disco);
+    const disco = new Mesh(new CircleGeometry(R * .9, 6, gb), mat); centro.add(disco);
     /* runas-favo orbitando */
     const runas = []; for(let i = 0; i < 6; i++){ const m = new Mesh(new TorusGeometry(.32 * U, .06 * U, 4, 6), new MeshBasicMaterial({ color: i % 2 ? PORTAL.cor : PORTAL.corOuro, ...add, opacity: .95 })); centro.add(m); runas.push(m); }
     /* fagulhas douradas em espiral + pólen verde subindo */
@@ -52,7 +52,7 @@ export function criarPortal(M){
     const luz = new PointLight(PORTAL.cor, 3, 45 * U); luz.position.set(0, R, 1.2 * U); g.add(luz);
     g.position.set(x, chao(x, z), z); g.rotation.y = yaw; M.cen.grupo.add(g);
     const o = { g, x, z, rotulo, t: Math.random() * 10, anim(dt){ o.t += dt; const t = o.t; mat.uniforms.t.value = t;
-        aneis[0].rotation.z = Math.PI / 6 + t * .6; aneis[1].rotation.z = Math.PI / 6 - t * 1.1; aneis[2].rotation.z = Math.PI / 6 + t * .35; aneis[3].rotation.z = Math.PI / 6 - t * .2;
+        aneis[0].rotation.z = gb + (opc.R ? 0 : t * .6); aneis[1].rotation.z = gb - t * 1.1; aneis[2].rotation.z = gb + t * .35; aneis[3].rotation.z = gb - t * .2;
         const pul = 1 + .05 * Math.sin(t * 3.2); centro.scale.set(pul, pul, 1); aneis[3].material.opacity = .12 + .1 * Math.sin(t * 3.2); chaoM.opacity = .22 + .14 * Math.sin(t * 3.2);
         luz.intensity = 2.8 + 1.2 * Math.sin(t * 3.2); luz.color.copy(verde).lerp(ouro, .5 + .5 * Math.sin(t * 1.3));
         runas.forEach((m, i) => { const a = t * .9 + i * 1.0472, rr = R * 1.32 + .3 * U * Math.sin(t * 2 + i); m.position.set(Math.cos(a) * rr, Math.sin(a) * rr, .2 * U * Math.sin(t * 3 + i)); m.rotation.z = -t * 2 + i; m.rotation.y = t * 1.5; });
@@ -77,6 +77,7 @@ export function criarPortal(M){
     S.p = constroi(x, z, Math.atan2(J.x - x, J.z - z), "ida"); msg("sobrenatural", "O ar se rasga à sua frente: um favo de luz verde e dourada gira e se abre. Do outro lado, o passado."); M.ctx && M.ctx.mostraAviso("Portal-favo: atravesse para o passado"); return true;
   }
   function aoEscolher(d){
+    if(PORTAL.naCoberta) return;                                                                         // o portal é a Rua Coberta: não abre outro na frente do jogador
     if(!d || !M.andando()||M.ancestral?.ativo()||M.futuro?.ativo()) return;
     if(d.tempo === "outro"){ if(M.lugares && M.lugares.S.antigo) return; remove("p"); abre(); } else remove("p");
   }
@@ -88,7 +89,7 @@ export function criarPortal(M){
     return { x: it.centro[0], z: it.centro[1], yaw: Math.atan2(dx / l, dz / l) };
   }
   function entra(opc={}){
-    if(!progressoPinheirais(M.missoes?.S.prog.concl).passado&&!(opc.debug&&M.opts?.debug))return false;
+    if(!opc.livre&&!progressoPinheirais(M.missoes?.S.prog.concl).passado&&!(opc.debug&&M.opts?.debug))return false;
     if(S.viajando) return false; const dst = destinoPassado(); if(!dst){ msg("info", "O portal vibra, mas o KML ainda não trouxe as vilas."); return false; }
     S.viajando = true; msg("sobrenatural", "Você atravessa o portal. O tempo gira ao redor.");
     cortina(800, () => {
@@ -107,11 +108,28 @@ export function criarPortal(M){
     return true;
   }
 
+  /* ---------- portal na Rua Coberta (sempre aberto) + início do jogo na praça ---------- */
+  function abreNaCoberta(){
+    const rc = M.ruaCoberta; if(!rc || S.p) return false;
+    const x = rc.x - rc.dx * 3 * U, z = rc.z - rc.dz * 3 * U;                                                 // 3 m antes do 1º arco, do lado oeste (esquina da Quinze de Março)
+    S.p = constroi(x, z, Math.atan2(rc.dx, rc.dz), "ida", { R: rc.R * .97, yC: rc.yC, giro: rc.giro }); S.p.coberta = { dx: rc.dx, dz: rc.dz, R: rc.R };
+    S.oferecido = true; return true;
+  }
+  function inicioNaPraca(J){
+    if(S.inicioFeito || !PORTAL.inicioNaPraca || !J || !M.H.andarMod) return;
+    S.inicioT = (S.inicioT || 0) + 1;
+    if(!M.ruaCoberta){ if(!S.foiCidade && M.viagem){ const d = M.viagem.todos().find(q => q.id === "cidade"); if(d){ S.foiCidade = true; M.H.andarMod.colocar(d.pos.x, d.pos.z, d.pos.yaw || 0); if(M.zonas) M.zonas.tick(10, M.jogador()); } } if(S.inicioT > 4000) S.inicioFeito = true; return; }
+    const rc = M.ruaCoberta, px = rc.x - rc.dx * 24 * U, pz = rc.z - rc.dz * 24 * U;                        // na esquina da praça, 24 m antes do portal, olhando para ele
+    M.H.andarMod.colocar(px, pz, Math.atan2(rc.dx, rc.dz) + Math.PI); abreNaCoberta();   // +π: o giro do andar é o da câmera atrás do personagem S.inicioFeito = true;
+    msg("sobrenatural", "A Rua Coberta brilha em verde e dourado: a entrada virou um portal. Atravesse para chegar a 1950.");
+  }
   function tick(dt, J){
-    if(J&&!S.oferecido&&!M.lugares.S.antigo&&!M.ancestral?.ativo()&&progressoPinheirais(M.missoes?.S.prog.concl).passado)abre();
+    if(PORTAL.naCoberta){ inicioNaPraca(J); if(!S.p && M.ruaCoberta && !(M.lugares && M.lugares.S.antigo)) abreNaCoberta(); if(S.p && S.p.coberta && !M.ruaCoberta){ remove("p"); } }
+    if(!PORTAL.naCoberta&&J&&!S.oferecido&&!M.lugares.S.antigo&&!M.ancestral?.ativo()&&progressoPinheirais(M.missoes?.S.prog.concl).passado)abre();
     for(const k of ["p", "volta"]){ const o = S[k]; if(!o) continue; o.anim(dt); if(!J || S.viajando) continue; const d = Math.hypot(J.x - o.x, J.z - o.z);
+      if(o.coberta){ const rx = J.x - o.x, rz = J.z - o.z, ao = rx * o.coberta.dx + rz * o.coberta.dz, lat = Math.abs(-rx * o.coberta.dz + rz * o.coberta.dx); if(Math.abs(ao) < 1.6 * U && lat < o.coberta.R * .85) entra({ debug: true, livre: true }); continue; }
       if(d < PORTAL.gatilhoM * U){ if(k === "p") entra(); else volta(); return; }
-      if(k === "p" && d > PORTAL.sumirLongeM * U){ remove("p"); msg("info", "O portal-favo se fecha. Escolha o personagem de novo para abri-lo."); } }
+      if(k === "p" && !o.coberta && d > PORTAL.sumirLongeM * U){ remove("p"); msg("info", "O portal-favo se fecha. Escolha o personagem de novo para abri-lo."); } }
     /* o sépia do passado fica ligado enquanto durar */
     if(M.lugares && M.lugares.S.antigo){ const el = M.renderer && M.renderer.domElement; if(el && !el.style.filter) el.style.filter = "sepia(.65) contrast(.95) saturate(.8)"; }
   }

@@ -224,6 +224,7 @@ export function criarCentro(M, u, dados = null){
   /* ---------- Rua Coberta: 10 arcos-favo (hexágonos) na frente da praça, da esquina da Quinze de Março (x −56) à da Laurindo (x −2), y ≈ +6 (faixa entre a avenida e o gramado) ---------- */
   if(EXTRAS){ const N = 10, xa = -56, xb = -2, R = 11.5 * U, tubo = .5 * U,   /* EM CIMA DA AVENIDA (pedido do Lucas): eixo da Av. Getúlio Vargas na frente da praça; hexágono de 11,5 m de raio ≈ 23 m de largura = 12 m de rua + ~5,5 m sobre cada calçada; sempre favo regular */ yAv = (x) => 20 + (x - 110) * 39 / 235, giro = Math.PI / 6 + .17;   // ~10° de giro sobre o próprio plano
     const a0 = mundo(xa, yAv(xa)), a1 = mundo(xb, yAv(xb)), dx = a1[0] - a0[0], dz = a1[1] - a0[1], yaw = Math.atan2(dx, dz);
+    { const L0 = Math.hypot(dx, dz) || 1; M.ruaCoberta = { x: a0[0], z: a0[1], dx: dx / L0, dz: dz / L0, R, yC: R * .72, giro, comp: L0 }; }      /* o portal de 1950 usa a entrada oeste da Rua Coberta (portal.js) */
     for(let k = 0; k < N; k++){ const t = k / (N - 1), px = a0[0] + dx * t, pz = a0[1] + dz * t, py = Y(px, pz) + R * .72;   // centro baixo: a ponta de baixo do hexágono fica enterrada
       const g = new TorusGeometry(R, tubo, 4, 6); g.rotateZ(giro); g.rotateY(yaw); g.translate(px, py, pz); add(0xa82b22, g); }
     /* longarinas ligando os arcos pelo alto */
@@ -284,7 +285,7 @@ export function criarCentro(M, u, dados = null){
     try{ ["capim", "samambaias", "arvores"].forEach(k => { const p = M.vegetacao[k]; if(p && p.regenera) p.regenera(); }); }catch(err){ console.warn("vila: mato", err); } }
   /* colisores entram no cenário enquanto o centro existir */
   colisores.forEach(k => cen.colisores.push(k));
-  G.userData.descartar = () => { colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(EX && EX.superficies){ const i = EX.superficies.indexOf(superficie); if(i >= 0) EX.superficies.splice(i, 1); } if(semMato && VB){ const i = VB.excluir.indexOf(semMato); if(i >= 0) VB.excluir.splice(i, 1); } };
+  G.userData.descartar = () => { if(M.ruaCoberta && !dados) M.ruaCoberta = null;  colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(EX && EX.superficies){ const i = EX.superficies.indexOf(superficie); if(i >= 0) EX.superficies.splice(i, 1); } if(semMato && VB){ const i = VB.excluir.indexOf(semMato); if(i >= 0) VB.excluir.splice(i, 1); } };
   G.userData.pulados = pulados;
   return G;
 }

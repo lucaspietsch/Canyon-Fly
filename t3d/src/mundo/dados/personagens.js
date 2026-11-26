@@ -7,6 +7,8 @@
    ============================================================================================================ */
 /* Krig é o COORDENADOR da equipe (NPC da operação no lançamento) e também uma das 8 vagas de operador com login próprio.
    PRÉVIA PARA TESTE: Sepé, Tupã e Atiara estão liberados desde o início (desbloqueadoPadrao: true). Para voltar ao desbloqueio por missão/evento, ponha false (o `desbloqueio` de cada um já está descrito). */
+/* TESTE (pedido do Lucas): todo personagem com forma de poder já começa transformado, em qualquer época e sem login. false = volta à regra antiga (1950 + operador logado). */
+export const PODER_SEMPRE = !(typeof location !== "undefined" && /[?&]poder=normal\b/.test(location.search));   // ?poder=normal no endereço volta à regra antiga (usado pelos testes do Codex)
 export const PERSONAGENS = [
   { id: "pit", nome: "Pit", epoca: "Atual (século XXI)", aparencia: "Operador e resgatista da tirolesa (concept de referência): barba cheia, uniforme da equipe com cinto de resgatista, mosquetões, rádio e luvas. Rosto próprio, cabelo curto escuro, barba cheia, uniforme verde-escuro e laranja e capacete de resgate.", habilidades: [], desbloqueadoPadrao: true, desbloqueio: { texto: "Entre com o login e a senha do Pit." }, tempo: "atual", hub: "pit", operador: true, funcao: "Resgatista",
     transformacao: { nome: "Armadura", texto: "Armadura robótica preta com luzes azuis e violeta pulsando, visor e CardPuter com tela brilhante na mão. Hologramas (pessoas e animais azuis fracos / assombrações violeta fortes), parar o tempo e hackear.", cor: 0x4f7cff, camisa: 0x0b0b0e, calca: 0x09090c, capacete: 0x101014, brilho: .08, velocidade: 1 } },

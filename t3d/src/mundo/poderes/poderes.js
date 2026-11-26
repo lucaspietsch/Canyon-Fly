@@ -9,7 +9,7 @@ import { criarCarlao } from "./carlao.js";
 import { criarPit } from "./pit.js";
 import { Group, Mesh, SphereGeometry, CylinderGeometry, BoxGeometry, CircleGeometry, TubeGeometry, CatmullRomCurve3, Vector3, MeshStandardMaterial, MeshBasicMaterial, PointLight, AdditiveBlending, DoubleSide, TorusGeometry } from "three";
 import { U } from "../config.js";
-import { PODERES, PODERES_CFG } from "../../../../data/poderes.js";
+import { PODERES, PODERES_CFG, STATUS } from "../../../../data/poderes.js";
 
 /* ============================================================================================================
    PODERES DOS PERSONAGENS — Tupã (raio do céu) · Sepé Tiarajú (arco e flechas infinitas) · Pit (lábia) · Atiara (encantamento dos olhos).
@@ -24,7 +24,16 @@ export function criarPoderes(M){
   const chao = (x, z) => M.cen.chao(x, z, 1e9), rnd = Math.random;
   const def = () => PODERES[M.personagens && M.personagens.ativo] || null;
   const msg = (tipo, t) => { if(M.terminal) M.terminal.msg(tipo, t); };
-  const registra = (a) => { S.alvos.push(a); return a; };
+  /* dano padronizado (pedido do Lucas): todo acerto num inimigo vale 25 (simples), 35 (forte) ou 50 (especial), no máximo 1 acerto a cada 0,2 s por alvo.
+     Chefões: 600 de vida e 600 de mana. Só no jogo de verdade (M.status existe); os testes de poderes usam o dano original. */
+  const registra = (a) => { S.alvos.push(a);
+    if(M.status && (a.tipo === "inimigo" || a.tipo === "guardiao") && typeof a.dano === "function" && !a._padrao){
+      a._padrao = true; a.chefe = a.chefe ?? STATUS.chefes.some(k => String(a.id || "").startsWith(k));
+      a.vidaMax = a.chefe ? STATUS.vida.max + STATUS.chefe.vidaExtra : STATUS.vidaInimigo; a.hp = a.vidaMax; if(a.chefe){ a.manaMax = STATUS.mana.max * STATUS.chefe.manaFator; a.mana = a.manaMax; }
+      const orig = a.dano.bind(a); a._ultAcerto = -1;
+      a.dano = (q) => { const t = performance.now() / 1000; if(t - a._ultAcerto < .2) return; a._ultAcerto = t; const pts = S.especialAte > t ? STATUS.danoEspecial : S.forteAte > t ? STATUS.danoForte : STATUS.danoSimples; void q; orig(pts); };
+    }
+    return a; };
   const remove = (a) => { const i = S.alvos.indexOf(a); if(i >= 0) S.alvos.splice(i, 1); };
 
   /* ---------- mira ---------- */
@@ -69,14 +78,15 @@ export function criarPoderes(M){
     for(let k=0;k<d.flechas;k++) disparaFlecha(J,d,alvos[k] || null,J.yaw+(k-(d.flechas-1)/2)*d.dispersao*Math.PI/180);
     msg("sobrenatural", "Sepé dispara uma rajada de " + d.flechas + " flechas.");
   }
-  function disparaFlecha(J, d, a, yaw){
+  function disparaFlecha(J, d, a, yaw, explosiva = false){
     const o = new Vector3(J.x + Math.sin(J.yaw) * 1.2 * U, J.y + 1.4 * U, J.z + Math.cos(J.yaw) * 1.2 * U); let dir;
     if(a){ const p = a.pos(), alvoY = (p.y !== undefined ? p.y : chao(p.x, p.z)) + (a.alturaM || 1.4) * U; const tempo = Math.hypot(p.x-o.x,p.z-o.z)/(d.velocidadeMS*U); dir = new Vector3(p.x-o.x,alvoY-o.y+.5*d.gravidade*U*tempo*tempo,p.z-o.z).normalize(); }
     else dir = new Vector3(Math.sin(yaw), .06, Math.cos(yaw)).normalize();
     const g = new Group(), haste = new Mesh(new CylinderGeometry(.04 * U, .04 * U, 2.2 * U, 6), new MeshStandardMaterial({ color: 0x6b4a2a, roughness: .9 })); haste.rotation.x = Math.PI / 2; g.add(haste);
     const ponta = new Mesh(new CylinderGeometry(0, .12 * U, .4 * U, 6), new MeshStandardMaterial({ color: 0x9aa0a6, metalness: .6, roughness: .4 })); ponta.rotation.x = Math.PI / 2; ponta.position.z = 1.3 * U; g.add(ponta);
     for(const k of [-1, 1]){ const p = new Mesh(new BoxGeometry(.015 * U, .22 * U, .5 * U), new MeshStandardMaterial({ color: 0xb3472e, side: DoubleSide })); p.position.set(0, k * .06 * U, -.9 * U); g.add(p); const p2 = p.clone(); p2.rotation.z = Math.PI / 2; g.add(p2); }
-    g.position.copy(o); G.add(g); S.flechas.push({ g, v: dir.multiplyScalar(d.velocidadeMS * U), t: 0, d });
+    if(explosiva){ const brasa = new Mesh(new SphereGeometry(.18 * U, 8, 6), new MeshBasicMaterial({ color: explosiva === "raio" ? 0xbfe0ff : 0xff7a1a })); brasa.position.z = 1.45 * U; g.add(brasa); if(explosiva === "raio"){ const a = new Mesh(new CylinderGeometry(.14 * U, .14 * U, 2.6 * U, 6), new MeshBasicMaterial({ color: 0x9ec8ff, transparent: true, opacity: .4, blending: AdditiveBlending, depthWrite: false })); a.rotation.x = Math.PI / 2; g.add(a); } }
+    g.position.copy(o); G.add(g); S.flechas.push({ g, v: dir.multiplyScalar(d.velocidadeMS * U), t: 0, d, explosiva });
   }
   function olhos(J, d){
     const alvos = alvosEmCone(S.alvos,J,d.alcanceM*U,d.cone).slice(0,d.maxAlvos), a = alvos[0];
@@ -93,7 +103,44 @@ export function criarPoderes(M){
     M.ctx?.mostraAviso("Encantamento: " + (alvos.length+fau.length) + " alvo(s)");
     if(M.missoes && M.missoes.emite) M.missoes.emite("poder:olhos", { alvo: a ? a.id : null, alvos: alvos.map(o=>o.id), animais: fau.length });
   }
-  const USOS = { raio, arco: flecha, olhos };
+  /* ATIARA: flecha explosiva — explode ao acertar o alvo ou o chão (dano e empurrão em área) */
+  function flechaExplosiva(J, d){
+    const alvos = alvosEmCone(S.alvos, J, d.alcanceM * U, d.cone, ["inimigo", "guardiao"]);
+    disparaFlecha(J, d, alvos[0] || null, J.yaw, true);
+    msg("sobrenatural", "Atiara solta uma flecha com a ponta em brasa.");
+  }
+  function explode(x, y, z, d){
+    const R = (d.raioExplosaoM || 5) * U; brilho(x, y, z, 0xffa040, 22, 2.4); luzFx(x, y + 1 * U, z, 0xff8a2a, 6, R * 4, .7);
+    const bola = new Mesh(new SphereGeometry(1, 16, 12), new MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false })); bola.position.set(x, y, z); bola.scale.setScalar(.2 * R); G.add(bola); S.fx.push({ t: 0, vida: .55, g: bola, pulso: R });
+    let n = 0; for(const o of S.alvos.slice()){ if(o.morto || !["inimigo", "guardiao"].includes(o.tipo)) continue; const q = o.pos(); const dd = Math.hypot(q.x - x, q.z - z); if(dd > R + (o.raioM || 1) * U) continue; n++; o.aoFlecha?.(d);
+      if(o.tipo === "inimigo" && q.x !== undefined && o.g){ const k = (d.empurraoM || 3) * U * (1 - dd / (R * 1.4)); if(k > 0 && dd > .01){ o.g.position.x += (q.x - x) / dd * k; o.g.position.z += (q.z - z) / dd * k; } } }
+    M.missoes?.emite?.("poder:flechaExplosiva", { alvos: n });
+  }
+  /* HABILIDADE ESPECIAL (só perto de um chefão): feixe dourado que tira 50 de vida do chefão; custa 50 de stamina/mana */
+  const chefePerto = () => { const J = M.jogador(); if(!J) return null; let m = null, md = STATUS.especial.alcanceM * U; for(const a of S.alvos){ if(!a.chefe || a.morto || (a.g && a.g.visible === false)) continue; const p = a.pos(), d = Math.hypot(p.x - J.x, p.z - J.z); if(d < md){ md = d; m = a; } } return m; };
+  function especial(){
+    const a = chefePerto(), J = M.jogador(); if(!a || !J) return false;
+    if((S.cdEsp || 0) > 0){ M.ctx?.mostraAviso("Habilidade especial recarregando…"); return true; }
+    const ST = M.status; if(ST && !ST.pode(STATUS.especial.custo)){ M.ctx?.mostraAviso("Especial precisa de " + STATUS.especial.custo + " de " + (ST.recurso() === "mana" ? "mana" : "stamina")); return true; }
+    const p = a.pos(), y0 = J.y + 1.4 * U, y1 = (p.y ?? chao(p.x, p.z)) + (a.alturaM || 1.5) * U, L = Math.hypot(p.x - J.x, y1 - y0, p.z - J.z);
+    const raio = new Mesh(new CylinderGeometry(.35 * U, .35 * U, L, 10, 1, true), new MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: .9, blending: AdditiveBlending, depthWrite: false })); raio.position.set((J.x + p.x) / 2, (y0 + y1) / 2, (J.z + p.z) / 2); raio.lookAt(p.x, y1, p.z); raio.rotateX(Math.PI / 2); G.add(raio); S.fx.push({ t: 0, vida: .6, g: raio, apaga: true });
+    brilho(p.x, y1, p.z, 0xffd36a, 26, 2.6); luzFx(p.x, y1, p.z, 0xffd36a, 8, 40 * U, .6);
+    S.especialAte = performance.now() / 1000 + .05; a._ultAcerto = -1; if(a.dano) a.dano(STATUS.danoEspecial); else a.aoRaio?.(def() || {});
+    if(ST) ST.gasta(STATUS.especial.custo); S.cdEsp = STATUS.especial.recarga;
+    msg("sobrenatural", "Habilidade especial! " + (a.nome || "O chefão") + " perde " + STATUS.danoEspecial + " de vida."); return true;
+  }
+  /* TUPÃ: arco de relâmpago — A: flecha de relâmpago (o raio cai onde ela acerta) · S: tempestade (raio encadeado) */
+  function flechaRelampago(J, d){ const alvos = alvosEmCone(S.alvos, J, d.alcanceM * U, d.cone, ["inimigo", "guardiao"]); disparaFlecha(J, d, alvos[0] || null, J.yaw, "raio"); msg("sobrenatural", "Tupã puxa a corda de luz: uma flecha de relâmpago corta o ar."); }
+  function arcoTupa(){
+    const J = M.jogador(), on = !!J && M.personagens?.ativo === "tupa";
+    if(on && !S.arcoT){ const g = new Group(), m = new MeshBasicMaterial({ color: 0x9ec8ff }), h = new MeshBasicMaterial({ color: 0x9ec8ff, transparent: true, opacity: .35, blending: AdditiveBlending, depthWrite: false });
+      const arco = new Mesh(new TorusGeometry(.75 * U, .05 * U, 6, 24, Math.PI), m); arco.rotation.z = -Math.PI / 2; g.add(arco); const aura = new Mesh(new TorusGeometry(.75 * U, .16 * U, 6, 24, Math.PI), h); aura.rotation.z = -Math.PI / 2; g.add(aura);
+      const corda = new Mesh(new CylinderGeometry(.012 * U, .012 * U, 1.5 * U, 4), new MeshBasicMaterial({ color: 0xffffff })); g.add(corda); G.add(g); S.arcoT = g; }
+    if(!S.arcoT) return; S.arcoT.visible = on; if(!on) return;
+    const rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw); S.arcoT.position.set(J.x + rx * .55 * U + Math.sin(J.yaw) * .35 * U, J.y + 1.45 * U, J.z + rz * .55 * U + Math.cos(J.yaw) * .35 * U); S.arcoT.rotation.y = J.yaw + Math.PI / 2;
+    S.arcoT.children[1].material.opacity = .25 + .15 * Math.sin(performance.now() / 90);
+  }
+  const USOS = { raio, arco: flecha, olhos, flechaExplosiva, flechaRelampago };
   const KR = criarKrig(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.investida = (J, d) => KR.investida(J, d);
   const JK = criarJackao(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.tiro = (J, d) => JK.tiro(J, d);
   const MH = criarMohr(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.onda = (J, d) => MH.onda(J, d);
@@ -110,7 +157,9 @@ export function criarPoderes(M){
     const d=def(),J=M.jogador(),id=M.personagens?.ativo;
     if(!d || !J || !M.andando() || (S.recargas[id]||0)>0 || M.personagens.S.tela)return false;
     if(!liberado()){M.ctx?.mostraAviso("Esta habilidade exige a forma de poder no tempo antigo");return false;}
+    const ST=M.status, custo=STATUS.custoSimples; if(ST&&!ST.pode(custo)){M.ctx?.mostraAviso("Sem "+(ST.recurso()==="mana"?"mana":"stamina")+" — espere recarregar");return false;}
     if(USOS[d.id](J,d)===false)return false;
+    if(ST)ST.gasta(custo);
     S.recargas[id]=d.recarga;S.cd=d.recarga;S.cdMax=d.recarga;return true;
   }
 
@@ -178,10 +227,13 @@ export function criarPoderes(M){
       let bateu=null,menor=Infinity;
       for(const a of S.alvos){if(a.morto || !["inimigo","guardiao"].includes(a.tipo))continue;const q=a.pos(),gy=q.y??chao(q.x,q.z);
         const k=impactoSegmento(de,ate,q,(a.raioM||1)*U*.9,gy-.5*U,gy+4.5*U);if(k!==null && k<menor){menor=k;bateu=a;}}
+      if(bateu&&f.explosiva==="raio"){p.copy(de).lerp(ate,menor);relampago(p.x,p.z);bateu.aoRaio?bateu.aoRaio(f.d):bateu.aoFlecha?.(f.d);M.missoes?.emite?.("poder:raio",{acertou:true});descarta(f.g);S.flechas.splice(i,1);continue;}
+      if(bateu&&f.explosiva){p.copy(de).lerp(ate,menor);explode(p.x,p.y,p.z,f.d);descarta(f.g);S.flechas.splice(i,1);continue;}
       if(bateu){p.copy(de).lerp(ate,menor);bateu.aoFlecha?.(f.d);brilho(p.x,p.y,p.z,0xffe3a0,8,.8);M.missoes?.emite?.("poder:arco",{alvo:bateu.id,tipo:bateu.tipo});descarta(f.g);S.flechas.splice(i,1);continue;}
       p.copy(ate);const solo=chao(p.x,p.z);f.g.lookAt(p.x+f.v.x,p.y+f.v.y,p.z+f.v.z);
-      if(p.y<=solo+.1 || f.t>3){p.y=Math.max(p.y,solo+.1);f.parou=true;f.vida=0;}
+      if(p.y<=solo+.1 || f.t>3){p.y=Math.max(p.y,solo+.1);if(f.explosiva==="raio"){relampago(p.x,p.z);descarta(f.g);S.flechas.splice(i,1);continue;}if(f.explosiva){explode(p.x,p.y,p.z,f.d);descarta(f.g);S.flechas.splice(i,1);continue;}f.parou=true;f.vida=0;}
     }
+    if(S.cdEsp > 0) S.cdEsp = Math.max(0, S.cdEsp - dt); if(S.cdTemp > 0) S.cdTemp = Math.max(0, S.cdTemp - dt); arcoTupa();
     const dtAlvos=M.congelado?dt*.0001:dt;
     for(const a of S.alvos.slice()){ if(a.morto){ a.t += dt; if(a.g){ const k = Math.min(1, a.t / .9); a.g.scale.setScalar(1 - k); if(k >= 1){ if(a.g.parent) a.g.parent.remove(a.g); remove(a); } } continue; }
       if(a.encantado > 0){ if(!a.tick) a.encantado = Math.max(0,a.encantado-dtAlvos); if(a.g) a.g.rotation.y += dt * 2; if(J && a.rig){ const dy = Math.atan2(J.x - a.rig.av.position.x, J.z - a.rig.av.position.z); a.rig.av.rotation.y += ((((dy - a.rig.av.rotation.y + 9.4248) % 6.2832) - 3.1416)) * Math.min(1, dt * 4); } }
@@ -190,7 +242,12 @@ export function criarPoderes(M){
   }
   function tecla(e){
     if(!M.andando() || M.personagens.S.tela)return false;
-    if(KR.tecla(e) || JK.tecla(e) || MH.tecla(e) || MY.tecla(e) || DY.tecla(e) || KL.tecla(e) || CA.tecla(e) || PT.tecla(e)) return true;
+    { const ST=M.status, dd=def(), tec=dd&&dd.teclas?Object.values(dd.teclas).filter(v=>typeof v==="string"):[]; const forte=tec.includes(e.code)&&!e.repeat;   /* ataques fortes (teclas extras): custo maior */
+      if(forte&&ST&&!ST.pode(STATUS.custoForte)){ e.preventDefault(); M.ctx?.mostraAviso("Sem "+(ST.recurso()==="mana"?"mana":"stamina")+" para o ataque forte"); return true; }
+      if(forte) S.forteAte = performance.now() / 1000 + 1.5;
+      if(forte && M.personagens?.ativo === "tupa" && dd.teclas.tempestade === e.code){ e.preventDefault(); if((S.cdTemp || 0) > 0){ M.ctx?.mostraAviso("Tempestade recarregando…"); return true; } const J = M.jogador(); if(J){ raio(J, dd); S.cdTemp = dd.recargaTempestade || 2.8; if(ST) ST.gasta(STATUS.custoForte); } return true; }
+      if(KR.tecla(e) || JK.tecla(e) || MH.tecla(e) || MY.tecla(e) || DY.tecla(e) || KL.tecla(e) || CA.tecla(e) || PT.tecla(e)){ if(forte&&ST)ST.gasta(STATUS.custoForte); return true; } }
+    if(e.code === STATUS.especial.tecla && !e.repeat){ if(especial()){ e.preventDefault(); return true; } }
     if(e.code === PODERES_CFG.tecla && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey){
       const dep = typeof M.depurando === "function" ? M.depurando() : !!M.depurando;
       if(e.shiftKey){ if(dep){ e.preventDefault(); const J = M.jogador(); if(J) treino(J); return true; } return false; }
@@ -199,5 +256,5 @@ export function criarPoderes(M){
     return false;
   }
   const dispose = () => { PT.dispose(); JK.dispose(); KR.dispose(); MH.dispose(); MY.dispose(); KL.dispose(); CA.dispose(); limpaTreino(); DY.dispose(); S.fx.forEach(f => f.g && G.remove(f.g)); S.fx.length = 0; S.flechas.forEach(f => G.remove(f.g)); S.flechas.length = 0; if(S.chip) S.chip.remove(); if(S.flash) S.flash.remove(); };
-  return { liga:()=>{JK.liga();KR.liga();MH.liga();MY.liga();DY.liga();KL.liga();CA.liga();}, registra, remove, usa, tick, tecla, treino, limpaTreino, espantalho, visitante, relampago, naMira, def, liberado, S, alvos: S.alvos, krig: KR, jackao: JK, mohr: MH, mary: MY, diully: DY, kauling: KL, carlao: CA, pit: PT, aoTransformar: (id, on) => { KR.aoTransformar(id, on); JK.aoTransformar(id, on); MH.aoTransformar(id, on); MY.aoTransformar(id, on); DY.aoTransformar(id, on); KL.aoTransformar(id, on); CA.aoTransformar(id, on); PT.aoTransformar(id, on); }, info: () => { const s = [KR.info(), JK.info(), MH.info(), MY.info(), DY.info(), KL.info(), CA.info(), PT.info(), (def() ? "Poder: " + def().nome + (S.cd > 0 ? " (" + S.cd.toFixed(1) + " s)" : " pronto") : null)].filter(Boolean).join(" · "); return s || null; }, desliga: dispose };
+  return { especial, chefePerto, liga:()=>{JK.liga();KR.liga();MH.liga();MY.liga();DY.liga();KL.liga();CA.liga();}, registra, remove, usa, tick, tecla, treino, limpaTreino, espantalho, visitante, relampago, naMira, def, liberado, S, alvos: S.alvos, krig: KR, jackao: JK, mohr: MH, mary: MY, diully: DY, kauling: KL, carlao: CA, pit: PT, aoTransformar: (id, on) => { KR.aoTransformar(id, on); JK.aoTransformar(id, on); MH.aoTransformar(id, on); MY.aoTransformar(id, on); DY.aoTransformar(id, on); KL.aoTransformar(id, on); CA.aoTransformar(id, on); PT.aoTransformar(id, on); }, info: () => { const s = [KR.info(), JK.info(), MH.info(), MY.info(), DY.info(), KL.info(), CA.info(), PT.info(), (def() ? "Poder: " + def().nome + (S.cd > 0 ? " (" + S.cd.toFixed(1) + " s)" : " pronto") : null)].filter(Boolean).join(" · "); return s || null; }, desliga: dispose };
 }
