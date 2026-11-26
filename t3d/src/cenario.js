@@ -339,6 +339,17 @@ export function criarCenario({ ag, cena, M, luzes }){
   const lancamento = { x: PORT.lanca + 6, y: chao + .35, zs: [33, 25.5, 18] };
   { const L2 = grupo(g, PORT.lanca, chao, 0); caixa(L2, .5, 43, 0, .35, -6, 52, mat(0x6b4a2a, { roughness: .9 }));
     [[43, -6], [43, 52]].forEach(([x, z]) => coluna(L2, x, z, .35, 3.4, .22, mat(0x2a1d14), 8)); barra(L2, [43, 3.2, -6], [43, 3.2, 52], .2, mat(0x2a1d14), 8); }
+  /* CASINHA DO LANÇAMENTO (pedido do Lucas): igual à do recebimento, com o DOBRO do tamanho, ao lado do deck do lançamento (z > 52).
+     Girada 180°: a janela e a parte alta do telhado ficam para o cânion (−x), a porta do deck para o deck. Escala 2 em torno da origem da casinha. */
+  const casaLan = (() => { const ESC = 2, Ox = PORT.lanca - 6, Oz = 45, base = chao + .35, Oy = base - ESC * NIVEL.DECK;
+    const holder = new Group(); holder.position.set(Ox, Oy, Oz); holder.rotation.y = Math.PI; holder.scale.setScalar(ESC); g.add(holder);
+    const c = criarCasinha({ ag: holder });
+    const W = (lx, lz) => [Ox - ESC * lx, Oz - ESC * lz];                                                 // local → mundo (180° + escala)
+    c.colisores.forEach(k => { const a = W(k.x0, k.z0), b = W(k.x1, k.z1); const n = { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), z0: Math.min(a[1], b[1]), z1: Math.max(a[1], b[1]), peca: "casinha do lançamento" };
+      if(k.y0 !== undefined) n.y0 = Oy + ESC * k.y0; if(k.y1 !== undefined) n.y1 = Oy + ESC * k.y1; colisores.push(n); });
+    const sup = (x, z) => { const lx = (Ox - x) / ESC, lz = (Oz - z) / ESC, h = c.chao(lx, lz); return (h === null || h === undefined) ? null : Oy + ESC * h; };
+    return { c, sup };
+  })();
   /* cabos do vão até o lançamento: 7 cabos paralelos */
   /* (os trechos até o x = 0 estão em portico.js; aqui nada a acrescentar) */
 
@@ -637,7 +648,7 @@ export function criarCenario({ ag, cena, M, luzes }){
     u.caixas.forEach(([x0, x1, z0, z1, h]) => { if(lx >= x0 && lx <= x1 && lz >= z0 && lz <= z1) r.push(u.y0 + T.dy + h * T.s); });
     return r;
   };
-  const EXTRA = { delta: null, rel: null, limite: null, superficies: [], fatorVel: null };                                       // ganchos de outros sistemas (turfeira, passarelas)
+  const EXTRA = { delta: null, rel: null, limite: null, superficies: [casaLan.sup], fatorVel: null };                                       // ganchos de outros sistemas (turfeira, passarelas)
   const chaoY = (x, z, y = 1e9) => {
     if(x >= LAN.x0 && x <= LAN.x1 && z >= LAN.z0 && z <= LAN.z1) return chao + .35;
     let base; { const T = tf("deck"), q = T.inv(x, z), pp = plat.chao(q[0], q[1]); base = pp !== null ? pp + T.dy : (x > TERR.x0 ? chao + terr.altura(x, z) : chao) + colinaAltura(x, z); }

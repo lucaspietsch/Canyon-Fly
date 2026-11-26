@@ -60,7 +60,42 @@ def predios():
             dmin = 6 + 2.2 + min(w, h) / 2 + .5; dx, dy = x - fx, y - fy; dd = math.hypot(dx, dy) or 1
             if dd < dmin: x, y = round(fx + dx / dd * dmin, 1), round(fy + dy / dd * dmin, 1); ang, fx, fy = rua_proxima(x, y)
         out.append([nome, x, y, w, h, alto, tipo, round(ang, 1), round(fx, 1), round(fy, 1)])
-    return out
+    return alinha_quadras(out)
+
+PRACA_C, RAIO_QUADRAS = (-27, 31), 170
+def rua_seg(x, y):
+    """ponto mais próximo das ruas reais + direção unitária do trecho"""
+    best = (1e9, x, y, 1, 0)
+    for pts in RUAS.values():
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            vx, vy = x1 - x0, y1 - y0; L2 = vx * vx + vy * vy; t = max(0, min(1, ((x - x0) * vx + (y - y0) * vy) / L2)); px, py = x0 + t * vx, y0 + t * vy; d = math.hypot(px - x, py - y)
+            if d < best[0]: L = math.sqrt(L2); best = (d, px, py, vx / L, vy / L)
+    return best
+def alinha_quadras(P):
+    """Quadras em volta da praça (pedido do Lucas): a FRENTE de cada prédio encosta na borda da quadra (meia rua 6 m + calçada 2,2 m + 0,3 m),
+    paralela à rua. Se encostar em outro prédio já alinhado, desliza ao longo da rua até achar lugar (até 12 m); senão fica onde estava."""
+    fixos = ("Igreja Matriz", "Quiosques", "Casa paroquial", "Garagem coberta", "muro e jardim")
+    feitos = []
+    def bate(x, y, w, d, ux, uy):
+        for (a, b, w2, d2, vx, vy) in feitos:
+            dx, dy = x - a, y - b
+            if abs(dx * ux + dy * uy) < (w + w2) / 2 + .4 and abs(-dx * uy + dy * ux) < (d + d2) / 2 + .4: return True
+        return False
+    for q in P:
+        nome, x, y, w, d = q[:5]
+        if math.hypot(x - PRACA_C[0], y - PRACA_C[1]) > RAIO_QUADRAS or any(k in nome for k in fixos): continue
+        dist, px, py, ux, uy = rua_seg(x, y)
+        nx, ny = -uy, ux
+        if (x - px) * nx + (y - py) * ny < 0: nx, ny = -nx, -ny                                            # lado da rua onde o prédio está
+        off = 6 + 2.2 + .3 + d / 2
+        for desl in (0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12):
+            cx, cy = px + ux * desl + nx * off, py + uy * desl + ny * off
+            if -60 < cx < 5 and 10 < cy < 50: break                                                          # nunca dentro da praça
+            if rua_seg(cx, cy)[0] < off - .6: continue                                                       # esquina: bateria na outra rua
+            if bate(cx, cy, w, d, ux, uy): continue
+            q[1], q[2] = round(cx, 1), round(cy, 1); ang, fx, fy = rua_proxima(cx, cy); q[7], q[8], q[9] = round(ang, 1), round(fx, 1), round(fy, 1); break
+        feitos.append((q[1], q[2], w, d, ux, uy))
+    return P
 
 CORES_GEN = ["branca", "bege", "amarelo-clara", "rosa", "verde", "cinza", "creme", "azul clara"]
 def genericas(P):
@@ -81,7 +116,7 @@ def genericas(P):
                 cx, cy = x0 + tx * i * 16, y0 + ty * i * 16
                 for lado in (-1, 1):
                     w, d = rnd.choice([7, 8, 9, 10]), rnd.choice([8, 9, 10])
-                    off = 6 + 2.2 + d / 2 + 1.5; x, y = cx - ty * lado * off, cy + tx * lado * off
+                    off = 6 + 2.2 + d / 2 + (.3 if math.hypot(cx - PRACA_C[0], cy - PRACA_C[1]) < RAIO_QUADRAS else 1.5); x, y = cx - ty * lado * off, cy + tx * lado * off   # perto da praça: encostada na borda da quadra
                     if -60 < x < 5 and 10 < y < 50: continue                                                  # praça
                     if y < -870: continue                                                                     # avenida até o pórtico: trecho de campo (Restinga), sem casas
                     if dist_rua(x, y) < off - .5: continue                                                    # perto de outra rua (esquina)
