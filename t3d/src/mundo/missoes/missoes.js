@@ -1,4 +1,4 @@
-import { Group, Mesh, OctahedronGeometry, RingGeometry, MeshBasicMaterial, DoubleSide } from "three";
+import { Group, Mesh, OctahedronGeometry, RingGeometry, CylinderGeometry, MeshBasicMaterial, DoubleSide, AdditiveBlending } from "three";
 import { U } from "../config.js";
 import { MISSOES, MISSOES_CFG } from "../../../../data/missoes/index.js";
 
@@ -36,6 +36,7 @@ export function criarMissoes(M){
     return motivoBloqueio(m) ? "bloqueada" : "disponivel";
   }
   function motivoBloqueio(m){
+    if(MISSOES_CFG.livres) return "";                                                                     // modo livre: nenhuma missão bloqueia (o horário é ajustado ao iniciar)
     const p = m.prereq || {};
     for(const id of p.missoes || []) if(!S.prog.concl[id]){ const o = mapa.get(id); return "Conclua antes: " + (o ? (o.numero ? "Missão " + o.numero + " · " : "") + o.titulo : id); }
     if(p.personagem && M.personagens && M.personagens.ativo !== p.personagem) return "Personagem necessário: " + p.personagem;
@@ -60,8 +61,10 @@ export function criarMissoes(M){
 
   /* ---------- fluxo ---------- */
   function inicia(id, opc = {}){
-    const m = mapa.get(id); if(!m || S.ativa) return false;
-    if(!opc.forca && estadoDe(m) !== "disponivel") return false;
+    const m = mapa.get(id); if(!m) return false;
+    if(S.ativa){ if(!MISSOES_CFG.livres || S.ativa.id === id) return false; abandonaSilencioso(); }      // modo livre: trocar de missão abandona a atual
+    if(!opc.forca && estadoDe(m) !== "disponivel" && !(MISSOES_CFG.livres && !m.emBreve)) return false;
+    if(MISSOES_CFG.livres){ const p = m.prereq || {}, h = hora(); if((p.horaMin !== undefined && h < p.horaMin) || (p.horaMax !== undefined && h > p.horaMax)){ const alvoH = p.horaMin !== undefined ? p.horaMin + .1 : p.horaMax - 1; M.ciclo.irParaHora && M.ciclo.irParaHora(alvoH); M.terminal.msg("info", "Relógio ajustado para " + fmtHora(alvoH) + " (horário da missão)."); } }
     delete S.prog.falhas[id]; S.ativa = m; S.etapa = 0; S.diaInicio = dia(); S.horaInicio = hora(); S.token++; S.alvo = null; S.x = 0; seguraRelogio(m); salva();
     M.terminal.msg("missao", "Missão " + (m.numero || "") + " iniciada: " + m.titulo);
     M.ctx && M.ctx.mostraAviso("Nova missão: " + m.titulo);
@@ -160,6 +163,27 @@ export function criarMissoes(M){
   function hotspot(id, p, rotulo, raioM = 3.2){ hs.set(id, { p, rotulo, raioM, pegou: null }); return new Promise(ok => { hs.get(id).ok = ok; }); }
   const removeHotspot = (id) => { hs.delete(id); };
 
+  /* ---------- PONTOS DE INÍCIO (modo livre): um pilar de luz + [E] "Iniciar missão" para cada missão, no 1º local dela; missões sem local ficam ao lado da praça ---------- */
+  const PI0 = { lista: [], hot: [], t: 9, g: null };
+  function pontosInicio(){
+    if(!MISSOES_CFG.livres) return [];
+    const usados = new Map(), out = []; let semLocal = 0;
+    MISSOES.forEach(m => { if(m.emBreve || !(m.etapas || []).length) return;
+      const l = (m.etapas || []).map(e => e.local).find(Boolean) || { ref: "cidade", dx: -24 + (semLocal++) * 7, dz: -14 };
+      const p = resolve(l); if(!p) return; const k = Math.round(p.x / (8 * U)) + "," + Math.round(p.z / (8 * U)), n = usados.get(k) || 0; usados.set(k, n + 1);
+      const a = n * 2.1, r = n ? 6 * U : 0; out.push({ id: m.id, titulo: (m.numero ? "Missão " + m.numero + " · " : "") + m.titulo, serie: m.serie, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, feita: !!S.prog.concl[m.id] }); });
+    return out;
+  }
+  function atualizaPontos(dt){
+    PI0.t += dt; if(PI0.t < 3 || !M.cen) return; PI0.t = 0;
+    PI0.hot.forEach(h => { const i = M.cen.hotspots.indexOf(h); if(i >= 0) M.cen.hotspots.splice(i, 1); }); PI0.hot = [];
+    PI0.lista = pontosInicio();
+    if(!PI0.g && M.cena){ PI0.g = new Group(); M.cena.add(PI0.g); }
+    if(PI0.g){ while(PI0.g.children.length < PI0.lista.length){ const c = new Mesh(new CylinderGeometry(.5 * U, .5 * U, 40 * U, 10, 1, true), new MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: .35, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); PI0.g.add(c); }
+      PI0.g.children.forEach((c, i) => { const p = PI0.lista[i]; c.visible = !!p && !(S.ativa && S.ativa.id === p.id); if(!p) return; const y = M.cen.chao ? M.cen.chao(p.x, p.z, 1e9) : 0; c.position.set(p.x, y + 20 * U, p.z); c.material.color.setHex(p.feita ? 0x8fd06a : 0xffd36a); }); }
+    PI0.lista.forEach(p => { if(S.ativa && S.ativa.id === p.id) return; const h = { id: "inicio-" + p.id, x: p.x, z: p.z, r: 4 * U, rotulo: () => "Iniciar " + p.titulo + (p.feita ? " (de novo)" : ""), acao: () => { inicia(p.id, { forca: true }); } }; M.cen.hotspots.push(h); PI0.hot.push(h); });
+  }
+
   /* ---------- marcador 3D (discreto, tamanho constante na tela) ---------- */
   function montaMarcador(){
     if(S.marcador || !M.cena) return;
@@ -215,7 +239,8 @@ export function criarMissoes(M){
         if(k === "falhou"){ const r = document.createElement("div"); r.style.cssText = "font-size:11.5px;color:#ff9a8a;"; r.textContent = "✖ " + (S.prog.falhas[m.id].motivo || "falhou") + " — tente novamente amanhã."; caixa.appendChild(r); }
         if(k === "ativa"){ m.etapas.forEach((e, i) => { const r = document.createElement("div"); r.style.cssText = "font-size:12px;margin-top:2px;color:" + (i < S.etapa ? "#8c9a7c" : i === S.etapa ? "#bff0a0" : "#d4d4c8") + ";" + (i === S.etapa ? "font-weight:800;" : ""); r.textContent = (i < S.etapa ? "✔ " : i === S.etapa ? "▸ " : "○ ") + e.texto; caixa.appendChild(r); });
           const b = botao("Abandonar missão", () => { abandona(); }); caixa.appendChild(b); }
-        if(k === "disponivel"){ const b = botao("Iniciar missão", () => { fechaTela(); inicia(m.id); }); caixa.appendChild(b); }
+        if(k === "disponivel" || (MISSOES_CFG.livres && (k === "concluida" || k === "falhou"))){ const b = botao(k === "disponivel" ? "Iniciar missão" : "Jogar de novo", () => { fechaTela(); inicia(m.id, { forca: true }); }); caixa.appendChild(b);
+          const pt = PI0.lista.find(q => q.id === m.id); if(pt && M.mapa && M.mapa.marcaDestino){ const b2 = botao("Marcar no mapa", () => { fechaTela(); M.mapa.marcaDestino(pt.x, pt.z, pt.titulo); }); b2.style.marginLeft = "6px"; caixa.appendChild(b2); } }
         c.appendChild(caixa); }); });
   }
   const esc = (s) => String(s).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
@@ -224,7 +249,7 @@ export function criarMissoes(M){
   /* ---------- tick e teclas ---------- */
   function tick(dt){
     S.t += dt; const j = J(); if(!j) return;
-    posicionaMarcador(dt);
+    posicionaMarcador(dt); atualizaPontos(dt);
     const m = S.ativa; let dica = null;
     if(m){
       if(m.horarioLimite !== undefined && ciclaLimite(m)){ falha("passou do horário-limite (" + fmtHora(m.horarioLimite) + ")"); return; }
@@ -291,6 +316,6 @@ export function criarMissoes(M){
     tick, tecla, info: () => "Missões: " + (S.ativa ? "M" + (S.ativa.numero || S.ativa.id) + " etapa " + (S.etapa + 1) + "/" + S.ativa.etapas.length : "nenhuma ativa") + " · " + Object.keys(S.prog.concl).length + " concluídas",
     ouve: (f) => { ouvintes.push(f); }, registraCena: (nome, f) => { S.cenas[nome] = f; }, inicia, avanca, conclui, falha, abandona, emite, flag, estadoDe, pulaParaId, pulaPara, completaObjetivo, reinicia, viagemPermitida, hotspot, removeHotspot, hs,
     abreTela, fechaTela, lista: () => MISSOES, get ativa(){ return S.ativa; }, get etapa(){ return S.etapa; }, get prog(){ return S.prog; }, S, mapa,
-    resolve, alvoPos: posAlvo
+    resolve, alvoPos: posAlvo, pontosInicio: () => PI0.lista
   };
 }

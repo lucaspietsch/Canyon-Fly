@@ -13,7 +13,8 @@ import { missoesTupa } from "./tupa.js";
 /* Ajustes da interface e das regras de viagem rápida ligadas às missões */
 export const MISSOES_CFG = {
   cartaoTopoPx: 150, dicaBaixoPx: 120,                         // cartão do objetivo (esquerda) e aviso "[E] ..." (embaixo)
-  bloqueiaViagemAteLiberar: true,                              // recebimento e lançamento só entram na viagem rápida depois que uma missão libera
+  livres: true,                                                // TESTE (pedido do Lucas): toda missão é opcional, sem pré-requisito nem personagem obrigatório; cada uma tem um ponto de início no mapa
+  bloqueiaViagemAteLiberar: false,                              // recebimento e lançamento só entram na viagem rápida depois que uma missão libera
   viagemSempre: ["estacionamento", "cidade", "vila"]           // destinos que a viagem rápida sempre oferece
 };
 

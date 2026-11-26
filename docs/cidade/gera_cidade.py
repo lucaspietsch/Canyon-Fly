@@ -127,9 +127,44 @@ def genericas(P):
                     ocup.append((x, y, max(w, d) / 2 + 2))
     return out
 
+COBERTA = dict(x0=-62, x1=4, meia=11.5 + 1.8)          # Rua Coberta em cima da avenida (centro.js): faixa de ±(11,5 m + folga) em volta do eixo, de esquina a esquina
+def afasta_conflitos(P):
+    """Bugs de imagem: (1) prédio entrando na Rua Coberta → recua até a parede ficar fora da faixa coberta;
+    (2) prédio atravessando outro → o mais "fraco" (genérico, depois catalogado) recua para trás, perpendicular à sua rua, em passos de 1 m (até 15 m)."""
+    av = RUAS["avenida getulio vargas"]
+    def d_av(x, y):
+        best = (1e9, 0, 0)
+        for (x0, y0), (x1, y1) in zip(av, av[1:]):
+            vx, vy = x1 - x0, y1 - y0; L2 = vx * vx + vy * vy; t = max(0, min(1, ((x - x0) * vx + (y - y0) * vy) / L2)); px, py = x0 + t * vx, y0 + t * vy; d = math.hypot(px - x, py - y)
+            if d < best[0]: best = (d, px, py)
+        return best
+    def recua(q, passo):
+        dist, px, py, ux, uy = rua_seg(q[1], q[2]); nx, ny = q[1] - px, q[2] - py; l = math.hypot(nx, ny) or 1
+        q[1], q[2] = round(q[1] + nx / l * passo, 1), round(q[2] + ny / l * passo, 1); ang, fx, fy = rua_proxima(q[1], q[2]); q[7], q[8], q[9] = round(ang, 1), round(fx, 1), round(fy, 1)
+    n1 = n2 = 0
+    for q in P:
+        if "Igreja Matriz" in q[0]: continue
+        for _ in range(25):
+            d, px, py = d_av(q[1], q[2])
+            if not (COBERTA["x0"] < px < COBERTA["x1"]) or d - max(q[3], q[4]) / 2 >= COBERTA["meia"]: break
+            nx, ny = q[1] - px, q[2] - py; l = math.hypot(nx, ny) or 1
+            q[1], q[2] = round(q[1] + nx / l, 1), round(q[2] + ny / l, 1); n1 += 1
+        ang, fx, fy = rua_proxima(q[1], q[2]); q[7], q[8], q[9] = round(ang, 1), round(fx, 1), round(fy, 1)
+    peso = lambda q: 0 if "genéric" in q[0] else 1
+    for i, q in enumerate(P):
+        for _ in range(15):
+            bateu = False
+            for j, r in enumerate(P):
+                if j == i or peso(r) < peso(q) or (peso(r) == peso(q) and j > i): continue
+                if math.hypot(q[1] - r[1], q[2] - r[2]) < .45 * (min(q[3], q[4]) + min(r[3], r[4])): bateu = True; break
+            if not bateu: break
+            recua(q, 1.0); n2 += 1
+    print("afastados: %d passos da Rua Coberta, %d passos entre prédios" % (n1, n2))
+    return P
+
 if __name__ == "__main__":
     d = os.path.join(RAIZ, "t3d", "src", "mundo", "dados")
     open(os.path.join(d, "kml-cidade.js"), "w", encoding="utf-8").write("/* GERADO por docs/cidade/gera_cidade.py — ruas reais do centro de Cambará do Sul (traçado aproximado dos prints do Lucas). Não editar à mão. */\nexport const KML_CIDADE = `" + kml() + "`;\n")
-    P = predios(); P += genericas(P)
+    P = predios(); P += genericas(P); P = afasta_conflitos(P)
     open(os.path.join(d, "cidade-centro.js"), "w", encoding="utf-8").write("/* GERADO por docs/cidade/gera_cidade.py — prédios do centro em blocos: [nome, x leste m, y norte m, largura m, fundo m, altura m, tipo, ângulo da rua (graus), ponto da rua mais próxima x, y]. Origem = Ref 01 (−29.0491915, −50.1451915). */\nexport const ORIGEM_CENTRO = { lat: %r, lon: %r, mLat: %r, mLon: %r };\nexport const PREDIOS_CENTRO = %s;\n" % (LAT0, LON0, MLAT, MLON, json.dumps(P, ensure_ascii=False)))
     print("ruas:", len(RUAS), "· prédios:", len(P), "(", sum(1 for q in P if "genéric" in q[0]), "genéricos )")
