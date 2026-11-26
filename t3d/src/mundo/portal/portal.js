@@ -120,11 +120,18 @@ export function criarPortal(M){
     S.inicioT = (S.inicioT || 0) + 1;
     if(!M.ruaCoberta){ if(!S.foiCidade && M.viagem){ const d = M.viagem.todos().find(q => q.id === "cidade"); if(d){ S.foiCidade = true; M.H.andarMod.colocar(d.pos.x, d.pos.z, d.pos.yaw || 0); if(M.zonas) M.zonas.tick(10, M.jogador()); } } if(S.inicioT > 4000) S.inicioFeito = true; return; }
     const rc = M.ruaCoberta, px = rc.x - rc.dx * 24 * U, pz = rc.z - rc.dz * 24 * U;                        // na esquina da praça, 24 m antes do portal, olhando para ele
-    M.H.andarMod.colocar(px, pz, Math.atan2(rc.dx, rc.dz) + Math.PI); abreNaCoberta();   // +π: o giro do andar é o da câmera atrás do personagem S.inicioFeito = true;
+    S.inicioFeito = true; M.H.andarMod.colocar(px, pz, Math.atan2(rc.dx, rc.dz) + Math.PI); abreNaCoberta();   /* +π: o giro do andar é o da câmera atrás do personagem. inicioFeito ANTES, senão o início se repete a cada quadro e prende o personagem */
     msg("sobrenatural", "A Rua Coberta brilha em verde e dourado: a entrada virou um portal. Atravesse para chegar a 1950.");
+    S.escolhaPendente = true;                                                                              // pedido do Lucas: o jogo começa com a escolha do personagem
+  }
+  /* abre a tela de personagens assim que a abertura do Dia 1 (se houver) fechar */
+  function escolhaInicial(){
+    if(!S.escolhaPendente || !M.personagens || !M.personagens.abreTela) return;
+    if(M.dia1 && M.dia1.S && M.dia1.S.abertura) return; if(M.personagens.S.tela || (M.andando && !M.andando())) return;
+    S.escolhaPendente = false; try{ M.personagens.abreTela(); }catch(err){ console.warn("escolha inicial:", err); }
   }
   function tick(dt, J){
-    if(PORTAL.naCoberta){ inicioNaPraca(J); if(!S.p && M.ruaCoberta && !(M.lugares && M.lugares.S.antigo)) abreNaCoberta(); if(S.p && S.p.coberta && !M.ruaCoberta){ remove("p"); } }
+    if(PORTAL.naCoberta){ inicioNaPraca(J); escolhaInicial(); if(!S.p && M.ruaCoberta && !(M.lugares && M.lugares.S.antigo)) abreNaCoberta(); if(S.p && S.p.coberta && !M.ruaCoberta){ remove("p"); } }
     if(!PORTAL.naCoberta&&J&&!S.oferecido&&!M.lugares.S.antigo&&!M.ancestral?.ativo()&&progressoPinheirais(M.missoes?.S.prog.concl).passado)abre();
     for(const k of ["p", "volta"]){ const o = S[k]; if(!o) continue; o.anim(dt); if(!J || S.viajando) continue; const d = Math.hypot(J.x - o.x, J.z - o.z);
       if(o.coberta){ const rx = J.x - o.x, rz = J.z - o.z, ao = rx * o.coberta.dx + rz * o.coberta.dz, lat = Math.abs(-rx * o.coberta.dz + rz * o.coberta.dx); if(Math.abs(ao) < 1.6 * U && lat < o.coberta.R * .85) entra({ debug: true, livre: true }); continue; }
