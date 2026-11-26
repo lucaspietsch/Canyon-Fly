@@ -97,7 +97,7 @@ export function criarPavilhao(M, fab){
   const EX = cen.extraChao, sup = (x, z) => dentro(x, z) ? y0 + .05 * U : null; if(EX && EX.superficies) EX.superficies.push(sup);
   const S = { t: 0, avisou: false };
   function tick(dt, J){
-    S.t += dt; const h = M.ciclo ? M.ciclo.hora() : 12, noite = h >= 19 || h < 5;
+    S.t += dt; const h = M.ciclo ? M.ciclo.hora() : 12, em1950 = M.lugares && M.lugares.epoca && M.lugares.epoca() === "1950", noite = (h >= 19 || h < 5) && !em1950;   // em 1950 quem aparece é o Capa Preta do Codex (lenda/capa-preta.js), no pátio
     lamp.emissiveIntensity += ((noite ? 1.6 : .1) - lamp.emissiveIntensity) * Math.min(1, dt); luz.intensity = noite ? 1.2 + .3 * Math.sin(S.t * 7) * (Math.sin(S.t * .7) > .6 ? 1 : 0) : 0;
     capa.visible = noite;
     if(noite){ const a = S.t * .55, ex = W * .28, ez = L * .38; capa.position.set(Math.cos(a) * ex, HP + PAVILHAO.arcoM * U * .45 + Math.sin(S.t * 1.3) * .6 * U, Math.sin(a) * ez);
