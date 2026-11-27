@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ex="http://earth.google.com/kml/ext">
+<Document id="document">
+	<ex:extension>base64;CooBCoEBCn8KAggBEnkKdwokCiAKAwjQDxoHCNLtZRD_ASEAAAAAAADwPykAAAAAAAAAABgAEg8KCAitgO8HEP8BEKAfGAAaGgoHCP___wcQQBIICK2A7wcQ_wEYoB8gACgAIgkIARIFCP___wcqFwgBEggI____BxD_ARkAAAAAAADwPyAAEgQIARAA</ex:extension>
+	<name>Projeto de mapa sem título</name>
+	<gx:CascadingStyle kml:id="__managed_style_0A9156C7E34354590EA8_highlight">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0A9156C7E34354590EA8_normal">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>4</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_0A9156C7E34354590EA8">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0A9156C7E34354590EA8_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0A9156C7E34354590EA8_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark id="000A6C0D914354590E04">
+		<name>Polígono sem título</name>
+		<LookAt>
+			<longitude>-50.05640590550892</longitude>
+			<latitude>-28.96990059308557</latitude>
+			<altitude>-1.414648398423424e-09</altitude>
+			<heading>7.826701392887855</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>2608.511903717378</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0A9156C7E34354590EA8</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						-50.05858191904402,-28.97317417132126,0 -50.0581202186299,-28.97317417642368,0 -50.05725452805918,-28.97290490366613,0 -50.05692748907475,-28.97261879623244,0 -50.05573478024107,-28.97324150815545,0 -50.0543496748196,-28.9738642173488,0 -50.05400340253828,-28.97367908353885,0 -50.05402266999926,-28.97243366341585,0 -50.05284924434847,-28.97107043359042,0 -50.05209899980829,-28.97100310001475,0 -50.05188742827271,-28.97012794720271,0 -50.05338793523011,-28.968832095632,0 -50.05371497481678,-28.96778866157359,0 -50.05500381341515,-28.96859653188102,0 -50.05819706881965,-28.97033001540556,0 -50.06065942011088,-28.97177733853147,0 -50.06179452285646,-28.97383056370877,0 -50.06133284292891,-28.97438596520255,0 -50.05858191904402,-28.97317417132126,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
+	</Placemark>
+</Document>
+</kml>

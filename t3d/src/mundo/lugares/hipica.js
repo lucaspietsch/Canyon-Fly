@@ -15,6 +15,36 @@ import { latLonParaMundo } from "../resgate/kml.js";
 export const RAIA = { linha: [[-28.97058280124434, -50.05583938985868], [-28.97252156369331, -50.06020832545227]],   // [lat, lon] leste → oeste (chegada no leste)
   larguraM: 11, cercaAltM: 1.15, tapumeAltM: 3, tapumeCompM: 140, velGaloteM: 15, velTroteM: 4.5 };
 
+/* CAVALO / MULA low-poly (usado na hípica, no rebanho em volta e pelos tropeiros da vila).
+   opc: pelo, crina, joquei {blusa, bone} (opcional), mula (orelhas compridas, menor, rabo fino), carga (cangalha com dois fardos), mancha (faixa branca na cara) */
+export function quadrupede(opc = {}){
+  const e = opc.mula ? .86 : 1, g = new Group(), mP = new MeshStandardMaterial({ color: opc.pelo ?? 0x6b3a1e, roughness: .8 }), mE = new MeshStandardMaterial({ color: opc.crina ?? 0x1a120c, roughness: .8 });
+  const corpo = new Mesh(new BoxGeometry(.75 * U, .8 * U, 2.1 * U), mP); corpo.position.y = 1.45 * U; g.add(corpo);
+  const pesc = new Mesh(new BoxGeometry(.42 * U, 1.0 * U, .5 * U), mP); pesc.position.set(0, 2.0 * U, 1.05 * U); pesc.rotation.x = .55; g.add(pesc);
+  const cabG = new Group(); cabG.position.set(0, 2.38 * U, 1.55 * U); g.add(cabG);
+  const cab = new Mesh(new BoxGeometry(.34 * U, .36 * U, .85 * U), mP); cab.rotation.x = .35; cabG.add(cab);
+  if(opc.mancha){ const m = new Mesh(new BoxGeometry(.1 * U, .05 * U, .7 * U), new MeshStandardMaterial({ color: 0xf0ece0 })); m.position.set(0, .19 * U, .05 * U); m.rotation.x = .35; cabG.add(m); }
+  for(const sx of [-1, 1]){ const o = new Mesh(new BoxGeometry(.07 * U, (opc.mula ? .48 : .2) * U, .07 * U), mP); o.position.set(sx * .12 * U, (opc.mula ? .38 : .27) * U, -.22 * U); o.rotation.z = sx * (opc.mula ? .35 : .15); cabG.add(o); }
+  if(!opc.mula){ const crina = new Mesh(new BoxGeometry(.1 * U, .9 * U, .25 * U), mE); crina.position.set(0, 2.1 * U, .9 * U); crina.rotation.x = .55; g.add(crina); }
+  const rabo = new Mesh(new BoxGeometry((opc.mula ? .07 : .14) * U, .9 * U, (opc.mula ? .1 : .2) * U), mE); rabo.position.set(0, 1.3 * U, -1.15 * U); rabo.rotation.x = -.5; g.add(rabo);
+  const pernas = []; for(const [px, pz] of [[-.25, .8], [.25, .8], [-.25, -.8], [.25, -.8]]){ const piv = new Group(); piv.position.set(px * U, 1.15 * U, pz * U); const p = new Mesh(new BoxGeometry(.16 * U, 1.15 * U, .18 * U), mP); p.position.y = -.57 * U; piv.add(p); const casco = new Mesh(new BoxGeometry(.18 * U, .14 * U, .2 * U), mE); casco.position.y = -1.12 * U; piv.add(casco); g.add(piv); pernas.push(piv); }
+  let j = null; if(opc.joquei){ j = new Group(); j.position.set(0, 1.95 * U, .15 * U); g.add(j);
+    const tronco = new Mesh(new BoxGeometry(.42 * U, .6 * U, .3 * U), new MeshStandardMaterial({ color: opc.joquei.blusa, roughness: .7 })); tronco.position.y = .3 * U; tronco.rotation.x = .7; j.add(tronco);
+    const cabeca = new Mesh(new SphereGeometry(.15 * U, 8, 6), new MeshStandardMaterial({ color: 0xd9b38c })); cabeca.position.set(0, .62 * U, .3 * U); j.add(cabeca);
+    const bon = new Mesh(new SphereGeometry(.17 * U, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: opc.joquei.bone })); bon.position.copy(cabeca.position); bon.position.y += .03 * U; j.add(bon);
+    for(const sx of [-1, 1]){ const perna = new Mesh(new BoxGeometry(.14 * U, .5 * U, .16 * U), new MeshStandardMaterial({ color: 0xeeeae0 })); perna.position.set(sx * .3 * U, -.05 * U, .05 * U); perna.rotation.x = -1; j.add(perna); } }
+  if(opc.carga){ const pano = new Mesh(new BoxGeometry(.85 * U, .12 * U, 1.1 * U), new MeshStandardMaterial({ color: 0x7c3a2a })); pano.position.set(0, 1.9 * U, 0); g.add(pano);
+    for(const sx of [-1, 1]){ const f = new Mesh(new BoxGeometry(.38 * U, .55 * U, .8 * U), new MeshStandardMaterial({ color: sx > 0 ? 0xb8a27a : 0xa08a62, roughness: 1 })); f.position.set(sx * .58 * U, 1.65 * U, 0); g.add(f); } }
+  g.scale.setScalar(e); g.traverse(o => { if(o.isMesh) o.castShadow = true; });
+  let passo = Math.random() * 6;
+  /* anima: vel em u/s (0 = parado, pastando) */
+  function anima(dt, vel){ const r = vel / U; passo += dt * (r > 8 ? 9 : r > .2 ? 4.2 : 0); const amp = r > 8 ? .75 : r > .2 ? .35 : 0;
+    pernas.forEach((p, i) => { p.rotation.x = Math.sin(passo + (i < 2 ? 0 : Math.PI) + (i % 2) * .9) * amp; });
+    if(j) j.position.y = 1.95 * U + Math.abs(Math.sin(passo)) * (r > 8 ? .12 : .04) * U;
+    cabG.rotation.x += ((r < .2 ? .9 : 0) - cabG.rotation.x) * Math.min(1, dt * 2); }                         // parado: abaixa a cabeça para pastar
+  return { g, pernas, j, anima };
+}
+
 export function criarHipica(M){
   const { cen } = M, G = new Group(), Y = (x, z) => cen.relevo(x, z);
   const u = M.zonas && M.zonas.S && M.zonas.S.urbano && M.zonas.S.urbano.find(q => /santana/i.test(q.nome)), T = (u && u.T) || [0, 0];
@@ -74,22 +104,17 @@ export function criarHipica(M){
   geos.forEach((lista, cor) => { const g = mergeGeometries(lista); lista.forEach(x => x.dispose()); const m = new Mesh(g, new MeshStandardMaterial({ color: cor, roughness: .92 })); m.castShadow = cor !== 0x9b7b55 && cor !== 0x8a8a52; m.receiveShadow = true; G.add(m); });
 
   /* cavalos com jóquei (low-poly) */
-  function cavalo(pelo, blusa, bone){
-    const g = new Group(), mP = new MeshStandardMaterial({ color: pelo, roughness: .8 }), mE = new MeshStandardMaterial({ color: 0x1a120c, roughness: .8 });
-    const corpo = new Mesh(new BoxGeometry(.75 * U, .8 * U, 2.1 * U), mP); corpo.position.y = 1.45 * U; g.add(corpo);
-    const pesc = new Mesh(new BoxGeometry(.42 * U, 1.0 * U, .5 * U), mP); pesc.position.set(0, 2.0 * U, 1.05 * U); pesc.rotation.x = .55; g.add(pesc);
-    const cab = new Mesh(new BoxGeometry(.34 * U, .36 * U, .85 * U), mP); cab.position.set(0, 2.38 * U, 1.55 * U); cab.rotation.x = .35; g.add(cab);
-    const crina = new Mesh(new BoxGeometry(.1 * U, .9 * U, .25 * U), mE); crina.position.set(0, 2.1 * U, .9 * U); crina.rotation.x = .55; g.add(crina);
-    const rabo = new Mesh(new BoxGeometry(.14 * U, .9 * U, .2 * U), mE); rabo.position.set(0, 1.3 * U, -1.15 * U); rabo.rotation.x = -.5; g.add(rabo);
-    const pernas = []; for(const [px, pz] of [[-.25, .8], [.25, .8], [-.25, -.8], [.25, -.8]]){ const piv = new Group(); piv.position.set(px * U, 1.15 * U, pz * U); const p = new Mesh(new BoxGeometry(.16 * U, 1.15 * U, .18 * U), mP); p.position.y = -.57 * U; piv.add(p); const casco = new Mesh(new BoxGeometry(.18 * U, .14 * U, .2 * U), mE); casco.position.y = -1.12 * U; piv.add(casco); g.add(piv); pernas.push(piv); }
-    const j = new Group(); j.position.set(0, 1.95 * U, .15 * U); g.add(j);
-    const tronco = new Mesh(new BoxGeometry(.42 * U, .6 * U, .3 * U), new MeshStandardMaterial({ color: blusa, roughness: .7 })); tronco.position.y = .3 * U; tronco.rotation.x = .7; j.add(tronco);
-    const cabeca = new Mesh(new SphereGeometry(.15 * U, 8, 6), new MeshStandardMaterial({ color: 0xd9b38c })); cabeca.position.set(0, .62 * U, .3 * U); j.add(cabeca);
-    const bon = new Mesh(new SphereGeometry(.17 * U, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), new MeshStandardMaterial({ color: bone })); bon.position.copy(cabeca.position); bon.position.y += .03 * U; j.add(bon);
-    for(const sx of [-1, 1]){ const perna = new Mesh(new BoxGeometry(.14 * U, .5 * U, .16 * U), new MeshStandardMaterial({ color: 0xeeeae0 })); perna.position.set(sx * .3 * U, -.05 * U, .05 * U); perna.rotation.x = -1; j.add(perna); }
-    g.traverse(o => { if(o.isMesh) o.castShadow = true; }); G.add(g); return { g, pernas, j };
-  }
+  function cavalo(pelo, blusa, bone){ const c = quadrupede({ pelo, joquei: { blusa, bone } }); G.add(c.g); return c; }
   const corredores = [cavalo(0x6b3a1e, 0xc0302a, 0xf2f2f2), cavalo(0x2a1c14, 0x2a4fa0, 0xf2d040)];
+  /* REBANHO em volta da hípica (pedido do Lucas): 10 cavalos e 2 mulas. Uns pastam parados; outros andam em dupla ao redor da pista, do lado de fora das cercas. */
+  let semR = 2603; const rndR = () => (semR = (semR * 16807) % 2147483647) / 2147483647, entR = (a, b) => a + rndR() * (b - a);
+  const PELOS = [0x6b3a1e, 0x2a1c14, 0x8a5a2a, 0xd8d0c0, 0x5a3a28, 0xa86a3a, 0x3a2a20, 0xc9b08a, 0x7a4a2a, 0x4a3020];
+  const rebanho = [];
+  for(let k = 0; k < 12; k++){ const mula = k >= 10, q = quadrupede({ pelo: mula ? 0x6a5a4a : PELOS[k], crina: mula ? 0x3a3028 : (k === 3 ? 0xd8d0c0 : 0x1a120c), mula, mancha: !mula && k % 3 === 0 }); G.add(q.g);
+    const anda = k % 3 !== 0, lado = k % 2 ? 1 : -1, oo = lado * (oc + entR(14, 34) * U), s0 = entR(.05, .95) * Lw;
+    rebanho.push({ q, anda, lado, o: oo, s: s0, dir: rndR() < .5 ? 1 : -1, vel: anda ? entR(1.1, 1.6) * U : 0, t: entR(0, 20), par: anda && k % 3 === 2 ? rebanho[rebanho.length - 1] : null }); }
+  function poeAnimal(a, dt){ const [x, z] = P(a.s, a.o); a.q.g.position.set(x, Y(x, z) + .1, z); a.q.g.rotation.y = yaw + (a.dir < 0 ? Math.PI : 0) + (a.anda ? 0 : Math.sin(a.t * .1) * 1.2); a.q.anima(dt, a.anda && !a.pausa ? a.vel : 0); }
+  rebanho.forEach(a => poeAnimal(a, 0));
   const S = { t: 0, fase: "largada", espera: 4, s: [Lw, Lw], v: [0, 0], vmax: [1, 1], raia: [-W * .22, W * .22], passo: [0, 0], vencedor: -1 };
   const sorteia = () => { S.vmax = [RAIA.velGaloteM * (0.93 + Math.random() * .14), RAIA.velGaloteM * (0.93 + Math.random() * .14)].map(v => v * U); };
   sorteia();
@@ -99,8 +124,14 @@ export function criarHipica(M){
     c.pernas.forEach((p, i) => { p.rotation.x = Math.sin(S.passo[k] + (i < 2 ? 0 : Math.PI) + (i % 2) * .9) * amp; });
     c.j.position.y = 1.95 * U + Math.abs(Math.sin(S.passo[k])) * (ritmo > 8 ? .12 : .04) * U;
   }
+  function tickRebanho(dt){ for(const a of rebanho){ a.t += dt;
+      if(a.anda){ if(a.par){ a.s = a.par.s - a.par.dir * 3 * U; a.dir = a.par.dir; a.pausa = a.par.pausa; a.o = a.par.o + a.lado * 2.2 * U; }
+        else { if(a.pausa){ a.pausa -= dt; if(a.pausa <= 0) a.pausa = 0; } else { a.s += a.dir * a.vel * dt; if(rndR() < dt * .05) a.pausa = entR(3, 9); }
+          if(a.s > Lw + 25 * U || a.s < -25 * U){ a.dir = -a.dir; a.s = Math.max(-25 * U, Math.min(Lw + 25 * U, a.s)); } } }
+      poeAnimal(a, dt); } }
   function tick(dt, J){
     if(!J || Math.hypot(J.x - (A[0] + B[0]) / 2, J.z - (A[1] + B[1]) / 2) > Lw * 1.4 + 300 * U){ return; }           // longe: não anima
+    tickRebanho(dt);
     S.t += dt;
     if(S.fase === "largada"){ S.espera -= dt; for(let k = 0; k < 2; k++) poe(k, Lw, S.raia[k], -1, dt, 0); if(S.espera <= 0){ S.fase = "pareo"; S.v = [0, 0]; S.vencedor = -1; if(M.terminal && Math.hypot(J.x - (A[0] + B[0]) / 2, J.z - (A[1] + B[1]) / 2) < Lw) M.terminal.msg("info", "Raia: foi dada a largada!"); } }
     else if(S.fase === "pareo"){ for(let k = 0; k < 2; k++){ S.v[k] = Math.min(S.vmax[k], S.v[k] + 6 * U * dt); S.s[k] = Math.max(0, S.s[k] - S.v[k] * dt); poe(k, S.s[k], S.raia[k], -1, dt, S.v[k]); if(S.s[k] <= 0 && S.vencedor < 0){ S.vencedor = k; } }
@@ -113,5 +144,5 @@ export function criarHipica(M){
   const VB = M.vegetacao && M.vegetacao.base, faixa = oc + 16 * U, semMato = (x, z) => { const dx = x - A[0], dz = z - A[1], s = dx * tx + dz * tz, o = dx * nx + dz * nz; return s > -20 * U && s < Lw + 20 * U && Math.abs(o) < faixa; };
   if(VB && VB.excluir){ VB.excluir.push(semMato); try{ ["capim", "samambaias", "arvores"].forEach(k => { const p = M.vegetacao[k]; if(p && p.regenera) p.regenera(); }); }catch(err){ console.warn("raia: mato", err); } }
   const dispose = () => { colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(VB && VB.excluir){ const i = VB.excluir.indexOf(semMato); if(i >= 0) VB.excluir.splice(i, 1); } G.traverse(o => { if(o.geometry) o.geometry.dispose(); }); };
-  return { g: G, tick, dispose, S, chegada: A, largada: B };
+  return { g: G, tick, dispose, S, chegada: A, largada: B, rebanho };
 }

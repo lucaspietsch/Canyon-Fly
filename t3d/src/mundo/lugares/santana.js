@@ -4,6 +4,7 @@ import { U, LUGARES as C } from "../config.js";
 import { pedeSenha, temSenha, sessao } from "../seguranca/senha.js";
 import { aberto, dentroPoli, inset, mat } from "./util.js";
 import { criarHipica } from "./hipica.js";
+import { criarVilaSantana } from "./santana-vila.js";
 
 /* ============================================================================================================
    RAIA (antiga Vila Santana, anos 1950; raia = hípica) — pórtico no ponto onde a estrada ENTRA no polígono "vila santana" do KML, portão trancado e passagem de época.
@@ -83,6 +84,8 @@ export function criarSantana(M, { poli }){
   S.colisores.forEach(k => cen.colisores.push(k)); S.hotspots.forEach(h => cen.hotspots.push(h));
   /* RAIA: a hípica de 1950 (hipica.js) — a vila agora se chama Raia (pedido do Lucas) */
   let hip = null; try{ hip = criarHipica(M); G.add(hip.g); }catch(err){ console.warn("raia/hípica:", err); }
+  /* a VILA SANTANA de 1950: ruas aleatórias de faroeste com pitada gaúcha (santana-vila.js), longe da pista */
+  let vila = null; try{ if(hip) { vila = criarVilaSantana(M, { poli: P, raia: [hip.chegada, hip.largada] }); G.add(vila.g); } }catch(err){ console.warn("vila santana:", err); }
   const tick0 = tick, dispose0 = dispose;
-  return { g: G, tick: (dt, J) => { tick0(dt, J); if(hip) hip.tick(dt, J); }, dispose: () => { dispose0(); if(hip) hip.dispose(); }, hipica: () => hip, S, abre, tranca, interage, epoca: () => S.epoca, entrada: S.entrada };
+  return { g: G, tick: (dt, J) => { tick0(dt, J); if(hip) hip.tick(dt, J); if(vila && vila.tick) vila.tick(dt, J); }, dispose: () => { dispose0(); if(hip) hip.dispose(); if(vila) vila.dispose(); }, hipica: () => hip, vila: () => vila, S, abre, tranca, interage, epoca: () => S.epoca, entrada: S.entrada };
 }
