@@ -121,7 +121,18 @@ export function criarPitVoo(M, X, P){
     if(e.code === "KeyD"){ e.preventDefault(); drones(J); return true; }
     if(e.code === "KeyF"){ e.preventDefault(); caes(J); return true; }
     return false; }
-  function tick(dt){ S.t += dt; pose(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
-  function dispose(){ G.removeFromParent(); }
+  /* VELOCÍMETRO DO VOO (pedido do Lucas): pequenino, ao lado do minimapa, números neon violeta; só aparece com o Pit voando */
+  let vel = null, ultP = null, kmh = 0;
+  function velocimetro(dt){ const on = voando() && !!M.ui && (!M.andando || M.andando()); if(!vel && on){ if(!document.getElementById("cf-neon-css")){ const st = document.createElement("style"); st.id = "cf-neon-css"; st.textContent = "@keyframes cfNeon{0%,100%{text-shadow:0 0 4px #c77dff,0 0 10px #9d4edd,0 0 18px #7b2cbf}50%{text-shadow:0 0 6px #e0aaff,0 0 14px #c77dff,0 0 24px #9d4edd}}"; document.head.appendChild(st); }
+      vel = document.createElement("div"); vel.dataset.hud = "velocimetro"; vel.setAttribute("aria-label", "Velocidade do voo");
+      vel.style.cssText = "position:absolute;top:60px;z-index:29;pointer-events:none;min-width:58px;padding:4px 7px 3px;border-radius:9px;border:1px solid rgba(199,125,255,.55);background:rgba(10,4,20,.72);box-shadow:0 0 8px rgba(157,78,221,.45);text-align:center;font-family:ui-monospace,Consolas,monospace;color:#e9c8ff;";
+      vel.innerHTML = '<div data-n style="font:800 19px/1 ui-monospace,Consolas,monospace;color:#f0d9ff;animation:cfNeon 1.6s ease-in-out infinite;letter-spacing:.04em">0</div><div style="font:700 8px/1.3 system-ui,sans-serif;color:#c77dff;letter-spacing:.12em">KM/H</div><div data-b style="height:3px;margin-top:2px;border-radius:2px;background:rgba(157,78,221,.25);overflow:hidden"><div data-f style="height:100%;width:0;background:linear-gradient(90deg,#7b2cbf,#e0aaff);box-shadow:0 0 6px #c77dff"></div></div>';
+      M.ui.appendChild(vel); }
+    if(!vel) return; vel.style.display = on ? "block" : "none"; if(!on){ ultP = null; return; }
+    const col = M.ui.querySelector('[data-hud="mapa"]'); vel.style.right = ((col ? col.offsetWidth : 120) + 16) + "px";
+    const J = J0(); if(J){ if(ultP && dt > 0){ const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], (J.y - ultP[2]) * .5) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y]; }
+    vel.querySelector("[data-n]").textContent = Math.round(kmh); vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 20) + "%"; }
+  function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
+  function dispose(){ G.removeFromParent(); vel?.remove(); vel = null; }
   return { S, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
 }
