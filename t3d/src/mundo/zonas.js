@@ -68,6 +68,7 @@ export function criarZonas(M){
     return "parque";
   }
   function limite(x, z){
+    if(S.corredores && S.corredores.some(c => c.perto(x, z))) return [x, z];                     // caminhos andáveis do entorno da Raia (estrada da olaria, trilha, rio, ponte)
     const u = urbanoEm(x, z, margem); if(u){ const b = u.bb; return [Math.max(b[0] - margem * .8, Math.min(b[1] + margem * .8, x)), Math.max(b[2] - margem * .8, Math.min(b[3] + margem * .8, z))]; }
     return M.estrada.limite(x, z);
   }

@@ -24,6 +24,7 @@ import { criarFauna } from "./fauna/manager.js";
 import { criarCamionetes } from "./icmbio/camionetes.js";
 import { criarGente } from "./gente/gente.js";
 import { criarFotos } from "./fotos.js";
+import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
 import { criarAgenda } from "./eventos/agenda.js";
 import { EVENTOS } from "./eventos/config.js";
@@ -154,6 +155,8 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
       + "\n  cabo no jogo: " + jogoM.toFixed(0) + " m (desnível de só " + Math.abs(cabY(0, PORT.lanca) - cabY(0, 0)) / U + " m: o desnível real ainda não foi aplicado ao cabo)");
   }
   M.kml.aoCarregar(relatorioTirolesa);                                                              // (o DEM, criado logo abaixo, chama de novo quando a elevação chega)
+  /* ENTORNO DA RAIA (KMLs do Lucas): Rio Santana + ponte, estrada e empresa de olaria, trilha encantada com fadas e duendes. Monta quando o KML da Raia estiver posicionado. */
+  M.registra({ tick: (dt, J) => { if(!M.entornoRaia){ const K = M.kml && M.kml.S, ev = K && K.poligonos && K.poligonos.find(q => /santana/i.test(q.nome || "")); if(ev && ev.T && M.vegetacao){ try{ M.entornoRaia = criarEntornoRaia(M); }catch(e){ console.warn("entorno da Raia", e); M.entornoRaia = { tick(){}, dispose(){} }; } } return; } M.entornoRaia.tick(dt, J); }, info: () => M.entornoRaia?.info?.() || "", desliga: () => { M.entornoRaia?.dispose?.(); M.entornoRaia = null; } });
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE]); }catch(e){ console.warn("KML padrão:", e); }

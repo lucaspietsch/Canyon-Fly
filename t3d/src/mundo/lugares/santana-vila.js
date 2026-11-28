@@ -4,6 +4,7 @@ import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
 import { U } from "../config.js";
 import { dentroPoli, inset } from "./util.js";
 import { latLonParaMundo } from "../resgate/kml.js";
+import { ENTORNO_KML } from "../dados/entorno-raia.js";
 import { criarGaucho } from "../historico/gauchos.js";
 import { quadrupede } from "./hipica.js";
 
@@ -48,7 +49,11 @@ export function criarVilaSantana(M, { poli, raia }){
      lojas, botecos, bodegas e bolichos colados uns nos outros, com cavalos amarrados nos palanques e gaúchos nas portas. */
   const oCima = oMain + lado * 62 * U; let c0 = sC, c1 = sC;
   for(let k = 0; k < 120; k++){ const p = ponto(c0 - 5 * U, oCima); if(!dentroPoli(P, p[0], p[1])) break; c0 -= 5 * U; } for(let k = 0; k < 120; k++){ const p = ponto(c1 + 5 * U, oCima); if(!dentroPoli(P, p[0], p[1])) break; c1 += 5 * U; }
-  if(c1 - c0 > 90 * U){ const L = []; for(let s = c0 + 8 * U; s <= Math.min(c1 - 8 * U, c0 + 380 * U); s += 6 * U){ L.push(ponto(s, oCima + Math.sin(s / (70 * U) + 1.3) * 3 * U)); } if(L.length > 10) ruas.push({ pts: L, cima: true }); }
+  /* ruas REAIS do KML do Lucas (Av. 15 de Novembro = rua de cima do comércio · Rua 7 de Setembro) — se existirem, substituem a rua de cima sorteada */
+  const realRua = (L) => { const W = L.map(([la, lo]) => { const w = latLonParaMundo(la, lo); return [w[0] + T[0], w[1] + T[1]]; }), o = [W[0]]; for(let i = 1; i < W.length; i++){ const a = W[i - 1], b = W[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for(let t = 6 * U; t < l; t += 6 * U) o.push([a[0] + (b[0] - a[0]) * t / l, a[1] + (b[1] - a[1]) * t / l]); o.push(b); } return o; };
+  if(ENTORNO_KML.rua15 && ENTORNO_KML.rua15.length > 1){ ruas.push({ pts: realRua(ENTORNO_KML.rua15), cima: true, nome: "Av. 15 de Novembro" }); }
+  if(ENTORNO_KML.rua7 && ENTORNO_KML.rua7.length > 1){ ruas.push({ pts: realRua(ENTORNO_KML.rua7), cima2: true, nome: "Rua 7 de Setembro" }); }
+  if(!ruas.some(r => r.cima) && c1 - c0 > 90 * U){ const L = []; for(let s = c0 + 8 * U; s <= Math.min(c1 - 8 * U, c0 + 380 * U); s += 6 * U){ L.push(ponto(s, oCima + Math.sin(s / (70 * U) + 1.3) * 3 * U)); } if(L.length > 10) ruas.push({ pts: L, cima: true }); }
   /* travessas: saem da principal com um leve desvio; só para o lado contrário à raia (ou para os dois, se couber) */
   const trav = []; for(let s = s0m + ent(30, 50) * U; s < s1m - 30 * U; s += ent(...SANTANA.passoTravessaM) * U){
     for(const sinal of [lado, -lado]){ const comp = ent(...SANTANA.compTravessaM) * U, ang = ent(-.15, .15), L = [];
@@ -72,6 +77,7 @@ export function criarVilaSantana(M, { poli, raia }){
   function cil(cor, x, y, z, r, h, seg = 8){ const g = new CylinderGeometry(r, r, h, seg); g.translate(x, y + h / 2, z); add(cor, g); }
   const colisores = [], ocup = [], placas = [], marcos = {};
   const livre = (x, z, r) => dentroPoli(P, x, z) && longeRaia(x, z, 28) && !ocup.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + r);
+  const livreReal = (x, z, r) => longeRaia(x, z, 28) && !ocup.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + r);   // ruas reais podem sair do contorno
   const distRua = (x, z) => { let m = 1e18; for(const r of ruas) for(let i = 1; i < r.pts.length; i++){ const [ax, az] = r.pts[i - 1], [bx2, bz] = r.pts[i], vx = bx2 - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2)); m = Math.min(m, Math.hypot(ax + vx * t - x, az + vz * t - z)); } return m; };
   function baseY(cx, cz, yaw, w, d){ let y = -1e9; const sx = Math.cos(yaw), sz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw); for(const [i, j] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) y = Math.max(y, Y(cx + sx * w / 2 * i + fx * d / 2 * j, cz + sz * w / 2 * i + fz * d / 2 * j)); return y; }
   function colide(cx, cz, w, d){ const r = Math.max(w, d) * .5; colisores.push({ x0: cx - r * .8, x1: cx + r * .8, z0: cz - r * .8, z1: cz + r * .8, peca: "Vila Santana" }); }
@@ -157,12 +163,12 @@ export function criarVilaSantana(M, { poli, raia }){
       if(livre(cx, cz, Math.max(w, d) * .55) && distRua(cx, cz) > off - 1 * U && rnd() > .12) faroeste(cx, cz, yaw, w, d, ent(4.6, 6) * U, nomes[ni++ % nomes.length]);
       i += Math.max(2, Math.round((w + ent(1.5, 5) * U) / (6 * U))); } }
   /* rua de cima: comércio colado, dos dois lados (quase sem vãos) */
-  const RC = ruas.find(r => r.cima), cavalosAmarrados = [];
-  if(RC){ const L = RC.pts; let nc = 0;
+  const cavalosAmarrados = []; let nc = 0;
+  for(const RC of ruas.filter(r => r.cima || r.cima2)){ const L = RC.pts;
     for(const sinal of [1, -1]){ for(let i = 2; i < L.length - 2; i += 0){
       const a = L[i - 1], b = L[i + 1], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, px = -tz / l * sinal, pz = tx / l * sinal;
       const w = ent(7.5, 10.5) * U, d = ent(10, 13) * U, off = meia + 4.8 * U + d / 2, cx = L[i][0] + px * off, cz = L[i][1] + pz * off, yaw = Math.atan2(-px, -pz);
-      if(livre(cx, cz, Math.max(w, d) * .45) && distRua(cx, cz) > off - 1 * U){ faroeste(cx, cz, yaw, w, d, ent(4.4, 6.4) * U, COMERCIO[nc++ % COMERCIO.length]);
+      if((RC.nome ? livreReal(cx, cz, Math.max(w, d) * .45) : livre(cx, cz, Math.max(w, d) * .45)) && distRua(cx, cz) > off - 1 * U){ faroeste(cx, cz, yaw, w, d, ent(4.4, 6.4) * U, RC.cima2 && nc % 2 ? PLACAS[nc++ % PLACAS.length] : COMERCIO[nc++ % COMERCIO.length]);
         if(rnd() < .45) cavalosAmarrados.push({ x: cx + Math.sin(yaw) * (d / 2 + 5.6 * U) + Math.cos(yaw) * ent(-1.5, 1.5) * U, z: cz + Math.cos(yaw) * (d / 2 + 5.6 * U) - Math.sin(yaw) * ent(-1.5, 1.5) * U, yaw: yaw + Math.PI / 2 * (rnd() < .5 ? 1 : -1) }); }
       i += Math.max(1, Math.round((w + ent(.3, 1.2) * U) / (6 * U))); } } }
   /* travessas: casinhas */
@@ -254,5 +260,5 @@ export function criarVilaSantana(M, { poli, raia }){
   }
   colisores.forEach(k => cen.colisores.push(k));
   const dispose = () => { hots.forEach(h => { const i = cen.hotspots.indexOf(h); if(i >= 0) cen.hotspots.splice(i, 1); }); pessoas.forEach(o => o.p.dispose && o.p.dispose()); colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(VB && VB.excluir){ const i = VB.excluir.indexOf(semMato); if(i >= 0) VB.excluir.splice(i, 1); } G.traverse(o => { if(o.geometry) o.geometry.dispose(); }); };
-  return { g: G, dispose, tick, ruas, marcos, pessoas, tropa, info: () => "Vila Santana: " + ruas.length + " ruas, " + ocup.length + " construções", centro: meio };
+  return { g: G, dispose, tick, ruas, marcos, ruasReais: ruas.filter(r => r.nome).map(r => ({ nome: r.nome, n: r.pts.length, pts: r.pts })), pessoas, tropa, info: () => "Vila Santana: " + ruas.length + " ruas, " + ocup.length + " construções", centro: meio };
 }
