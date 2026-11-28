@@ -1,0 +1,3 @@
+const {build}=require('esbuild'),{chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path');
+(async()=>{const code=(await build({entryPoints:[path.join(__dirname,'chefoes-regressao.fixture.js')],bundle:true,write:false})).outputFiles[0].text;
+ const b=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox']});try{const p=await b.newPage();await p.addScriptTag({content:code});const r=await p.evaluate(()=>verificaChefoes());assert.deepEqual(r,{furia:100,danoFogo:130,derrota:'derrota',atordoa:3,alvos:0});console.log('Regressão de fogo, fúria e derrota:',r);}finally{await b.close();}})().catch(e=>{console.error(e);process.exit(1)});

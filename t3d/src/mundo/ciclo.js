@@ -259,6 +259,7 @@ export function criarCiclo({ cena, luzes, ceu, cen, renderer }){
     irParaHora(h){ let d = (((h - R.h) % 24) + 24) % 24; if(d > 12) d -= 24; if(Math.abs(d) < .005) return; R.salto = { d, t: 0, dur: GAME_TIME_CONFIG.saltoSeg, feito: 0 }; emite("saltoInicio", { de: R.h, para: h }); },
     emSalto: () => !!R.salto, normal(){ R.mult = 1; R.pausa = false; },
     segJogoPorSeg: () => 3600 / GAME_TIME_CONFIG.realSecondsPerGameHour * (R.pausa ? 0 : R.mult),
+    luaCheia(){ R.luaOffset = 0; const jd = T0 / 864e5 + 2440587.5 + R.dia + R.h / 24, idade = (((jd - 2451550.26) % 29.530588) + 29.530588) % 29.530588; R.luaOffset = 14.765294 - idade; if(R.ativo){ recalcula(); aplica(0); } },
     luaNova(on){ if(!on){ R.luaOffset = 0; return; } R.luaOffset = 0; const jd = T0 / 864e5 + 2440587.5 + R.dia + R.h / 24, idade = (((jd - 2451550.26) % 29.530588) + 29.530588) % 29.530588; R.luaOffset = (29.530588 - idade) % 29.530588; if(R.luaOffset > 14.7) R.luaOffset -= 29.530588; },
     modoVila(on){ R.vila = !!on; }, acelera(f){ R.mult = MathUtils.clamp(R.mult * f, .125, 256); }, alternaPausa(){ R.pausa = !R.pausa; return R.pausa; },
     posicoes: { NASC, POENTE, MERIDIANO },

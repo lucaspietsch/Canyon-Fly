@@ -560,6 +560,7 @@ export function criarAndar(c){
     passo(dt); pose(); if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); camera(dt); mira(); constroiTick(dt); atualizaPad();
   }
   return {
+    saltoLongo(){ if(W.noChao && !emVoo()){ W.vy = 23; W.noChao = false; } },
     ligar, desligar, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
     estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, turboVoo: !!W.turboVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
     dbgPerto: () => reg().map(r => { B.box.setFromObject(r.obj); return [r.id, B.box.isEmpty() ? null : [B.box.min.toArray().map(v => +v.toFixed(1)), B.box.max.toArray().map(v => +v.toFixed(1))]]; }).filter(x => /trolley|escada/.test(x[0])),

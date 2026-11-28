@@ -1,0 +1,75 @@
+{
+  "data": {
+    "epoca": "1950",
+    "roda": {
+      "x": -1304.3762025564279,
+      "z": -24493.65523462684
+    },
+    "capela": {
+      "x": -1408.668693565359,
+      "z": -24519.783509586105
+    },
+    "olaria": {
+      "x": 329.174928697316,
+      "z": -27341.05291160772
+    },
+    "cruzamentos": 7,
+    "causos": 19,
+    "missoes": 7
+  },
+  "rewards": {
+    "itens": {
+      "prata": true,
+      "tocha": true,
+      "lampiao": true,
+      "malacara": true,
+      "abafador": true,
+      "muda": true,
+      "olhosMata": true,
+      "galho": true,
+      "chuva": true,
+      "luaCheia": true,
+      "crucifixo": true
+    },
+    "escolhas": {
+      "tupa": "expulsar",
+      "gauderio": "sozinho",
+      "gritador": "tesouro"
+    }
+  },
+  "cleanup": {
+    "objetos": 0,
+    "efeitos": 0,
+    "chefe": false
+  },
+  "keys": {
+    "pit": false,
+    "save": {
+      "tupa": "expulsar",
+      "gauderio": "sozinho",
+      "gritador": "tesouro"
+    },
+    "brilho": true
+  },
+  "clean": {
+    "alvos": 0,
+    "suspensa": false,
+    "lua": 1
+  },
+  "errors": [],
+  "unitarios": {
+    "total": 87,
+    "passaram": 87,
+    "falharam": 0
+  },
+  "regressaoCombate": {
+    "furia": 100,
+    "danoFogoGauderioLobo": 130,
+    "derrota": "derrota",
+    "atordoaSegundos": 3,
+    "alvosAposEncontro": 0
+  },
+  "bundleFinal": "85327224d9f3",
+  "base": "401c7670c86b6cfe1e14da7dcad4319c066123cd",
+  "escopo": "Fluxos com movimentos/acertos controlados, finais alternativos e UI estreita; não mede FPS em aparelho físico."
+}

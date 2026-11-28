@@ -1,0 +1,124 @@
+Continue no jogo Canyon Fly, no branch feat/lendas-lobisomem (ou crie feat/lendas-gritador
+a partir dele). Reaproveite o sistema de chefões orientado a dados, a Roda de Causos e o
+Caderno de Lendas criados na missão do Lobisomem. Não duplique sistemas. Leia primeiro como
+o Gritador já existe hoje na Floresta Sombria da Olaria e mantenha o visual base dele
+(figura magra, alta, pálida, rosto de caveira com o bico laranja).
+
+=====================================================================
+PARTE 1 · A LENDA (base para textos e regras do jogo)
+=====================================================================
+Lenda dos Aparados da Serra (RS e SC). Há duas versões e o jogo usa as duas:
+- Versão do filho amaldiçoado: um peão, atrasado para um baile, encilhou a própria mãe no
+  lugar do cavalo Malacara. Ela morreu de cansaço e rogou uma praga: a alma dele nunca teria
+  descanso. Na volta ele se perdeu na serração entre coxilhas e capões de araucária e, desde
+  então, vaga gritando de dor pelas grotas e cânions.
+- Versão do tesouro dos jesuítas: quando os padres foram expulsos, enterraram tesouros e
+  gritavam uns para os outros para marcar os lugares. Um homem ficou para trás guardando o seu.
+  Quando alguém grita à noite, ele pensa que é um companheiro e responde, cada vez mais perto.
+  Se te alcançar, desafia para um duelo: quem ganha leva o tesouro, quem perde fica no lugar
+  dele, guardando o tesouro para sempre.
+Regra comum: quem responde ao grito chama o Gritador para perto. O certo é não responder e
+esperar o dia clarear.
+No Caderno de Lendas, credite a fonte: "Lenda registrada por Frank Lummertz no livro Pirambeira".
+
+=====================================================================
+PARTE 2 · MECÂNICA NOVA: GRITAR E RESPONDER
+=====================================================================
+- Crie a ação "Gritar" (tecla G no notebook e botão no celular), usada por tropeiros à noite.
+- Em noites de serração (névoa forte) nos campos de cima da serra e nas bordas dos cânions,
+  às vezes ouve-se um grito distante (áudio com direção). Aparece na tela, discreto:
+  "Um grito ecoa na serração..."
+- Se o jogador responder (Gritar) dentro de 10 s, o próximo grito vem mais perto.
+  1ª resposta: longe. 2ª: perto, a névoa engrossa e a música baixa. 3ª: o Gritador surge
+  na frente do jogador e começa o chefão.
+- Se o jogador ficar quieto, os gritos vão sumindo e a névoa clareia aos poucos.
+- Opcional: NPCs tropeiros podem gritar uns para os outros à noite. Se um NPC responder, o
+  Gritador aparece ao longe atrás dele (cena de susto, sem combate).
+
+=====================================================================
+PARTE 3 · CHEFÃO: O GRITADOR (arquivo data/chefoes/gritador.json)
+=====================================================================
+Visual: melhore o modelo atual. Poncho em farrapos, espora enferrujada arrastando, olhos
+fundos com brilho fraco, névoa saindo do corpo. Ao gritar, a boca abre demais e o som distorce.
+Arena: clareira na serração, com névoa densa, visão curta e capões de araucária em volta.
+Fases:
+1) "A viração" (100–60%): ele some na névoa e solta gritos falsos de várias direções (áudio
+   3D). Só o grito verdadeiro mostra onde ele está, mais alto e com eco. Ataque: avança e
+   agarra; o jogador precisa se soltar apertando a tecla de ação várias vezes.
+2) "O berro" (60–25%): grito em onda que empurra e deixa a tela tremendo e embaçada por 2 s.
+   Aparecem vultos de cavaleiros fantasmas (o Malacara sem cavaleiro) atravessando a arena.
+3) "O duelo" (25–0%): a névoa abre um círculo. Ele desafia para um duelo de faca, à moda
+   antiga: ataques mais lentos e fortes, com janela clara para desviar e contra-atacar.
+Fraquezas: luz do lampião ou da tocha afasta a névoa ao redor do jogador; ficar parado e em
+silêncio faz ele perder o jogador de vista por alguns segundos. Prata e fogo não fazem efeito
+extra, porque ele é alma, não bicho.
+Se o jogador perder: tela branca de névoa, ele acorda ao amanhecer na borda do cânion, sem
+parte do dinheiro, e ouve um grito longe. Não há game over.
+
+=====================================================================
+PARTE 4 · CAUSOS NOVOS NA RODA (NPCs que já existem)
+=====================================================================
+Acrescente à Roda de Causos (confirme os nomes no código):
+
+1. Seu Anselmo (tropeiro) — "Não responda"
+   "Quem anda de noite com tropa aprende cedo: em noite de serração, se ouvir grito longe,
+    fica quieto. Uma vez um piá novo da comitiva respondeu, achando que era peão perdido.
+    O segundo grito veio da coxilha do lado. O terceiro veio do meio da tropa. As mulas
+    se espalharam pela serra e o piá nunca mais quis andar de noite."
+
+2. Dona Lurdes (moradora; se não existir na Vila Santana, use uma senhora da vila) —
+   "O filho que encilhou a mãe"
+   "Isso quem me contou foi minha avó. Tinha um peão que vivia pra baile. Num sábado a mãe
+    soltou o Malacara, que tava judiado de cansado. O desalmado, pra não perder o fandango,
+    botou os arreios na própria mãe. A velha morreu no caminho e, antes, rogou praga:
+    a alma dele nunca ia ter sossego. Na volta pegou uma viração que não se via a mão.
+    Se perdeu nos campos e é ele que grita até hoje. É grito de arrependimento."
+
+3. Seu Honório (bolicheiro) — "O tesouro dos padres"
+   "Que filho que nada, Dona Lurdes, com todo o respeito. Meu bisavô dizia que é dos tempos
+    dos padres jesuítas. Quando expulsaram eles, enterraram ouro nesses campos e gritavam
+    uns pros outros pra marcar o lugar. Um ficou pra trás cuidando do dele. Quem responde
+    ele acha que é companheiro. E se chegar até a gente, quer duelo: quem ganha leva o ouro,
+    quem perde fica guardando no lugar dele."
+
+4. Vigia do pavilhão de pedra — "O cavalo sem dono"
+   "Em noite de névoa, daqui de cima do pavilhão, já vi passar um malacara encilhado, sem
+    ninguém em cima, a galope, sem fazer barulho nenhum com os cascos. Logo depois vem o grito."
+
+Depois desses causos, o Caderno de Lendas registra o Gritador com as duas versões e a nota:
+"Cada um conta de um jeito. Qual será a verdadeira?"
+
+=====================================================================
+PARTE 5 · MISSÃO: "A VIRAÇÃO"
+=====================================================================
+Liberada depois dos causos do Gritador. Objetivos:
+1. Seu Anselmo empresta um lampião e pede ajuda: um tropeiro novo da comitiva respondeu aos
+   gritos ontem e sumiu na serração perto do cânion.
+2. Seguir as marcas de casco e as esporas arrastadas na névoa (só aparecem com o lampião aceso).
+3. Achar o tropeiro sentado, em choque, embaixo de uma araucária. Ele repete: "Não responde,
+   não responde...". Levá-lo de volta até a Roda de Causos sem gritar. Se o jogador gritar, o
+   ciclo da Parte 2 começa.
+4. Na volta, ouvir o grito. Escolha do jogador:
+   a) Ficar quieto até o amanhecer: missão termina segura e o Gritador continua à solta.
+   b) Responder três vezes e enfrentar o chefão.
+5. Se vencer o duelo, ele cai de joelhos e o jogador escolhe:
+   - "Pedir o tesouro" (versão dos jesuítas): ele aponta uma pedra marcada com cruz. Lá
+     está um baú com moedas antigas (dinheiro do jogo) e um crucifixo de prata (item que
+     acalma criaturas das lendas por alguns segundos). Ele some resmungando e volta a gritar
+     em outras noites.
+   - "Levar à cruz da mãe" (versão do filho): acompanhar a alma até uma cruz de beira de
+     estrada nos campos (pode usar a capelinha que já existe). Ao amanhecer, ele pede perdão,
+     a névoa sobe e o grito para de vez naquela região. Recompensa: o Malacara fantasma
+     passa a aparecer como montaria rara em noites de névoa.
+   Salve a escolha num marcador; ela muda as falas de Dona Lurdes e Seu Honório depois
+   (quem "acertou" a versão fica orgulhoso).
+
+=====================================================================
+REGRAS GERAIS
+=====================================================================
+- Textos em português, com o jeito de falar gaúcho, sem exagerar.
+- O medo vem do som e da névoa, não de sangue: nada de violência gráfica.
+- Desempenho no celular: névoa com limite de partículas e áudio 3D leve.
+- Não quebre o Lobisomem, as missões existentes nem os saves.
+- Ao terminar, me mostre os arquivos criados e alterados, como testar e um atalho de teste
+  (ex.: tecla para começar uma noite de serração).

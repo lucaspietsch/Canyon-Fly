@@ -1,0 +1,125 @@
+Continue no jogo Canyon Fly, num branch novo feat/lendas-boitata a partir do branch das
+lendas anteriores. Reaproveite o sistema de chefões orientado a dados, a Roda de Causos, o
+Caderno de Lendas e as mecânicas já criadas (Lobisomem e Gritador). Não duplique sistemas.
+Leia primeiro como o Boitatá já existe na Floresta Sombria da Olaria e mantenha o visual base
+dele (serpente longa de gomos laranja com espinhos e cabeça com olhos de fogo).
+
+=====================================================================
+PARTE 1 · A LENDA (base para textos e regras)
+=====================================================================
+- Origem indígena; o nome vem do tupi-guarani mboi (cobra) + tatá (fogo). Em 1560, o padre
+  José de Anchieta registrou "baetatá" como uma coisa de fogo.
+- É uma grande serpente de fogo que protege matas, rios e animais. Persegue caçadores,
+  desmatadores e quem bota fogo criminoso no campo.
+- Aparece como serpente em chamas ou como um tronco pegando fogo, às vezes com muitos olhos.
+- Olhar direto para ele pode cegar ou enlouquecer.
+- No Sul também é ligado ao fogo-fátuo: luzinhas que andam sozinhas sobre banhados e campos.
+No Caderno de Lendas, registre a origem tupi-guarani e o registro de Anchieta.
+
+=====================================================================
+PARTE 2 · MECÂNICAS NOVAS
+=====================================================================
+A) "Não olhe para o fogo" (olhar do Boitatá)
+- Se a câmera ficar apontada para a cabeça do Boitatá, enche uma barra de "ofuscamento".
+- Ao encher: a tela vai ficando branca e com brilho estourado, os controles ficam lentos e o
+  som abafa. Com a barra cheia, o jogador fica "cego" por 4 s (tela quase branca).
+- Desviar o olhar esvazia a barra. Água parada (poças e banhado) mostra o reflexo dele sem
+  ofuscar: é um jeito seguro de acompanhar onde ele está.
+- No celular, mostre um aviso visual na borda da tela quando a barra estiver subindo.
+
+B) Respeito da Mata (escondido)
+- Caçar animais além do necessário, derrubar araucárias ou provocar fogo diminui.
+- Plantar mudas, apagar focos de incêndio e soltar animais presos aumenta.
+- Com o respeito baixo, à noite surgem luzes de fogo-fátuo seguindo o jogador e o Boitatá pode
+  aparecer como emboscada (cena de susto e perseguição curta, sem combate completo).
+- Mostre o estado com uma folha de araucária pequena no menu: verde, amarela ou seca.
+
+C) Fogo-fátuo
+- Luzinhas azul-esverdeadas que andam sobre banhados e campos à noite. De perto, somem.
+  Seguir uma delas pode levar a um lugar escondido (um ninho, uma nascente, um animal preso).
+
+=====================================================================
+PARTE 3 · CHEFÃO: O BOITATÁ ENFURECIDO (data/chefoes/boitata.json)
+=====================================================================
+Importante: aqui a barra NÃO é de vida, é de FÚRIA. O objetivo é acalmar, não matar.
+Visual: melhore o modelo atual. Corpo comprido feito de brasas e chamas translúcidas, muitos
+olhos acesos ao longo do corpo, rastro de faíscas, brilho que ilumina a névoa ao redor.
+Pode surgir disfarçado de tronco em chamas e então se desenrolar.
+Arena: campo de cima da serra em chamas, na borda do cânion, com focos de incêndio
+espalhados, fumaça e um banhado no meio.
+Fases (por fúria):
+1) "A queimada" (100–65%): ele circula a arena em anel de fogo. O jogador apaga focos
+   (abafador de galho verde ou balde de água do banhado). Cada foco apagado baixa a fúria.
+2) "Os mil olhos" (65–30%): ele ergue a cabeça e encara o jogador. Use a mecânica do olhar:
+   é preciso virar de costas ou olhar pelo reflexo no banhado. Ataques: rajada de faíscas em
+   leque e bote rasteiro que deixa um rastro de fogo no chão.
+3) "A mata respira" (30–0%): ele se enrola em volta da última araucária em chamas. O jogador
+   precisa apagar o fogo ao redor dela sem olhar para os olhos dele. Quando a araucária
+   se salva, ele se acalma.
+Final: as chamas viram centenas de luzinhas de fogo-fátuo que se espalham pelo banhado.
+Se o Respeito da Mata estiver alto, o Boitatá baixa a cabeça para o jogador antes de sumir.
+Se o jogador perder: cai desmaiado pela fumaça e acorda na Roda de Causos, socorrido pelos
+tropeiros. Sem game over.
+Não dá dano em quem está dentro do banhado (água): é um lugar seguro para respirar.
+
+=====================================================================
+PARTE 4 · CAUSOS NOVOS NA RODA (NPCs que já existem; confirme os nomes)
+=====================================================================
+1. Gaúcho de poncho cinza (já contou que viu o Boitatá) — "O que meu avô dizia"
+   "Meu avô dizia que o Boitatá não é ruim. Ruim é quem bota fogo no campo sem precisão.
+    Ele só vem pra cuidar do que é dele. Se um dia vir, não olha nos olhos e não corre.
+    Fica quieto, que ele passa. Quem olha fica com o fogo dentro dos olhos pra sempre."
+
+2. Seu Honório (bolicheiro) — "A cobra que comeu os olhos"
+   "Os antigos contam que, uma vez, veio uma noite tão comprida que o dia não voltava.
+    Choveu, alagou tudo, morreu bicho que não se contava. Uma cobra grande saiu da toca e
+    foi comendo só os olhos dos bichos mortos. Tanto olho comeu que a luz deles foi enchendo
+    o corpo dela, até ela ficar toda acesa, que nem lampião. É por isso que tem tanto olho
+    brilhando nele. E as luzinhas que andam no banhado são pedaços dele."
+
+3. Lenhador (o que serra do outro lado) — "O tronco que pegou fogo sozinho"
+   "Nós tava pra derrubar uma araucária velha, das grandes, com mais de cem anos.
+    Caiu a noite e o tronco ao lado acendeu sozinho, sem raio, sem nada. Aí o fogo
+    se desenrolou e saiu andando que nem cobra. Largamos a serra ali mesmo.
+    Desde aquele dia, pinheiro velho nós não derruba mais."
+
+4. Vigia do pavilhão de pedra — "As luzes do banhado"
+   "Em noite quente, lá pros lados do banhado, aparecem umas luzinhas azuis que andam
+    sozinhas. Se tu vai atrás, elas fogem. Se tu para, elas param. Uma vez segui até achar
+    um terneiro atolado. Até hoje não sei se foi sorte ou se elas queriam que eu achasse."
+
+=====================================================================
+PARTE 5 · MISSÃO: "FOGO NA SERRA"
+=====================================================================
+Liberada depois dos causos do Boitatá, numa noite seca de vento.
+1. Do alto da tirolesa ou da borda do cânion, o jogador vê fumaça nos campos de cima da serra.
+   Seu Anselmo avisa que tem gente de fora botando fogo de propósito para abrir pasto.
+2. Seguir as luzes de fogo-fátuo até o acampamento dos incendiários: três homens com
+   tochas e latões de querosene.
+3. Resolver o acampamento, à escolha do jogador:
+   - assustar e expulsar (uivo do Gaudério, poderes, ou chegar com os tropeiros);
+   - ou roubar e esvaziar os latões sem ser visto (furtividade).
+   Não precisa haver violência gráfica: quem é vencido larga tudo e foge.
+4. O fogo que eles já acenderam se espalha e o Boitatá surge enfurecido.
+   Chefão (Parte 3).
+5. Final: com o Boitatá acalmado, os tropeiros chegam para ajudar a abafar o resto.
+   Recompensas: muda de araucária para plantar (planta uma araucária jovem no mapa, que
+   cresce com os dias do jogo), Respeito da Mata no máximo e o poder passivo
+   "Olhos da Mata": as luzes de fogo-fátuo passam a mostrar animais feridos e itens
+   escondidos à noite.
+   Se o Respeito da Mata estava baixo antes, uma fala final do gaúcho de poncho cinza diz:
+   "Ele te poupou desta vez. Cuida do mato, que ele está de olho."
+
+=====================================================================
+REGRAS GERAIS
+=====================================================================
+- Textos em português, com o jeito de falar gaúcho, sem exagerar.
+- A mensagem é de proteção da natureza: o vilão é quem queima, não o Boitatá.
+- O efeito de ofuscamento não pode piscar rápido (sem flashes rápidos que possam incomodar
+  pessoas sensíveis a luz). Use clareamento gradual. Inclua no menu uma opção para reduzir
+  o brilho desse efeito.
+- Desempenho no celular: limite de partículas de fogo e de luzes dinâmicas (de preferência
+  uma luz principal no Boitatá e brilho falso nos olhos).
+- Não quebre o Lobisomem, o Gritador, as missões existentes nem os saves.
+- Ao terminar, me mostre os arquivos criados e alterados, como testar e um atalho de teste
+  (ex.: tecla para começar a noite de queimada).

@@ -1,6 +1,7 @@
 import { tickSepia } from "./sepia.js";
 import {criarCapaPreta} from './lenda/capa-preta.js';
 import {criarExtracao1950} from './historico/extracao.js';
+import { criarLendas } from './lendas/index.js';
 import {criarMoradores1950} from './historico/moradores.js';
 import {criarFlorestaOlaria} from './lenda/olaria.js';
 import {criarEpilogo} from './futuro/epilogo.js';
@@ -116,7 +117,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.mapa = criarMinimapa(M); M.registra(M.mapa);
   M.trilha=criarTrilha(M);M.registra({tick:()=>M.trilha.tick(),desliga:()=>M.trilha.desliga()});
   M.personagens = criarPersonagens(M); M.registra({ tick: (dt) => M.personagens.tick(dt), tecla: (e) => M.personagens.tecla(e), info: () => M.personagens.info(), desliga: () => M.personagens.desliga() });
-  M.transformacao = criarTransformacao(M); M.registra({ semCongelar: true, tick: (dt) => M.transformacao.tick(dt), info: () => M.transformacao.info(), tecla:(e)=>M.transformacao.tecla(e), desliga: () => M.transformacao.desligaTudo() }); M.cen.extraChao.velMult = () => M.transformacao.velMult() * (M.poderes?.gauderio?.velMult?.() || 1); M.cen.extraChao.alturaExtra = () => M.transformacao.alturaExtra() + (M.poderes?.gauderio?.altura?.() || 0);   /* Gaudério: cavalo branco (mais rápido e na sela) */ M.cen.extraChao.escalaJogador = () => (M.poderes && M.poderes.kauling ? M.poderes.kauling.escala() : 1);
+  M.transformacao = criarTransformacao(M); M.registra({ semCongelar: true, tick: (dt) => M.transformacao.tick(dt), info: () => M.transformacao.info(), tecla:(e)=>M.transformacao.tecla(e), desliga: () => M.transformacao.desligaTudo() }); M.cen.extraChao.velMult = () => M.transformacao.velMult() * (M.poderes?.gauderio?.velMult?.() || 1) * (M.lendas?.lentidao ?? 1) * (M.lendas?.velMontaria ?? 1); M.cen.extraChao.alturaExtra = () => M.transformacao.alturaExtra() + (M.poderes?.gauderio?.altura?.() || 0) + (M.lendas?.alturaMontaria ?? 0);   /* Gaudério: cavalo branco (mais rápido e na sela) */ M.cen.extraChao.escalaJogador = () => (M.poderes && M.poderes.kauling ? M.poderes.kauling.escala() : 1);
   M.login = { sessao, confereLogin, modoDebug };                                                                       // depuração no console: M.login.confereLogin("login", "senha")
   M.terminal = criarTerminal(M);
   M.missoes = criarMissoes(M); M.registra({ tick: (dt) => M.missoes.tick(dt), tecla: (e) => M.missoes.tecla(e), liga: (ui) => M.missoes.liga(ui), info: () => M.missoes.info(), desliga: () => M.missoes.desliga() }); M.operacao = criarOperacao(M); M.coordenacao = criarCoordenacao(M); M.registra({ tick: (dt) => M.operacao.tick(dt), desliga: () => M.operacao.desliga() });
@@ -180,6 +181,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.futuro=criarEpilogo(M);M.registra({tick:(dt,J)=>M.futuro.tick(dt,J),desliga:()=>M.futuro.desliga()});
   M.espiritoGralha=criarAparicoes(M);M.registra({tick:(dt,J)=>M.espiritoGralha.tick(dt,J),desliga:()=>M.espiritoGralha.desliga()});
   M.olaria=criarFlorestaOlaria(M);M.registra({tick:(dt,J)=>M.olaria.tick(dt,J),desliga:()=>M.olaria.desliga()});
+  M.lendas = criarLendas(M); M.registra({liga: ui => M.lendas.liga(ui), tick:(dt,J)=>M.lendas.tick(dt,J), desliga:()=>M.lendas.desliga()});
   M.fauna.andorinhas = criarAndorinhas(M); M.registra({ zona: "parque", tick: (dt, J, E) => M.fauna.andorinhas.tick(dt, J, E), info: () => M.fauna.andorinhas.info(), desliga: () => M.fauna.andorinhas.desliga() });
   M.agenda.registra({ id: "andorinhas", cfg: EVENTOS.andorinhas, dispara: () => M.fauna.andorinhas.chega() });
   M.fauna.conflitos = criarConflitos(M); M.registra({ zona: "parque", tick: (dt, J) => M.fauna.conflitos.tick(dt, J), info: () => M.fauna.conflitos.info() });
@@ -259,6 +261,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     avisa(false);
   }
   function tecla(e){
+    if(M.lendas?.tecla(e)) return true;
     if(M.gente && M.gente.dialogoAberto()){ if(e.code === "Escape" || e.code === "KeyE"){ M.gente.fechaDialogo(); } e.preventDefault(); return true; }
     if(pr && e.code === "Escape"){ e.preventDefault(); fechaRelogio(); return true; }
     if(e.code === "F3"){ e.preventDefault(); depurar = !depurar; if(painel) painel.style.display = depurar ? "block" : "none"; M.resgate.liga(depurar); return true; }      // M.depurando continua função (os módulos chamam M.depurando())

@@ -1,0 +1,83 @@
+{
+  "v": 1,
+  "vida": 600,
+  "barra": "vida",
+  "resistencias": {
+    "prata": 1,
+    "fogo": 1
+  },
+  "fraquezas": {
+    "luz": {
+      "multiplicador": 1.3
+    }
+  },
+  "aparece": {
+    "epoca": "1950",
+    "horaMin": 22,
+    "horaMax": 5
+  },
+  "arena": {
+    "local": "olaria",
+    "raioM": 38
+  },
+  "foraCombate": "rondar",
+  "final": "libertado",
+  "musica": "terror",
+  "id": "gritador",
+  "nome": "O Gritador",
+  "fases": [
+    {
+      "nome": "A viração",
+      "acima": 0.6,
+      "ataques": {
+        "agarra": {
+          "aviso": "Ele avança: desvie ou use E para se soltar!",
+          "preparo": 1,
+          "alcanceM": 4,
+          "dano": 55,
+          "recarga": 4
+        }
+      },
+      "velMS": 6,
+      "visagem": true
+    },
+    {
+      "nome": "O berro",
+      "acima": 0.25,
+      "ataques": {
+        "berro": {
+          "aviso": "Vire-se: vem uma onda de grito!",
+          "preparo": 1.4,
+          "alcanceM": 22,
+          "dano": 60,
+          "empurraM": 5,
+          "recarga": 5
+        },
+        "carga": {
+          "aviso": "Saia da linha da investida!",
+          "preparo": 1.2,
+          "alcanceM": 4,
+          "dano": 95,
+          "velMS": 16,
+          "duracao": 0.9,
+          "recarga": 3.5
+        }
+      },
+      "velMS": 5
+    },
+    {
+      "nome": "O duelo",
+      "acima": 0,
+      "ataques": {
+        "faca": {
+          "aviso": "A faca sobe. Desvie e contra-ataque!",
+          "preparo": 1.8,
+          "alcanceM": 3.5,
+          "dano": 110,
+          "recarga": 3.5
+        }
+      },
+      "velMS": 3
+    }
+  ]
+}

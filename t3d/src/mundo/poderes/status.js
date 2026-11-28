@@ -11,7 +11,7 @@ export function criarStatus(M){
   const recurso = () => STATUS.recurso[M.personagens && M.personagens.ativo] || "stamina";
   const pode = (n) => S[recurso()] >= n;
   const gasta = (n) => { const r = recurso(); if(S[r] < n) return false; S[r] -= n; desenha(); return true; };
-  const dano = (n) => { S.vida = Math.max(0, S.vida - n); desenha(); if(S.vida <= 0 && M.ctx) M.ctx.mostraAviso("Sem vida! Descanse um pouco…"); };
+  const dano = (n) => { S.vida = Math.max(0, S.vida - n); desenha(); if(S.vida <= 0) M.lendas?.chefes?.termina("derrota"); if(S.vida <= 0 && M.ctx) M.ctx.mostraAviso("Sem vida! Descanse um pouco…"); };
   const cura = (n) => { S.vida = Math.min(vidaMax(), S.vida + n); desenha(); };
   function barra(nome, cor){
     const linha = document.createElement("div"); linha.style.cssText = "display:flex;align-items:center;gap:5px;width:150px;font:700 10px/1 system-ui,sans-serif;color:#f1f1e6;text-shadow:0 1px 2px #000;";
@@ -37,14 +37,15 @@ export function criarStatus(M){
   }
   /* barra do CHEFÃO no topo (vida 600 · mana 600) + aviso "[X] Habilidade especial" quando há um chefão perto */
   function chefeHud(){
-    const a = M.poderes && M.poderes.chefePerto && M.poderes.chefePerto();
+    const a = M.lendas?.chefes.atual || (M.poderes && M.poderes.chefePerto && M.poderes.chefePerto());
     if(!S.boss && M.ui){ const el = document.createElement("div"); el.dataset.hud = "chefe"; el.style.cssText = "position:absolute;left:50%;top:44px;transform:translateX(-50%);width:min(420px,70vw);display:none;flex-direction:column;gap:3px;pointer-events:none;z-index:30;font:800 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;text-align:center;";
       el.innerHTML = "<div data-n></div><div style='height:12px;border-radius:6px;background:rgba(0,0,0,.7);border:1px solid #fff6;overflow:hidden'><div data-v style='height:100%;background:linear-gradient(#ff5a4a,#a0140e)'></div></div><div style='height:7px;border-radius:5px;background:rgba(0,0,0,.7);border:1px solid #fff4;overflow:hidden'><div data-m style='height:100%;background:linear-gradient(#6aa8ff,#2a56c8)'></div></div><div data-x style='font-size:11px;color:#ffd36a'></div>";
       M.ui.appendChild(el); S.boss = el; }
     if(!S.boss) return; if(!a){ S.boss.style.display = "none"; return; }
-    S.boss.style.display = "flex"; S.boss.querySelector("[data-n]").textContent = (a.nome || "Chefão") + " · " + Math.max(0, Math.round(a.hp)) + " / " + (a.vidaMax || "?");
+    S.boss.style.display = "flex"; S.boss.querySelector("[data-n]").textContent = (a.barra === "furia" ? "Fúria · " : "") + (a.nome || "Chefão") + " · " + Math.max(0, Math.round(a.hp)) + " / " + (a.vidaMax || "?");
     S.boss.querySelector("[data-v]").style.width = Math.max(0, 100 * a.hp / (a.vidaMax || 1)) + "%"; S.boss.querySelector("[data-m]").style.width = (100 * (a.mana ?? 0) / (a.manaMax || 1)) + "%";
-    const cd = M.poderes.S.cdEsp || 0; S.boss.querySelector("[data-x]").textContent = cd > 0 ? "Especial recarregando (" + cd.toFixed(1) + " s)" : "[H] Habilidade especial — 50 de dano · custa 50 de " + (recurso() === "mana" ? "mana" : "stamina");
+    S.boss.querySelector("[data-m]").parentElement.style.display = a.dados ? "none" : "block";
+    const cd = M.poderes.S.cdEsp || 0; S.boss.querySelector("[data-x]").textContent = a.dados ? (a.barra === "furia" ? "Apague os focos · E · Água é lugar seguro" : a.dados.fases[Math.max(0,a.fase)].nome) : cd > 0 ? "Especial recarregando (" + cd.toFixed(1) + " s)" : "[H] Habilidade especial — 50 de dano · custa 50 de " + (recurso() === "mana" ? "mana" : "stamina");
   }
   function tick(dt){
     monta(); S.t += dt; S.tb = (S.tb || 0) + dt; if(S.tb > .15){ S.tb = 0; chefeHud(); }

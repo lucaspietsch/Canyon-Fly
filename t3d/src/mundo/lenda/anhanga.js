@@ -21,7 +21,7 @@ export const ANHANGA = {
 
 const mat = (c, o = {}) => new MeshStandardMaterial({ color: c, roughness: .92, ...o });
 
-export function criaAnhanga(H){
+export function criaAnhanga(H, opts = {}){
   const C = ANHANGA, raiz = new Group(), formas = {}, olhosMat = new MeshBasicMaterial({ color: C.brasa }), halos = [];
   raiz.scale.setScalar(U);
   const pelo = mat(C.pelo, { emissive: 0x1a1812, emissiveIntensity: .5 }), osso = mat(C.osso, { roughness: .7 }), nariz = mat(0x2a2220, { roughness: .5 });
@@ -72,6 +72,16 @@ export function criaAnhanga(H){
   /* ---------- HUMANO ---------- */
   { const g=new Group();formas.humano=g;if(H&&H.pessoa3d){const visual=criarAnhangaHumano(H),rig=visual.rig;rig.av.removeFromParent();rig.av.scale.setScalar(1.2/U);g.add(rig.av);g.userData.rig=rig;g.userData.visual=visual;olhos(rig.cab,.33,.08,.9,.85);}}
   {const g=new Group();formas.cervoHumano=g;if(H&&H.pessoa3d){const visual=criarAnhangaCervoHumano(H),rig=visual.rig;rig.av.removeFromParent();rig.av.scale.setScalar(1.2/U);g.add(rig.av);g.userData.rig=rig;g.userData.visual=visual;}}
+  // A transformação tatu é exclusiva do novo encontro, sem recolocá-la no elenco da Olaria.
+  if(opts.incluiTatu){
+    const g = new Group(); formas.tatu = g;
+    const carapaca = mat(0xd7d5ce), escuro = mat(0x777c78);
+    elip(g, carapaca, .65, .55, 1.05, 0, .8, 0);
+    for(let i=0;i<7;i++){ const a=new Mesh(new CylinderGeometry(.57,.60,.10,10,1,true),escuro);a.rotation.x=Math.PI/2;a.position.set(0,.8,-.65+i*.21);g.add(a); }
+    elip(g,pelo,.23,.25,.44,0,.48,1.03);olhos(g,.18,.61,1.3);
+    for(const x of [-.5,.5])for(const z of [-.6,.6])elip(g,pelo,.15,.29,.2,x,.29,z);
+    tubo(g,carapaca,[[0,.65,-.9],[0,.35,-1.5],[0,.1,-1.9]],.1);
+  }
   for(const k in formas){ raiz.add(formas[k]); formas[k].visible = false; }
 
   /* névoa da metamorfose */

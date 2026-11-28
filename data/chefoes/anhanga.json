@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "vida": 600,
+  "barra": "vida",
+  "resistencias": {},
+  "fraquezas": {
+    "luz": {
+      "multiplicador": 1.4
+    }
+  },
+  "aparece": {
+    "epoca": "1950",
+    "horaMin": 22,
+    "horaMax": 5
+  },
+  "arena": {
+    "local": "olaria",
+    "raioM": 38
+  },
+  "foraCombate": "rondar",
+  "final": "libertado",
+  "musica": "anhanga",
+  "id": "anhanga",
+  "nome": "Anhangá · Senhor da Mata",
+  "fases": [
+    {
+      "nome": "Cervo branco",
+      "acima": 0.75,
+      "ataques": {
+        "galhada": {
+          "aviso": "A galhada aponta para você!",
+          "preparo": 1.2,
+          "alcanceM": 4,
+          "dano": 70,
+          "recarga": 3
+        },
+        "carga": {
+          "aviso": "Saia da linha da investida!",
+          "preparo": 1.2,
+          "alcanceM": 4,
+          "dano": 95,
+          "velMS": 16,
+          "duracao": 0.9,
+          "recarga": 3.5
+        }
+      },
+      "velMS": 8,
+      "forma": "cervo"
+    },
+    {
+      "nome": "As formas da mata",
+      "acima": 0.45,
+      "ataques": {
+        "carga": {
+          "aviso": "Saia da linha da investida!",
+          "preparo": 1.2,
+          "alcanceM": 4,
+          "dano": 95,
+          "velMS": 16,
+          "duracao": 0.9,
+          "recarga": 3.5
+        },
+        "bote": {
+          "aviso": "A serpente se encolhe: afaste-se do bote!",
+          "preparo": 1.2,
+          "alcanceM": 5,
+          "dano": 80,
+          "velMS": 20,
+          "duracao": 0.7,
+          "recarga": 4
+        }
+      },
+      "velMS": 7,
+      "formas": [
+        "tatu",
+        "boi",
+        "pirarucu"
+      ]
+    },
+    {
+      "nome": "O bicho branco",
+      "acima": 0.15,
+      "ataques": {
+        "galhada": {
+          "aviso": "A galhada aponta para você!",
+          "preparo": 1.2,
+          "alcanceM": 4,
+          "dano": 70,
+          "recarga": 3
+        },
+        "dupla": {
+          "aviso": "Duas garras, uma de cada vez!",
+          "preparo": 0.9,
+          "alcanceM": 4,
+          "dano": 55,
+          "impactos": [
+            0,
+            0.24
+          ],
+          "recarga": 2.7
+        }
+      },
+      "velMS": 6,
+      "forma": "cervoHumano"
+    },
+    {
+      "nome": "Sombra contra trovão",
+      "acima": 0,
+      "ataques": {
+        "sombra": {
+          "aviso": "Uma sombra se abre na névoa!",
+          "preparo": 1.6,
+          "alcanceM": 18,
+          "dano": 80,
+          "recarga": 4
+        },
+        "berro": {
+          "aviso": "Vire-se: vem uma onda de grito!",
+          "preparo": 1.4,
+          "alcanceM": 22,
+          "dano": 60,
+          "empurraM": 5,
+          "recarga": 5
+        }
+      },
+      "velMS": 5,
+      "forma": "humano"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "v": 1,
+  "vida": 100,
+  "barra": "furia",
+  "resistencias": {},
+  "fraquezas": {},
+  "aparece": {
+    "epoca": "1950",
+    "horaMin": 22,
+    "horaMax": 5
+  },
+  "arena": {
+    "local": "olaria",
+    "raioM": 38
+  },
+  "foraCombate": "rondar",
+  "final": "acalmado",
+  "musica": "boitata",
+  "id": "boitata",
+  "nome": "Boitatá Enfurecido",
+  "fases": [
+    {
+      "nome": "A queimada",
+      "acima": 0.65,
+      "ataques": {
+        "faiscas": {
+          "aviso": "Uma rajada de faíscas atravessa a clareira!",
+          "preparo": 1.5,
+          "alcanceM": 18,
+          "dano": 65,
+          "recarga": 4,
+          "elemento": "fogo"
+        }
+      },
+      "velMS": 5
+    },
+    {
+      "nome": "Os mil olhos",
+      "acima": 0.3,
+      "ataques": {
+        "faiscas": {
+          "aviso": "Uma rajada de faíscas atravessa a clareira!",
+          "preparo": 1.5,
+          "alcanceM": 18,
+          "dano": 65,
+          "recarga": 4,
+          "elemento": "fogo"
+        },
+        "bote": {
+          "aviso": "A serpente se encolhe: afaste-se do bote!",
+          "preparo": 1.2,
+          "alcanceM": 5,
+          "dano": 80,
+          "velMS": 20,
+          "duracao": 0.7,
+          "recarga": 4,
+          "elemento": "fogo"
+        }
+      },
+      "velMS": 8
+    },
+    {
+      "nome": "A mata respira",
+      "acima": 0,
+      "ataques": {
+        "bote": {
+          "aviso": "A serpente se encolhe: afaste-se do bote!",
+          "preparo": 1.2,
+          "alcanceM": 5,
+          "dano": 80,
+          "velMS": 20,
+          "duracao": 0.7,
+          "recarga": 4,
+          "elemento": "fogo"
+        }
+      },
+      "velMS": 5
+    }
+  ]
+}

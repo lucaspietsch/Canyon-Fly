@@ -57,7 +57,7 @@ export function criarPoderes(M){
     const cp = M.cam.position; if(Math.hypot(cp.x - x, cp.z - z) < 140 * U) clarao(.55);
   }
   function pulso(x,z,cor,raioM=5){const g=new Mesh(new TorusGeometry(1,.035*U,5,40),new MeshBasicMaterial({color:cor,transparent:true,opacity:.8,depthWrite:false,blending:AdditiveBlending}));g.rotation.x=Math.PI/2;g.position.set(x,chao(x,z)+.12,z);G.add(g);S.fx.push({t:0,vida:.65,g,pulso:raioM*U});}
-  function clarao(op){ const u = M.ui; if(!u) return; if(!S.flash){ S.flash = document.createElement("div"); S.flash.style.cssText = "position:absolute;inset:0;z-index:55;background:#eaf2ff;opacity:0;pointer-events:none;transition:opacity .35s;"; } if(!S.flash.parentNode) u.appendChild(S.flash); S.flash.style.transition = "none"; S.flash.style.opacity = String(op); requestAnimationFrame(() => { S.flash.style.transition = "opacity .45s"; S.flash.style.opacity = "0"; }); }
+  function clarao(op){ if(M.lendas?.reduzido) op *= .2; if(M.lendas) M.lendas.revela(2); const u = M.ui; if(!u) return; if(!S.flash){ S.flash = document.createElement("div"); S.flash.style.cssText = "position:absolute;inset:0;z-index:55;background:#eaf2ff;opacity:0;pointer-events:none;transition:opacity .35s;"; } if(!S.flash.parentNode) u.appendChild(S.flash); S.flash.style.transition = "none"; S.flash.style.opacity = String(op); requestAnimationFrame(() => { S.flash.style.transition = "opacity .45s"; S.flash.style.opacity = "0"; }); }
   function brilho(x, y, z, cor, n = 14, r = 2){ for(let i = 0; i < n; i++){ const m = new Mesh(new SphereGeometry(.12 * U, 6, 4), new MeshBasicMaterial({ color: cor, transparent: true, blending: AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); const a = rnd() * 6.283, v = (1 + rnd() * 2.5) * r * U; G.add(m); S.fx.push({ t: 0, vida: .7 + rnd() * .5, g: m, v: [Math.cos(a) * v, (1 + rnd() * 3) * U, Math.sin(a) * v], sobe: true }); } }
 
   /* ---------- poderes ---------- */
@@ -228,7 +228,7 @@ export function criarPoderes(M){
     for(const a of S.alvos){a.encharcado=Math.max(0,(a.encharcado||0)-dtEstado);a.congelado=Math.max(0,(a.congelado||0)-dtEstado);}
     for(let i = S.fx.length - 1; i >= 0; i--){ const f = S.fx[i]; f.t += dt; if(f.t < 0) continue; const k = Math.min(1, f.t / f.vida);
       if(f.l){ f.l.intensity = f.i0 * (1 - k); }
-      if(f.pisca && f.g){ f.g.visible = (Math.floor(f.t * 30) % 3) !== 2 || k < .3; f.g.scale.setScalar(1 - k * .4); }
+      if(f.pisca && f.g){ f.g.visible = true; f.g.scale.setScalar(1 - k * .4); }
       if(f.pulso && f.g){f.g.scale.setScalar(.2+k*f.pulso);f.g.material.opacity=.8*(1-k);}
       if(f.apaga && f.g){ f.g.material.opacity = .55 * (1 - k); }
       if(f.sobe && f.g){ f.g.position.x += f.v[0] * dt; f.g.position.y += f.v[1] * dt; f.g.position.z += f.v[2] * dt; f.v[1] -= 6 * U * dt; f.g.material.opacity = 1 - k; }
