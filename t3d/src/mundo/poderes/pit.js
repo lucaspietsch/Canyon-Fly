@@ -1,5 +1,5 @@
 import {criarVooPit} from './pit-mobilidade.js';
-import { Group, Mesh, BoxGeometry, SphereGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, CanvasTexture, RepeatWrapping, AdditiveBlending, PointLight, SRGBColorSpace } from "three";
+import { Group, Mesh, BoxGeometry, SphereGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, CanvasTexture, RepeatWrapping, AdditiveBlending, NormalBlending, PointLight, SRGBColorSpace, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3, DoubleSide } from "three";
 import { visualPitDe } from "../personagens/pit-visual.js";
 import { U } from "../config.js";
 import { PODERES } from "../../../../data/poderes.js";
@@ -7,7 +7,7 @@ import { criarQuadrupede, SPEC } from "../fauna/modelos.js";
 
 // CardPuter: hologramas autônomos, hack na mira e tempo parado.
 export function criarPit(M, X){
-  const S = { ativo: false, foco: null, focoT: 0, cdHack: 0, tipo: "lobo", holos: [], energia: 100, cdTempo: 0, parado: 0, g: new Group(), arm: null, linhas: [], t: 0, hacks: [], fraco: 0, hackeaveis: new Map() };
+  const S = { ativo: false, foco: null, focoT: 0, cdHack: 0, tipo: "clones", holos: [], energia: 1100, cdTempo: 0, parado: 0, g: new Group(), arm: null, linhas: [], t: 0, hacks: [], fraco: 0, hackeaveis: new Map() };
   M.cen.grupo.add(S.g);
   const d = () => PODERES.pit, T = () => M.transformacao;
   const ativo = () => S.ativo && M.personagens && M.personagens.ativo === "pit" && T() && T().ativa();
@@ -17,9 +17,22 @@ export function criarPit(M, X){
   const scan = (() => { const c = document.createElement("canvas"); c.width = 8; c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.fillRect(0, 0, 8, 64); x.fillStyle = "#5a5a5a"; for(let k = 0; k < 64; k += 4) x.fillRect(0, k, 8, 2); const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1, 6); t.colorSpace = SRGBColorSpace; return t; })();
   const holoMat = (cor) => new MeshBasicMaterial({ color: cor, map: scan, transparent: true, opacity: .6, blending: AdditiveBlending, depthWrite: false });
   function corpoLobo(cor){ const r = criarQuadrupede(SPEC.lobo, { clonar: true }); const m = holoMat(cor); r.root.traverse(o => { if(o.isMesh) o.material = m; }); return { root: r.root, mat: m, pernas: r.pernas, cauda: r.cauda, alturaM: 1.0, raioM: .8 }; }
-  function corpoAssombracao(cor){ const g = new Group(), m = holoMat(cor), e = (rx, ry, rz, x, y, z) => { const o = new Mesh(new SphereGeometry(1, 14, 10), m); o.scale.set(rx, ry, rz); o.position.set(x, y, z); g.add(o); return o; };
-    e(.45, 1.3, .32, 0, 1.9, 0); e(.3, .4, .3, 0, 3.2, .05); for(const sx of [-1, 1]){ const b = new Mesh(new CylinderGeometry(.07, .06, 2.4, 6), m); b.position.set(sx * .45, 1.8, 0); b.rotation.z = sx * .25; g.add(b); const p = new Mesh(new CylinderGeometry(.1, .08, 1.7, 6), m); p.position.set(sx * .18, .85, 0); g.add(p); }
-    const capuz = new Mesh(new SphereGeometry(.45, 14, 10, 0, Math.PI * 2, 0, Math.PI * .6), m); capuz.position.set(0, 3.35, 0); g.add(capuz); g.scale.setScalar(U); return { root: g, mat: m, pernas: [], cauda: [], alturaM: 1.7, raioM: .6 }; }
+  /* ASSOMBRAÇÃO (pedido do Lucas): formato de ÁGUA-VIVA — sino translúcido que pulsa, franja e 18 tentáculos longos que ondulam; voa em impulsos suaves */
+  function corpoAssombracao(cor){ const g = new Group(), m = holoMat(cor), sino = new Group(); g.add(sino); sino.position.y = 3.2;
+    const cup = new Mesh(new SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * .55), m); cup.scale.set(1.15, .9, 1.15); sino.add(cup);
+    const miolo = new Mesh(new SphereGeometry(.45, 16, 12), m); miolo.position.y = .25; sino.add(miolo);
+    const tent = []; const N = 18; for(let k = 0; k < N; k++){ const a = k / N * Math.PI * 2, r = k % 3 ? .95 : .5, L = k % 3 ? 2.6 + (k % 4) * .4 : 3.6, seg = 7, pts = []; for(let q = 0; q <= seg; q++) pts.push(new Vector3(Math.cos(a) * r, -q / seg * L, Math.sin(a) * r));
+      const curva = new CatmullRomCurve3(pts), o = new Mesh(new TubeGeometry(curva, 20, k % 3 ? .045 : .09, 5, false), m); sino.add(o); tent.push({ o, a, r, L, seg, fase: k * .7, curva }); }
+    g.scale.setScalar(U); const anima = (h, dt) => { const t = h.t, pulso = .5 + .5 * Math.sin(t * 2.6 + h.fase); cup.scale.set(1.15 + .18 * pulso, .9 - .2 * pulso, 1.15 + .18 * pulso);
+      tent.forEach((T, k) => { if((Math.floor(t * 20) + k) % 3) return; const P = T.curva.points; for(let q = 1; q < P.length; q++){ const f = q / T.seg; P[q].x = Math.cos(T.a) * T.r * (1 + f * .35 * pulso) + Math.sin(t * 2.2 + T.fase + q * .6) * .28 * f; P[q].z = Math.sin(T.a) * T.r * (1 + f * .35 * pulso) + Math.cos(t * 1.9 + T.fase + q * .5) * .28 * f; P[q].y = -f * T.L * (1 - .12 * pulso); }
+        T.o.geometry.dispose(); T.o.geometry = new TubeGeometry(T.curva, 20, k % 3 ? .045 : .09, 5, false); });
+      h.voo = (h.voo || 0); h.root.rotation.z = Math.sin(t * .8 + h.fase) * .08; h.root.rotation.x = Math.cos(t * .7 + h.fase) * .06; return 1.8 + .9 * Math.sin(t * 1.3 + h.fase) + .5 * pulso; };
+    return { root: g, mat: m, pernas: [], cauda: [], alturaM: 2.2, raioM: .8, anima, impulso: true }; }
+  /* AURAS dos clones: partículas em volta do corpo (negra, brilhante ou fogo) */
+  function aura(root, cor, tipo){ const n = 70, pos = new Float32Array(n * 3), geo = new BufferGeometry(); geo.setAttribute("position", new BufferAttribute(pos, 3));
+    const pts = new Points(geo, new PointsMaterial({ color: cor, size: tipo === "negra" ? .5 : .32, transparent: true, opacity: tipo === "negra" ? .75 : .9, blending: tipo === "negra" ? NormalBlending : AdditiveBlending, depthWrite: false, sizeAttenuation: true })); pts.frustumCulled = false; root.add(pts);
+    return (t) => { for(let i = 0; i < n; i++){ const f = (t * (tipo === "fogo" ? .9 : .35) + i / n) % 1, a = i * 2.399 + t * (tipo === "brilho" ? 1.6 : .5), R = (tipo === "fogo" ? .7 - f * .4 : .9 + .25 * Math.sin(i + t)); pos[i * 3] = Math.sin(a) * R; pos[i * 3 + 1] = (tipo === "fogo" ? f * 5.4 : .2 + (i % 13) / 13 * 5 + Math.sin(t * 2 + i) * .15); pos[i * 3 + 2] = Math.cos(a) * R; } geo.attributes.position.needsUpdate = true;
+      if(tipo === "brilho") pts.material.opacity = .6 + .4 * Math.sin(t * 9); }; }
   function corpoHumano(cor){
     const tecido=new MeshStandardMaterial({color:cor});
     const p = M.H?.pessoa3d?.({nome:"Holograma",x:0,y:0,z:0,yaw:0,camisa:tecido,manga:tecido,calca:tecido});
@@ -32,25 +45,55 @@ export function criarPit(M, X){
     if(p.pernasA)p.pernasA.grupo.visible=true;
     return {root:p.av,mat:m,pernas:p.pernasA?.quadril||[],cauda:[],alturaM:1.8,raioM:.6};
   }
+  /* CLONES DO PIT: verde com aura negra · violeta com aura brilhante · vermelho pegando fogo */
+  const CLONES = [{ cor: 0x3dff6a, aura: 0x050505, tipoAura: "negra", poder: "veneno", nome: "clone verde (aura negra)", raio: 0x3dff6a },
+                  { cor: 0xb44cff, aura: 0xf2d8ff, tipoAura: "brilho", poder: "energia", nome: "clone violeta (aura brilhante)", raio: 0xd9a0ff },
+                  { cor: 0xff3020, aura: 0xff7a1a, tipoAura: "fogo", poder: "fogo", nome: "clone vermelho (em chamas)", raio: 0xff8a2a }];
+  function corpoClone(k){ const C = CLONES[k], c = corpoHumano(C.cor), au = aura(c.root, C.aura, C.tipoAura); c.root.scale.multiplyScalar(1.0); return { ...c, anima: (h) => { au(h.t); return 0; }, clone: C }; }
+  /* TUPÃ holográfico azul: olhos acesos (azul brilhante) e trovões em volta */
+  function corpoTupa(){ const c = corpoHumano(0x4f9dff); const olho = new MeshBasicMaterial({ color: 0xe8f6ff }), halo = new MeshBasicMaterial({ color: 0x5ab4ff, transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false });
+    const cab = c.root.getObjectByName ? null : null; void cab; const olhos = new Group(); olhos.position.set(0, 4.62, .62); c.root.add(olhos);
+    for(const sx of [-1, 1]){ const o = new Mesh(new SphereGeometry(.09, 10, 8), olho); o.position.set(sx * .2, 0, 0); olhos.add(o); const hh = new Mesh(new SphereGeometry(.26, 10, 8), halo); hh.position.set(sx * .2, 0, -.02); olhos.add(hh); }
+    const lo = new PointLight(0x7ac8ff, 6, 6 * U); lo.position.set(0, 4.6, .8); c.root.add(lo); const raios = [];
+    const anima = (h, dt) => { halo.opacity = .6 + .4 * Math.sin(h.t * 11); h.cdRaio = (h.cdRaio || 0) - dt; if(h.cdRaio <= 0){ h.cdRaio = .25 + Math.random() * .45; const a = Math.random() * 6.283, pts = []; let x = Math.cos(a) * 1.2, z = Math.sin(a) * 1.2, y = 6.5; for(let q = 0; q < 6; q++){ pts.push(new Vector3(x, y, z)); x += (Math.random() - .5) * .9; z += (Math.random() - .5) * .9; y -= 1.1; }
+        const b = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 12, .05, 4, false), new MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 1, blending: AdditiveBlending, depthWrite: false })); c.root.add(b); raios.push({ b, t: .18 }); }
+      for(let i = raios.length - 1; i >= 0; i--){ const r = raios[i]; r.t -= dt; r.b.material.opacity = Math.max(0, r.t / .18); if(r.t <= 0){ c.root.remove(r.b); r.b.geometry.dispose(); r.b.material.dispose(); raios.splice(i, 1); } } return 0; };
+    return { ...c, anima, tupa: true }; }
+  const TIPOS = ["clones", "lobo", "assombracao", "tupa"], NOME_TIPO = { clones: "3 clones do Pit", lobo: "lobo-guará", assombracao: "assombração (água-viva)", tupa: "Tupã holográfico" };
+  const EMAX = 1100;                                                        // energia do CardPuter +1000% (pedido do Lucas)
   /* ---- hologramas ---- */
-  function projeta(J, dd){ if(!ativo())return false; const tipo = S.tipo === "assombracao" ? "assombracao" : S.tipo === "humano" ? "humano" : (S.fraco++ % 2 ? "humano" : "lobo"), forte = tipo === "assombracao", custo = dd.holoCusto * (forte ? 1.5 : 1);
-    const foco=X.naMira(J,{cone:dd.cone,alcanceM:dd.focoM},["inimigo"]);
-    if(foco){S.foco=foco;S.focoT=dd.focoSeg;const p=foco.pos();X.pulso(p.x,p.z,0xb44cff,2);}
-    if(S.holos.length>=dd.maxHolos && foco){M.ctx?.mostraAviso("Hologramas: foco em "+foco.nome);return true;}
-    if(S.holos.length >= dd.maxHolos){ if(M.ctx) M.ctx.mostraAviso("Limite de " + dd.maxHolos + " hologramas"); return false; } if(S.energia < custo){ if(M.ctx) M.ctx.mostraAviso("Energia do CardPuter insuficiente (" + Math.round(S.energia) + "%)"); return false; }
-    S.energia -= custo; const cor = forte ? 0xb44cff : 0x4fd8ff, c = forte ? corpoAssombracao(cor) : tipo === "humano" ? corpoHumano(cor) : corpoLobo(cor), f = [Math.sin(J.yaw), Math.cos(J.yaw)], x = J.x + f[0] * 4 * U + f[1] * (S.holos.length - 1) * 2.5 * U, z = J.z + f[1] * 4 * U - f[0] * (S.holos.length - 1) * 2.5 * U;
-    c.root.position.set(x, X.chao(x, z), z); c.root.rotation.y = J.yaw; S.g.add(c.root); const luz = new PointLight(cor, 3, 8 * U); luz.position.set(0, 2 * U, 0); c.root.add(luz);
-    S.holos.push({ ...c, luz, tipo, t: 0, vida: dd.holoSeg, cdAtaque: 0, fase: Math.random() * 6, alvo: null, nome: forte ? "assombração holográfica" : tipo === "humano" ? "pessoa holográfica" : "lobo-guará holográfico" });
-    X.luzFx(x, X.chao(x, z) + 2 * U, z, cor, 8, 12 * U, .4); X.msg("sobrenatural", "O CardPuter projeta " + (forte ? "uma assombração VIOLETA (forte)" : (tipo === "humano" ? "uma pessoa AZUL (fraco)" : "um lobo-guará AZUL (fraco)")) + ": linhas de varredura tremulam no ar."); if(M.ctx) M.ctx.mostraAviso("Holograma: " + (forte ? "assombração (forte)" : (tipo === "humano" ? "pessoa (fraco)" : "lobo-guará (fraco)")) + (S.foco?" · foco "+S.foco.nome:"") + " · energia " + Math.round(S.energia) + "%"); }
+  function cria(c, x, z, J, extra){ c.root.position.set(x, X.chao(x, z), z); c.root.rotation.y = J.yaw; S.g.add(c.root); const cor = c.mat.color.getHex(), luz = new PointLight(cor, 3, 8 * U); luz.position.set(0, 2 * U, 0); c.root.add(luz);
+    const h = { ...c, luz, t: 0, vida: d().holoSeg, cdAtaque: 0, fase: Math.random() * 6, alvo: null, ...extra }; S.holos.push(h); X.luzFx(x, X.chao(x, z) + 2 * U, z, cor, 8, 12 * U, .4); return h; }
+  function projeta(J, dd){ if(!ativo())return false; const tipo = S.tipo, custo = dd.holoCusto * (tipo === "clones" ? 3 : tipo === "lobo" ? 1 : 1.5);
+    const foco=X.naMira(J,{cone:dd.cone,alcanceM:dd.focoM},["inimigo"]); if(foco){S.foco=foco;S.focoT=dd.focoSeg;const p=foco.pos();X.pulso(p.x,p.z,0xb44cff,2);}
+    if(S.energia < custo){ M.ctx?.mostraAviso("Energia do CardPuter insuficiente (" + Math.round(S.energia) + "/" + EMAX + ")"); return false; }
+    S.energia -= custo; const f = [Math.sin(J.yaw), Math.cos(J.yaw)], n = S.holos.length;
+    if(tipo === "clones"){ CLONES.forEach((C, k) => { const setor = J.yaw + [0, 2.094, -2.094][k], x = J.x + Math.sin(setor) * 5 * U, z = J.z + Math.cos(setor) * 5 * U; cria(corpoClone(k), x, z, J, { tipo: "clone", setor, nome: C.nome, rodada: Math.random() * 6 }); }); }
+    else { const x = J.x + f[0] * 4 * U + f[1] * ((n % 5) - 2) * 2.5 * U, z = J.z + f[1] * 4 * U - f[0] * ((n % 5) - 2) * 2.5 * U;
+      const c = tipo === "assombracao" ? corpoAssombracao(0xb44cff) : tipo === "tupa" ? corpoTupa() : corpoLobo(0x4fd8ff); cria(c, x, z, J, { tipo, nome: tipo === "assombracao" ? "assombração holográfica" : tipo === "tupa" ? "Tupã holográfico" : "lobo-guará holográfico" }); }
+    X.msg("sobrenatural", "O CardPuter projeta " + NOME_TIPO[tipo] + ". Hologramas ativos: " + S.holos.length + "."); M.ctx?.mostraAviso("Holograma: " + NOME_TIPO[tipo] + (S.foco ? " · foco " + S.foco.nome : "") + " · energia " + Math.round(S.energia) + "/" + EMAX); }
   function some(h, motivo){ S.g.remove(h.root); h.root.traverse(o => { if(o.isMesh && o.geometry) o.geometry.dispose(); }); h.mat.dispose(); if(motivo) X.msg("info", "O holograma " + h.nome.split(" ")[0] + " se desfaz (" + motivo + ")."); }
-  function tickHolos(dt, J){ const dd = d(); const foco=S.focoT>0&&S.foco&&!S.foco.morto&&X.S.alvos.includes(S.foco)?S.foco:null; const hostil = !!foco || X.S.alvos.some(a => !a.morto && (a.tipo === "inimigo" || a.tipo === "guardiao") && Math.hypot(a.pos().x - J.x, a.pos().z - J.z) < dd.holoAlcanceM * U);
+  const hostis = () => X.S.alvos.filter(a => !a.morto && (a.tipo === "inimigo" || a.tipo === "guardiao"));
+  function feixe(h, alvo, cor){ const p = alvo.pos(), o = h.root.position, y0 = o.y + 1.6 * U, y1 = (p.y ?? X.chao(p.x, p.z)) + 1.4 * U, L = Math.hypot(p.x - o.x, y1 - y0, p.z - o.z) || 1;
+    const m = new Mesh(new CylinderGeometry(.09 * U, .09 * U, L, 6, 1, true), new MeshBasicMaterial({ color: cor, transparent: true, opacity: .9, blending: AdditiveBlending, depthWrite: false })); m.position.set((o.x + p.x) / 2, (y0 + y1) / 2, (o.z + p.z) / 2); m.lookAt(p.x, y1, p.z); m.rotateX(Math.PI / 2); S.g.add(m); X.S.fx.push({ t: 0, vida: .25, g: m, apaga: true }); X.luzFx(p.x, y1, p.z, cor, 5, 10 * U, .25); }
+  function tickHolos(dt, J){ const dd = d(); const foco=S.focoT>0&&S.foco&&!S.foco.morto&&X.S.alvos.includes(S.foco)?S.foco:null; const H = hostis();
+    scan.offset.y = (scan.offset.y + dt * .6) % 1;
     S.holos = S.holos.filter((h, i) => { h.t += dt; h.cdAtaque -= dt; if(h.t > h.vida){ some(h, "tempo esgotado"); return false; } if(S.energia <= 0){ some(h, "energia acabou"); return false; }
-      h.mat.opacity = .45 + .2 * Math.sin(h.t * 23 + h.fase) + (Math.random() < .04 ? .3 : 0); h.root.position.y = X.chao(h.root.position.x, h.root.position.z) + .15 * U + Math.sin(h.t * 3 + h.fase) * .08 * U; scan.offset.y = (scan.offset.y + dt * .6) % 1;
-      let alvo = foco; if(hostil&&!alvo){ let md = 1e9; for(const a of X.S.alvos){ if(a.morto || !(a.tipo === "inimigo" || a.tipo === "guardiao")) continue; const p = a.pos(), dist = Math.hypot(p.x - h.root.position.x, p.z - h.root.position.z); if(dist < md && dist < dd.holoAlcanceM * 1.5 * U){ md = dist; alvo = a; } } }
-      const dest = alvo ? alvo.pos() : { x: J.x + Math.sin(J.yaw + Math.PI + (i - 1) * .7) * 3.5 * U, z: J.z + Math.cos(J.yaw + Math.PI + (i - 1) * .7) * 3.5 * U };
-      const dx = dest.x - h.root.position.x, dz = dest.z - h.root.position.z, dist = Math.hypot(dx, dz), parar = alvo ? 1.6 * U : 1.5 * U;
-      if(dist > parar){ const v = dd.holoVelMS * U * (alvo ? 1.4 : 1) * dt, k = Math.min(1, v / dist); h.root.position.x += dx * k; h.root.position.z += dz * k; h.root.rotation.y = Math.atan2(dx, dz); h.pernas.forEach((p, q) => { if(p && p.rotation) p.rotation.x = Math.sin(h.t * 10 + q * Math.PI / 2) * .5; }); }
-      else if(alvo && h.cdAtaque <= 0){ h.cdAtaque = .8; if(alvo.dano) alvo.dano(dd.holoDano[h.tipo]*(alvo===foco?dd.focoBonus:1)); X.luzFx(alvo.pos().x, alvo.pos().y + 2 * U, alvo.pos().z, h.tipo === "lobo" ? 0x4fd8ff : 0xb44cff, 5, 8 * U, .2); }
+      h.mat.opacity = .45 + .2 * Math.sin(h.t * 23 + h.fase) + (Math.random() < .04 ? .3 : 0); const alt = h.anima ? h.anima(h, dt) : 0;
+      const pos = h.root.position;
+      /* área de busca: clones vasculham ~50 m em volta do Pit, cada um no seu lado; os outros seguem o Pit */
+      const centro = h.tipo === "clone" ? { x: J.x + Math.sin(h.setor + Math.sin(h.t * .25 + h.rodada) * .9) * 22 * U, z: J.z + Math.cos(h.setor + Math.sin(h.t * .25 + h.rodada) * .9) * 22 * U } : null;
+      const busca = (h.tipo === "clone" ? 50 : dd.holoAlcanceM * 1.5) * U;
+      let alvo = foco; if(!alvo){ let md = busca; for(const a of H){ const p = a.pos(), dist = Math.hypot(p.x - (centro ? J.x : pos.x), p.z - (centro ? J.z : pos.z)); if(dist < md){ md = dist; alvo = a; } } }
+      const distancia = h.tipo === "clone" || h.tipo === "tupa" ? 12 * U : 1.6 * U;           // clones e Tupã atacam de longe
+      const dest = alvo ? alvo.pos() : centro || { x: J.x + Math.sin(J.yaw + Math.PI + ((i % 5) - 2) * .6) * 4 * U, z: J.z + Math.cos(J.yaw + Math.PI + ((i % 5) - 2) * .6) * 4 * U };
+      const dx = dest.x - pos.x, dz = dest.z - pos.z, dist = Math.hypot(dx, dz), parar = alvo ? distancia : 1.5 * U;
+      if(dist > parar){ let v = dd.holoVelMS * U * (alvo ? 1.4 : 1) * (h.tipo === "clone" ? 2.2 : 1) * dt; if(h.impulso) v *= .5 + 1.1 * Math.max(0, Math.sin(h.t * 2.6 + h.fase)); const k = Math.min(1, v / dist); pos.x += dx * k; pos.z += dz * k; h.root.rotation.y = Math.atan2(dx, dz); h.pernas.forEach((p, q) => { if(p && p.rotation) p.rotation.x = Math.sin(h.t * 10 + q * Math.PI / 2) * .5; }); }
+      else if(alvo && h.cdAtaque <= 0){ const bonus = alvo === foco ? dd.focoBonus : 1;
+        if(h.tipo === "clone"){ h.cdAtaque = .9; feixe(h, alvo, h.clone.raio); if(alvo.dano) alvo.dano(dd.holoDano.humano * bonus); if(h.clone.poder === "veneno") alvo.encantado = Math.max(alvo.encantado || 0, .8); }
+        else if(h.tipo === "tupa"){ h.cdAtaque = 1.4; const p = alvo.pos(); M.poderes?.relampago?.(p.x, p.z); if(alvo.dano) alvo.dano(dd.holoDano.assombracao * bonus); }
+        else { h.cdAtaque = .8; if(alvo.dano) alvo.dano(dd.holoDano[h.tipo] * bonus); X.luzFx(alvo.pos().x, alvo.pos().y + 2 * U, alvo.pos().z, h.tipo === "lobo" ? 0x4fd8ff : 0xb44cff, 5, 8 * U, .2); } }
+      pos.y = X.chao(pos.x, pos.z) + .15 * U + (alt ? alt * U : Math.sin(h.t * 3 + h.fase) * .08 * U);
       return true; }); }
   /* ---- hackear ---- */
   // Missões podem cadastrar portões/máquinas sem acoplar o poder ao módulo da missão.
@@ -86,25 +129,25 @@ export function criarPit(M, X){
   /* A armadura substitui as malhas do uniforme, mantendo o esqueleto de animação. */
   function veste(A0){const A=A0||avatar();if(!A?.av)return;const v=visualPitDe(A.av);v?.forma(true);if(!A0)S.arm=v;}
   function despe(){S.arm?.forma(false);S.arm=null;}
-  const vesteEm=av=>{const v=visualPitDe(av);v?.forma(true);v?.tick(.4,S.energia,S.tipo);};
+  const vesteEm=av=>{const v=visualPitDe(av);v?.forma(true);v?.tick(.4,S.energia/EMAX*100,S.tipo);};
   const despeEm=av=>visualPitDe(av)?.forma(false);
-  const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
-  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = 100; veste(); } else { mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
+  const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="tupa"?corpoTupa():tipo==="clone"?corpoClone(0):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
+  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else { mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
   function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}
-    if([k.tipo,"KeyY"].includes(e.code)){ e.preventDefault(); S.tipo = S.tipo === "lobo" ? "assombracao" : "lobo"; if(M.ctx) M.ctx.mostraAviso("Holograma: " + (S.tipo === "lobo" ? "pessoa/animal AZUL (fraco)" : "assombração VIOLETA (forte)")); return true; }
+    if([k.tipo,"KeyY"].includes(e.code)){ e.preventDefault(); S.tipo = TIPOS[(TIPOS.indexOf(S.tipo) + 1) % TIPOS.length]; M.ctx?.mostraAviso("Holograma escolhido: " + NOME_TIPO[S.tipo] + " (A projeta)"); return true; }
     if([k.hack,"KeyU"].includes(e.code)){ if(!alvoHack(J))return false;e.preventDefault(); hackeia(J); return true; } if([k.tempo,"KeyI"].includes(e.code)){ e.preventDefault(); paraTempo(); return true; } return false; }
   function tick(dt){ S.t += dt; S.cdHack=Math.max(0,S.cdHack-dt);S.focoT=Math.max(0,S.focoT-dt);if(S.focoT===0||S.foco?.morto)S.foco=null; S.cdTempo = Math.max(0, S.cdTempo - dt); if(S.parado > 0){ S.parado -= dt; const e = el(); if(e) e.style.transform = Math.random() < .12 ? "translateX(" + ((Math.random() - .5) * 4).toFixed(1) + "px)" : ""; if(S.parado <= 0) liberaTempo(); }
     S.hacks = S.hacks.filter(h => { h.t -= M.congelado ? 0 : dt; if(h.t <= 0){ h.luzes.forEach(([n, v, em]) => { if(em) n.emissiveIntensity = v; else n.intensity = v; }); if(h.g) h.g.userData.hack = false; h.restaura?.(); X.msg("info", "Os sistemas hackeados voltam a funcionar."); return false; } return true; });
     controle();
     if(!S.ativo) return;
     const J=M.jogador();
-    if(!M.congelado){S.energia=Math.max(0,Math.min(100,S.energia+(S.holos.length?-d().holoConsumoSeg*S.holos.length:d().holoRecarga)*dt));if(J)tickHolos(dt,J);}
-    if(!S.arm&&ativo())veste();S.arm?.tick(dt,S.energia,S.tipo);
+    if(!M.congelado){S.energia=Math.max(0,Math.min(EMAX,S.energia+(S.holos.length?-d().holoConsumoSeg*S.holos.length:d().holoRecarga)*dt));if(J)tickHolos(dt,J);}
+    if(!S.arm&&ativo())veste();S.arm?.tick(dt,S.energia/EMAX*100,S.tipo);
 
   }
 
-  const info = () => (ativo() ? "Pit: G voo rápido · clique/R2/V holograma (" + (S.tipo === "lobo" ? "lobo azul" : "assombração violeta") + ") " + S.holos.length + "/" + d().maxHolos + (S.foco?" · foco "+S.foco.nome:"") + " · energia " + Math.round(S.energia) + "% · " + d().teclas.tipo.replace("Key", "") + " tipo · " + d().teclas.hack.replace("Key", "") + " hackear · " + d().teclas.tempo.replace("Key", "") + " parar tempo" + (S.parado > 0 ? " (PARADO " + S.parado.toFixed(1) + ")" : S.cdTempo > 0 ? " (" + Math.ceil(S.cdTempo) + ")" : "") : "");
+  const info = () => (ativo() ? "Pit: G voo rápido · A holograma (" + NOME_TIPO[S.tipo] + ") " + S.holos.length + " ativos" + (S.foco?" · foco "+S.foco.nome:"") + " · energia " + Math.round(S.energia) + "/" + EMAX + " · " + d().teclas.tipo.replace("Key", "") + " tipo · " + d().teclas.hack.replace("Key", "") + " hackear · " + d().teclas.tempo.replace("Key", "") + " parar tempo" + (S.parado > 0 ? " (PARADO " + S.parado.toFixed(1) + ")" : S.cdTempo > 0 ? " (" + Math.ceil(S.cdTempo) + ")" : "") : "");
   function podeControlar(){return ativo() && (!M.andando || M.andando()) && !M.personagens?.S?.tela && !M.gente?.dialogoAberto?.() && !M.ctx?.construindo?.() && !M.H?.andarMod?.emCinema?.() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");}
   let inicio=null, botoes=[];
   const down=e=>{if(e.button===0&&e.pointerType!=="touch"&&podeControlar())inicio={x:e.clientX,y:e.clientY,t:performance.now()};};

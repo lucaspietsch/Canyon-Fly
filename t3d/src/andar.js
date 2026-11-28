@@ -258,7 +258,7 @@ export function criarAndar(c){
       padSig = sig; pad.textContent = ""; bPrincipal = recarga = null;
       const ox = 300 - 104, oy = 250 - 104;                                                // canto do botão principal (100px) dentro do painel
       if(d){
-        const rotP = d.nome.replace(/ d[eo] .*$| do .*$/, ""); bPrincipal = botaoTecla(rotP, "KeyV", `left:${ox}px;top:${oy}px;width:100px;height:100px;font-size:${rotP.length > 8 ? 11 : 13}px;`, "V");
+        const rotP = d.nome.replace(/ d[eo] .*$| do .*$/, ""); bPrincipal = botaoTecla(rotP, "KeyA", `left:${ox}px;top:${oy}px;width:100px;height:100px;font-size:${rotP.length > 8 ? 11 : 13}px;`, "A");
         recarga = mk("", undefined, bPrincipal); recarga.className = "cd";
         esp.forEach(([nome, code], i) => { const [dx, dy] = ARCO[i]; botaoTecla(NOME_ESPECIAL[nome] || nome, code, `left:${ox + 20 + dx}px;top:${oy + 20 - dy}px;width:62px;height:62px;`, code.slice(3)); });
         const [jx, jy] = ARCO[esp.length] || [-60, 190];                                      // pular: próxima vaga livre do arco (nunca em cima do joystick)
@@ -385,10 +385,12 @@ export function criarAndar(c){
     const fa = cen.extraChao && cen.extraChao.fatorAgua ? cen.extraChao.fatorAgua(W.x, W.z, W.y) : 1;                         // água rasa: lento (canela/joelho)
     const fm = cen.extraChao && cen.extraChao.velMult ? cen.extraChao.velMult() : 1;                                           // transformação do operador (ex.: Krig 2×)
     const vooPit=!!H.mundo?.poderes?.pit.voando();
-    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt,(W.keys.has("Space")?1:0)-(W.keys.has("ControlLeft")||W.keys.has("ControlRight")?1:0));
+    /* voo do Pit (pedido do Lucas): Espaço andando = dobra a velocidade máxima; Espaço parado = sobe; Ctrl desce */
+    const espaco=W.keys.has("Space"), movendoVoo=Math.abs(iy)>.1;
+    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt,(espaco&&!movendoVoo?1:0)-(W.keys.has("ControlLeft")||W.keys.has("ControlRight")?1:0));
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
-    const alvoV = vooPit ? Math.sign(iy)*Math.abs(iy)*H.mundo.poderes.pit.mobilidade.velocidade(corre) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
+    const alvoV = vooPit ? Math.sign(iy)*Math.abs(iy)*H.mundo.poderes.pit.mobilidade.velocidade(corre)*(espaco&&movendoVoo?2:1) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
     W.vel += (alvoV - W.vel) * Math.min(1, dt * 9);
     if(Math.abs(W.vel) > .05){
       const mx = Math.sin(W.yaw), mz = Math.cos(W.yaw);

@@ -10,7 +10,7 @@ import { criarPit } from "./pit.js";
 import { criarGauderio } from "./gauderio.js";
 import { Group, Mesh, SphereGeometry, CylinderGeometry, BoxGeometry, CircleGeometry, TubeGeometry, CatmullRomCurve3, Vector3, MeshStandardMaterial, MeshBasicMaterial, PointLight, AdditiveBlending, DoubleSide, TorusGeometry } from "three";
 import { U } from "../config.js";
-import { PODERES, PODERES_CFG, STATUS } from "../../../../data/poderes.js";
+import { PODERES, PODERES_CFG, STATUS, LEGENDAS } from "../../../../data/poderes.js";
 
 /* ============================================================================================================
    PODERES DOS PERSONAGENS — Tupã (raio do céu) · Sepé Tiarajú (arco e flechas infinitas) · Pit (lábia) · Atiara (encantamento dos olhos).
@@ -192,7 +192,7 @@ export function criarPoderes(M){
     for(let i = 0; i < PODERES_CFG.espantalhosDebug; i++){ const d = (18 + i * 3) * U, s = (i - 1) * 8 * U; espantalho(J.x + f[0] * d + l[0] * s, J.z + f[1] * d + l[1] * s); }
     const v = visitante(J.x + f[0] * 12 * U + l[0] * 12 * U, J.z + f[1] * 12 * U + l[1] * 12 * U); v.rig.av.rotation.y = Math.atan2(J.x - v.pos().x, J.z - v.pos().z) + Math.PI;
     for(let k=0;k<2;k++){const g=new Group(),m=new Mesh(new BoxGeometry(1.1*U,1.1*U,1.1*U),new MeshStandardMaterial({color:0x796044,roughness:.85}));m.position.y=.55*U;g.add(m);const x=J.x+f[0]*(7+k*3)*U+l[0]*4*U,z=J.z+f[1]*(7+k*3)*U+l[1]*4*U;g.position.set(x,chao(x,z),z);G.add(g);DY.registraObjeto(g,'Caixa móvel','treino-caixa-'+k);}
-    M.ctx && M.ctx.mostraAviso("Alvos de treino criados à frente (V = poder)"); }
+    M.ctx && M.ctx.mostraAviso("Alvos de treino criados à frente (A = golpe)"); }
   function limpaTreino(){for(const a of [...DY.S.objetos])if(a.id.startsWith('treino-')){DY.removeObjeto(a);descarta(a.g);}S.alvos.filter(a => /^(esp|vis)/.test(a.id)).forEach(a => { if(a.g && a.g.parent) a.g.parent.remove(a.g); if(a.rig && a.rig.av.parent) a.rig.av.parent.remove(a.rig.av); remove(a); }); }
 
   /* ---------- botão na tela ---------- */
@@ -200,11 +200,22 @@ export function criarPoderes(M){
     if(!M.ui) return; if(!S.chip){ const c = document.createElement("div"); c.dataset.hud = "extra"; c.style.cssText = "position:absolute;left:50%;bottom:78px;transform:translateX(-50%);z-index:30;min-width:210px;padding:7px 14px 9px;border-radius:14px;border:2px solid #8a9a3b;background:rgba(14,18,10,.86);color:#ecebdd;font:700 13px ui-monospace,Consolas,monospace;text-align:center;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;";
       const t = document.createElement("div"); const b = document.createElement("div"); b.style.cssText = "height:5px;border-radius:3px;background:#2a3016;margin-top:6px;overflow:hidden;"; const bb = document.createElement("div"); bb.style.cssText = "height:100%;width:100%;background:#ffd36a;"; b.appendChild(bb); c.appendChild(t); c.appendChild(b); c.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); c.setPointerCapture?.(e.pointerId); usa(); }); c.addEventListener("pointerup", () => CA.finaliza()); c.addEventListener("pointercancel", () => CA.cancela()); S.chip = c; S.txt = t; S.barra = bb; }
     if(!S.chip.parentNode) M.ui.appendChild(S.chip);
+    /* LEGENDA escondida: botão "⌨ Comandos" abre/fecha a lista de teclas do personagem em uso */
+    if(!S.leg){ const w = document.createElement("div"); w.dataset.hud = "legenda"; w.style.cssText = "position:absolute;left:10px;bottom:132px;z-index:31;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;font:600 12px system-ui,sans-serif;color:#ecebdd;";
+      const b = document.createElement("div"); b.textContent = "⌨ Comandos"; b.setAttribute("role", "button"); b.setAttribute("aria-label", "Mostrar ou esconder a legenda de comandos"); b.style.cssText = "pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:5px 10px;border-radius:10px;border:1.5px solid #8a9a3b;background:rgba(14,18,10,.82);";
+      const pn = document.createElement("div"); pn.style.cssText = "display:none;pointer-events:auto;max-width:min(340px,80vw);padding:9px 12px;border-radius:12px;border:1.5px solid #8a9a3b;background:rgba(14,18,10,.9);line-height:1.55;";
+      b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); S.legAberta = !S.legAberta; pn.style.display = S.legAberta ? "block" : "none"; S.legUlt = null; }); pn.addEventListener("pointerdown", e => e.stopPropagation());
+      w.append(pn, b); S.leg = w; S.legPn = pn; }
+    if(!S.leg.parentNode) M.ui.appendChild(S.leg);
   }
+  function legenda(){ const id = M.personagens?.ativo, chave = id === "gauderio" && GD.forma() === "lobo" ? "gauderioLobo" : id; const L = LEGENDAS[chave] || ["A — golpe básico"], nome = (M.personagens?.def(id) || {}).nome || id;
+    const k = chave + "|" + (S.legAberta ? 1 : 0); if(S.legUlt === k) return; S.legUlt = k; if(!S.legAberta) return;
+    S.legPn.innerHTML = ""; const t = document.createElement("div"); t.textContent = nome + (chave === "gauderioLobo" ? " (lobisomem)" : ""); t.style.cssText = "font-weight:800;color:#ffd36a;margin-bottom:3px;"; S.legPn.appendChild(t);
+    for(const l of [...L, ...LEGENDAS.comum]){ const d = document.createElement("div"); d.textContent = l; if(LEGENDAS.comum.includes(l)) d.style.opacity = ".7"; S.legPn.appendChild(d); } }
   function tickHud(){
     const d = def(), mostra = !!d && !!M.ui && M.andando() && !(M.personagens.S.tela);
-    if(!mostra){ if(S.chip && S.chip.style.display !== "none") S.chip.style.display = "none"; return; }
-    hud(); S.chip.style.display = "block"; const rotulo = liberado() ? "[V] " + d.nome : "🔒 " + d.nome + " · forma de poder"; if(S.ultRot !== rotulo){ S.txt.textContent = rotulo; S.ultRot = rotulo; S.chip.title = d.texto; }
+    if(!mostra){ if(S.chip && S.chip.style.display !== "none") S.chip.style.display = "none"; if(S.leg) S.leg.style.display = "none"; return; }
+    hud(); S.chip.style.display = "block"; S.leg.style.display = "flex"; legenda(); const rotulo = liberado() ? "A · " + d.nome : "🔒 " + d.nome + " · forma de poder"; if(S.ultRot !== rotulo){ S.txt.textContent = rotulo; S.ultRot = rotulo; S.chip.title = d.texto; }
     S.barra.style.width = (S.cd > 0 ? (1 - S.cd / (S.cdMax || 1)) * 100 : 100) + "%"; S.barra.style.background = S.cd > 0 ? "#7a7a52" : "#ffd36a";
   }
 
@@ -257,6 +268,6 @@ export function criarPoderes(M){
       e.preventDefault(); usa(); return true; }
     return false;
   }
-  const dispose = () => { GD.dispose(); PT.dispose(); JK.dispose(); KR.dispose(); MH.dispose(); MY.dispose(); KL.dispose(); CA.dispose(); limpaTreino(); DY.dispose(); S.fx.forEach(f => f.g && G.remove(f.g)); S.fx.length = 0; S.flechas.forEach(f => G.remove(f.g)); S.flechas.length = 0; if(S.chip) S.chip.remove(); if(S.flash) S.flash.remove(); };
+  const dispose = () => { GD.dispose(); PT.dispose(); JK.dispose(); KR.dispose(); MH.dispose(); MY.dispose(); KL.dispose(); CA.dispose(); limpaTreino(); DY.dispose(); S.fx.forEach(f => f.g && G.remove(f.g)); S.fx.length = 0; S.flechas.forEach(f => G.remove(f.g)); S.flechas.length = 0; if(S.chip) S.chip.remove(); if(S.leg) S.leg.remove(); if(S.flash) S.flash.remove(); };
   return { especial, chefePerto, liga:()=>{JK.liga();KR.liga();MH.liga();MY.liga();DY.liga();KL.liga();CA.liga();}, registra, remove, usa, tick, tecla, treino, limpaTreino, espantalho, visitante, relampago, naMira, def, liberado, S, alvos: S.alvos, krig: KR, jackao: JK, mohr: MH, mary: MY, diully: DY, kauling: KL, carlao: CA, pit: PT, gauderio: GD, aoTransformar: (id, on) => { KR.aoTransformar(id, on); JK.aoTransformar(id, on); MH.aoTransformar(id, on); MY.aoTransformar(id, on); DY.aoTransformar(id, on); KL.aoTransformar(id, on); CA.aoTransformar(id, on); PT.aoTransformar(id, on); }, info: () => { const s = [KR.info(), JK.info(), MH.info(), MY.info(), DY.info(), KL.info(), CA.info(), PT.info(), (def() ? "Poder: " + def().nome + (S.cd > 0 ? " (" + S.cd.toFixed(1) + " s)" : " pronto") : null)].filter(Boolean).join(" · "); return s || null; }, desliga: dispose };
 }

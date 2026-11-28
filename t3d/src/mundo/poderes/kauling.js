@@ -62,6 +62,6 @@ export function criarKauling(M, X){
   function dispose(){audio?.close().catch(()=>{});audio=null;aoTransformar('kauling',false);ligado=false;inicio=null;botoes=[];el?.removeEventListener('pointerdown',down);el?.removeEventListener('pointerup',up);S.g.children.slice().forEach(descarta);S.aneis=[];}
   liga();
   const escala = () => S.esc;
-  const info = () => (ativo() ? "Kauling: V grito · " + d().teclas.crescer.replace("Key", "") + (S.esc > 1.3 ? " encolher (gigante " + S.esc.toFixed(1) + "×, " + Math.ceil(S.tCresc) + " s)" : " crescer") + " · " + d().teclas.curto.replace("Key", "") + " grito curto" + (S.cdCurto > 0 ? " (" + S.cdCurto.toFixed(0) + ")" : "") : "");
+  const info = () => (ativo() ? "Kauling: A grito · " + d().teclas.crescer.replace("Key", "") + (S.esc > 1.3 ? " encolher (gigante " + S.esc.toFixed(1) + "×, " + Math.ceil(S.tCresc) + " s)" : " crescer") + " · " + d().teclas.curto.replace("Key", "") + " grito curto" + (S.cdCurto > 0 ? " (" + S.cdCurto.toFixed(0) + ")" : "") : "");
   return { liga, dispose, controle, copaBaixa, grito, curto, cresce, encolhe, tecla, tick, aoTransformar, info, escala, S };
 }

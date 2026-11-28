@@ -54,7 +54,7 @@ export function registraCenasTupa(M){
     await X.espera(1); grita(.7);
     const r = await X.escolhe("O grito vem da escuridão…", ["Gritar de volta", "Ficar em silêncio"], { etiqueta: "NUNCA RESPONDA AO GRITADOR", corpo: ["Na lenda da maldição da mãe, um tropeiro cruel é condenado a vagar após maltratá-la por ter soltado seu cavalo Malacara.", "Outra versão fala de um guardião de riquezas jesuíticas preso à terra após morrer. Os moradores avisam: nunca responda ao grito; a cada resposta ele se aproxima."] });
     if(r === 0){ G.responde(); X.msg("emergencia", "Você respondeu! O Gritador corre na sua direção."); gritoSom(0, 1.3); tremor(900); await X.espera(4); M.missoes.falha("Você respondeu ao Gritador"); G.some(); S.gritador = null; return; }
-    X.msg("sobrenatural", "Você prende a respiração. O vulto se vira, procurando de onde veio a resposta que nunca vem."); X.dica("[V] Raio de Tupã — mire de frente para o Gritador"); G.estado = "aproxima";
+    X.msg("sobrenatural", "Você prende a respiração. O vulto se vira, procurando de onde veio a resposta que nunca vem."); X.dica("[A] Raio de Tupã — mire de frente para o Gritador"); G.estado = "aproxima";
     let prox = 12, t = 0; const aoMorrer = new Promise(ok => { G.mortoCb = ok; });
     while(!G.morto){ await X.espera(.5); t += .5; prox -= .5; const J1 = J(), d = Math.hypot(G.pos().x - J1.x, G.pos().z - J1.z) / U;
       if(prox <= 0){ grita(.9 + Math.min(.6, (40 - d) / 80)); prox = 11 + Math.random() * 6; } if(d < 3.5){ X.msg("emergencia", "O Gritador te alcança."); gritoSom(0, 1.4); tremor(900); await X.espera(1.5); M.missoes.falha("O Gritador te alcançou"); G.some(); S.gritador = null; return; }
