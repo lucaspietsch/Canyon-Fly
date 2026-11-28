@@ -9,7 +9,7 @@ import { U } from "../config.js";
    • PODERES NO AR:  A enxame de 50 microdrones-mosca explosivos · S holograma de um avião monomotor (turboélice de ataque) com
      metralhadora .50 de verdade · D drones reais com metralhadora · F cães-robô no chão com metralhadora; a cada 3 s soltam um
      SCAN (pulso azul que corre pelo relevo) e os sinais aparecem no mapa · G aura azul com choquinhos violeta: Espaço fica 3× mais rápido.
-     Pousar: L (ou desça com Ctrl).
+     Pousar: G duas vezes seguidas (desliga a aura e pousa) ou L.
    ============================================================================================================ */
 export function criarPitVoo(M, X, P){
   const S = { pitch: 0, aura: false, enxame: [], aviao: null, drones: [], caes: [], scans: [], jatos: null, auraFx: null, t: 0 };
@@ -114,7 +114,8 @@ export function criarPitVoo(M, X, P){
   function alternaAura(){ S.aura = !S.aura; M.ctx?.mostraAviso(S.aura ? "Aura azul: velocidade do Espaço 3× maior" : "Aura desligada"); X.msg("sobrenatural", S.aura ? "Uma aura azul envolve o Pit, com choquinhos violeta estalando pela armadura." : "A aura se apaga."); return true; }
 
   function tecla(e){ if(!voando()) return false; const J = J0(); if(!J) return false;
-    if(e.code === "KeyG"){ e.preventDefault(); alternaAura(); return true; }
+    /* G no ar (pedido do Lucas): UM toque liga/desliga a aura · DOIS toques rápidos desligam a aura e o Pit POUSA */
+    if(e.code === "KeyG"){ e.preventDefault(); const ag = performance.now(); if(ag - (S.ultG || 0) < 420){ S.ultG = 0; S.aura = false; auraVis(false); P.mobilidade.voo(false); M.ctx?.mostraAviso("Aura desligada · pousando"); return true; } S.ultG = ag; alternaAura(); return true; }
     if(e.code === "KeyL"){ e.preventDefault(); P.mobilidade.voo(false); S.aura = false; return true; }
     if(e.code === "KeyS"){ e.preventDefault(); aviao(J); return true; }
     if(e.code === "KeyD"){ e.preventDefault(); drones(J); return true; }

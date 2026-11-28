@@ -65,7 +65,7 @@ export const STATUS = {
 /* LEGENDA DE COMANDOS (pedido do Lucas): fica ESCONDIDA; o botão "⌨ Comandos" na tela abre e fecha. Linha A S D F G H J. */
 export const LEGENDAS = {
   comum: ["H — habilidade especial (perto de um chefão)", "M — mapa (toque num lugar: Viagem Rápida)", "O — missões · N — galeria · K — foto · F1 — ajuda", "WASD/setas ou joystick — andar · Espaço — pular"],
-  pit: ["G — decolar (no ar: aura azul, Espaço 3× mais rápido) · L — pousar", "NO AR: A enxame de 50 microdrones · S avião holográfico .50 · D drones armados · F cães-robô com scan", "A — projeta um holograma (sem limite)", "S — troca o holograma (clones, lobo-guará, assombração, Tupã)", "D — hackear o que está na mira", "F — parar o tempo", "Voando: Espaço dobra a velocidade máxima"],
+  pit: ["G — decolar · no ar: G liga/desliga a aura (Espaço 3× mais rápido) · G G (duas vezes) — desliga a aura e pousa", "NO AR: A enxame de 50 microdrones · S avião holográfico .50 · D drones armados · F cães-robô com scan", "A — projeta um holograma (sem limite)", "S — troca o holograma (clones, lobo-guará, assombração, Tupã)", "D — hackear o que está na mira", "F — parar o tempo", "Voando: Espaço dobra a velocidade máxima"],
   krig: ["A — investida em chamas", "S — golpe no chão", "D — voo (liga/desliga)", "F — rugido que atordoa"],
   carlao: ["A — chute da bola dourada (segure para explodir)", "S — capoeira (4 golpes)", "F — rasteira"],
   jackao: ["A — tiro do fuzil (mira fixa no centro)", "Botão direito — mirar com zoom", "S — granada (infinitas)", "D — óculos de realidade aumentada", "F — munição de choque"],
