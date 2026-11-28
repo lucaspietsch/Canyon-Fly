@@ -33,6 +33,11 @@ export const PODERES = {
      um inimigo chega perto; somem após holoSeg ou quando a energia acaba (cada um custa holoCusto; recarrega holoRecarga/s) · teclas.tipo alterna fraco/forte ·
      teclas.hack = HACKEAR (portão trancado perto abre; máquinas/luzes da fábrica e da vila apagam por hackSeg) · teclas.tempo = PARAR O TEMPO por pararSeg (tudo congela; só o Pit se move). */
   pit:    { id: "holograma", nome: "CardPuter do Pit", texto: "Hologramas concentram ataques no inimigo mirado; Clique/R2 projeta; S/R1 alterna fraco/forte; D/L1 hackeia a mira; F/Triângulo para o tempo.", recarga: .8, focoSeg: 6, focoM: 45, focoBonus: 1.35, hackRecarga: 6, alcanceM: 30, cone: 30, maxHolos: 3, holoSeg: 30, holoCusto: 30, holoRecarga: 4, holoConsumoSeg: 1.5, holoDano: { lobo: .5, humano: .7, assombracao: 1.5 }, holoVelMS: 6, holoAlcanceM: 18, pararSeg: 5, pararRecarga: 20, hackM: 35, hackSeg: 25, teclas: { tipo: "KeyS", hack: "KeyD", tempo: "KeyF" } },
+  /* GAUDÉRIO (pedido do Lucas): A revólver .38 ouro e prata (7 tiros, 5 s de recarga, balas infinitas) · S adaga + pala de escudo · D assovio (cavalo branco) · F lobisomem · G 5 balas de prata.
+     Lobisomem: A garra dupla · S garra comprida esquerda · D garra comprida direita · F uivo (ondas vermelhas) · J volta. Dano ×2, custo ×0,5, vida ×2 (em poderes.js / status.js). */
+  gauderio: { id: "revolver", nome: "Revólver .38 do Gaudério", texto: "A: revólver .38 banhado a ouro e prata (7 tiros, recarga de 5 s). S: adaga com o pala de escudo. D: assovia e vem o cavalo branco. F: lobisomem. G: 5 balas de prata (matam lobisomens e vampiros).",
+    recarga: .32, alcanceM: 90, cone: 7, danoInimigo: 1, recargaSeg: 5, balasPrata: 5, adagaM: 3.6, adagaCone: 75, adagaRecarga: 1.4, escudoSeg: 1.2, cavaloDistM: 25, cavaloVel: 2.2, selaM: 1.05, loboVel: 1.35,
+    garraM: 3.8, garraLongaM: 7, uivoM: 24, uivoCone: 120, uivoEmpurraM: 14, uivoRecarga: 4, teclas: { adaga: "KeyS", cavalo: "KeyD", lobo: "KeyF", prata: "KeyG", volta: "KeyJ" } },
   atiara: { id: "flechaExplosiva", nome: "Flecha explosiva", texto: "Uma flecha que explode ao acertar o alvo ou o chão: dano e empurrão em área (raio de 5 m).", recarga: 1.1, flechas: 1, dispersao: 0, alcanceM: 120, cone: 18, velocidadeMS: 80, gravidade: 9, danoInimigo: 2, raioExplosaoM: 5, empurraoM: 3 },   /* pedido do Lucas: troca o encantamento dos olhos pela flecha explosiva */
 };
 export const PODERES_CFG = { tecla: "KeyA",   /* CONTROLES (pedido do Lucas), na linha A S D F G H J K L Ç: A golpe básico · S D F G habilidades 1–4 · H habilidade especial (chefão) · J modo de poder (transformar) · K L Ç reservadas */ espantalhosDebug: 3 };
@@ -53,6 +58,6 @@ export const STATUS = {
   danoSimples: 25, danoForte: 35, danoEspecial: 50, vidaInimigo: 100, chefe: { vidaExtra: 100, manaFator: 2 },
   especial: { tecla: "KeyH", custo: 50, alcanceM: 60, recarga: 2.5 },
   chefes: ["gritador", "boitata", "anhanga", "lobisomem", "capa"],      // id do alvo começa com um destes = chefão
-  recurso: { sepe: "stamina", atiara: "stamina", krig: "stamina", carlao: "stamina", jackao: "stamina", kauling: "stamina",
+  recurso: { sepe: "stamina", atiara: "stamina", krig: "stamina", carlao: "stamina", jackao: "stamina", kauling: "stamina", gauderio: "stamina",
              tupa: "mana", pit: "mana", diully: "mana", mary: "mana", mohr: "mana" }
 };

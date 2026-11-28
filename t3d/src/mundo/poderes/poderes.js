@@ -7,6 +7,7 @@ import { criarDiully } from "./diully.js";
 import { criarKauling } from "./kauling.js";
 import { criarCarlao } from "./carlao.js";
 import { criarPit } from "./pit.js";
+import { criarGauderio } from "./gauderio.js";
 import { Group, Mesh, SphereGeometry, CylinderGeometry, BoxGeometry, CircleGeometry, TubeGeometry, CatmullRomCurve3, Vector3, MeshStandardMaterial, MeshBasicMaterial, PointLight, AdditiveBlending, DoubleSide, TorusGeometry } from "three";
 import { U } from "../config.js";
 import { PODERES, PODERES_CFG, STATUS } from "../../../../data/poderes.js";
@@ -30,8 +31,8 @@ export function criarPoderes(M){
     if(M.status && (a.tipo === "inimigo" || a.tipo === "guardiao") && typeof a.dano === "function" && !a._padrao){
       a._padrao = true; a.chefe = a.chefe ?? STATUS.chefes.some(k => String(a.id || "").startsWith(k));
       a.vidaMax = a.chefe ? STATUS.vida.max + STATUS.chefe.vidaExtra : STATUS.vidaInimigo; a.hp = a.vidaMax; if(a.chefe){ a.manaMax = STATUS.mana.max * STATUS.chefe.manaFator; a.mana = a.manaMax; }
-      const orig = a.dano.bind(a); a._ultAcerto = -1;
-      a.dano = (q) => { const t = performance.now() / 1000; if(t - a._ultAcerto < .2) return; a._ultAcerto = t; const pts = S.especialAte > t ? STATUS.danoEspecial : S.forteAte > t ? STATUS.danoForte : STATUS.danoSimples; void q; orig(pts); };
+      const orig = a.dano.bind(a); a._ultAcerto = -1;   /* S.multDano: forma de lobisomem do Gaudério (dano em dobro) */
+      a.dano = (q) => { const t = performance.now() / 1000; if(t - a._ultAcerto < .2) return; a._ultAcerto = t; const pts = S.especialAte > t ? STATUS.danoEspecial : S.forteAte > t ? STATUS.danoForte : STATUS.danoSimples; void q; orig(pts * (S.multDano || 1)); };
     }
     return a; };
   const remove = (a) => { const i = S.alvos.indexOf(a); if(i >= 0) S.alvos.splice(i, 1); };
@@ -121,12 +122,12 @@ export function criarPoderes(M){
   function especial(){
     const a = chefePerto(), J = M.jogador(); if(!a || !J) return false;
     if((S.cdEsp || 0) > 0){ M.ctx?.mostraAviso("Habilidade especial recarregando…"); return true; }
-    const ST = M.status; if(ST && !ST.pode(STATUS.especial.custo)){ M.ctx?.mostraAviso("Especial precisa de " + STATUS.especial.custo + " de " + (ST.recurso() === "mana" ? "mana" : "stamina")); return true; }
+    const ST = M.status; if(ST && !ST.pode(STATUS.especial.custo * (S.multCusto || 1))){ M.ctx?.mostraAviso("Especial precisa de " + STATUS.especial.custo + " de " + (ST.recurso() === "mana" ? "mana" : "stamina")); return true; }
     const p = a.pos(), y0 = J.y + 1.4 * U, y1 = (p.y ?? chao(p.x, p.z)) + (a.alturaM || 1.5) * U, L = Math.hypot(p.x - J.x, y1 - y0, p.z - J.z);
     const raio = new Mesh(new CylinderGeometry(.35 * U, .35 * U, L, 10, 1, true), new MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: .9, blending: AdditiveBlending, depthWrite: false })); raio.position.set((J.x + p.x) / 2, (y0 + y1) / 2, (J.z + p.z) / 2); raio.lookAt(p.x, y1, p.z); raio.rotateX(Math.PI / 2); G.add(raio); S.fx.push({ t: 0, vida: .6, g: raio, apaga: true });
     brilho(p.x, y1, p.z, 0xffd36a, 26, 2.6); luzFx(p.x, y1, p.z, 0xffd36a, 8, 40 * U, .6);
     S.especialAte = performance.now() / 1000 + .05; a._ultAcerto = -1; if(a.dano) a.dano(STATUS.danoEspecial); else a.aoRaio?.(def() || {});
-    if(ST) ST.gasta(STATUS.especial.custo); S.cdEsp = STATUS.especial.recarga;
+    if(ST) ST.gasta(STATUS.especial.custo * (S.multCusto || 1)); S.cdEsp = STATUS.especial.recarga;
     msg("sobrenatural", "Habilidade especial! " + (a.nome || "O chefão") + " perde " + STATUS.danoEspecial + " de vida."); return true;
   }
   /* TUPÃ: arco de relâmpago — A: flecha de relâmpago (o raio cai onde ela acerta) · S: tempestade (raio encadeado) */
@@ -149,6 +150,7 @@ export function criarPoderes(M){
   const KL = criarKauling(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.grito = (J, d) => KL.grito(J, d);
   const CA = criarCarlao(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.chute = (J, d) => CA.inicia(J, d);
   const PT = criarPit(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.holograma = (J, d) => PT.projeta(J, d);
+  const GD = criarGauderio(M, { S, naMira, luzFx, pulso, msg, G, chao }); USOS.revolver = (J, d) => GD.tiro(J, d);
   function liberado(){
     const id=M.personagens?.ativo, p=M.personagens?.def(id);
     return !p?.operador || !!(M.transformacao?.ativa() && M.transformacao.S.id===id);
@@ -157,7 +159,7 @@ export function criarPoderes(M){
     const d=def(),J=M.jogador(),id=M.personagens?.ativo;
     if(!d || !J || !M.andando() || (S.recargas[id]||0)>0 || M.personagens.S.tela)return false;
     if(!liberado()){M.ctx?.mostraAviso("Esta habilidade exige a forma de poder no tempo antigo");return false;}
-    const ST=M.status, custo=STATUS.custoSimples; if(ST&&!ST.pode(custo)){M.ctx?.mostraAviso("Sem "+(ST.recurso()==="mana"?"mana":"stamina")+" — espere recarregar");return false;}
+    const ST=M.status, custo=STATUS.custoSimples*(S.multCusto||1); if(ST&&!ST.pode(custo)){M.ctx?.mostraAviso("Sem "+(ST.recurso()==="mana"?"mana":"stamina")+" — espere recarregar");return false;}
     if(USOS[d.id](J,d)===false)return false;
     if(ST)ST.gasta(custo);
     S.recargas[id]=d.recarga;S.cd=d.recarga;S.cdMax=d.recarga;return true;
@@ -208,7 +210,7 @@ export function criarPoderes(M){
 
   function tick(dt, J){
     PT.tick(dt);
-    if(!M.congelado){ KR.tick(dt); JK.tick(dt); MH.tick(dt); MY.tick(dt); DY.tick(dt); KL.tick(dt); CA.tick(dt); }
+    if(!M.congelado){ KR.tick(dt); JK.tick(dt); MH.tick(dt); MY.tick(dt); DY.tick(dt); KL.tick(dt); CA.tick(dt); GD.tick(dt); }
     Object.keys(S.recargas).forEach(id=>{S.recargas[id]=Math.max(0,S.recargas[id]-dt);}); S.cd=S.recargas[M.personagens?.ativo]||0; S.cdMax=def()?.recarga||1; tickHud();
     if(M.congelado) return;
     const dtEstado=dt;
@@ -242,11 +244,11 @@ export function criarPoderes(M){
   }
   function tecla(e){
     if(!M.andando() || M.personagens.S.tela)return false;
-    { const ST=M.status, dd=def(), tec=dd&&dd.teclas?Object.values(dd.teclas).filter(v=>typeof v==="string"):[]; const forte=tec.includes(e.code)&&!e.repeat;   /* ataques fortes (teclas extras): custo maior */
-      if(forte&&ST&&!ST.pode(STATUS.custoForte)){ e.preventDefault(); M.ctx?.mostraAviso("Sem "+(ST.recurso()==="mana"?"mana":"stamina")+" para o ataque forte"); return true; }
+    { const ST=M.status, dd=def(), tec=dd&&dd.teclas?Object.values(dd.teclas).filter(v=>typeof v==="string"):[]; const forte=tec.includes(e.code)&&!e.repeat&&(M.personagens?.ativo!=="gauderio"||GD.custa(e.code)); const custoF=STATUS.custoForte*(S.multCusto||1);   /* ataques fortes (teclas extras): custo maior */
+      if(forte&&ST&&!ST.pode(custoF)){ e.preventDefault(); M.ctx?.mostraAviso("Sem "+(ST.recurso()==="mana"?"mana":"stamina")+" para o ataque forte"); return true; }
       if(forte) S.forteAte = performance.now() / 1000 + 1.5;
       if(forte && M.personagens?.ativo === "tupa" && dd.teclas.tempestade === e.code){ e.preventDefault(); if((S.cdTemp || 0) > 0){ M.ctx?.mostraAviso("Tempestade recarregando…"); return true; } const J = M.jogador(); if(J){ raio(J, dd); S.cdTemp = dd.recargaTempestade || 2.8; if(ST) ST.gasta(STATUS.custoForte); } return true; }
-      if(KR.tecla(e) || JK.tecla(e) || MH.tecla(e) || MY.tecla(e) || DY.tecla(e) || KL.tecla(e) || CA.tecla(e) || PT.tecla(e)){ if(forte&&ST)ST.gasta(STATUS.custoForte); return true; } }
+      if(KR.tecla(e) || JK.tecla(e) || MH.tecla(e) || MY.tecla(e) || DY.tecla(e) || KL.tecla(e) || CA.tecla(e) || PT.tecla(e) || GD.tecla(e)){ if(forte&&ST)ST.gasta(custoF); return true; } }
     if(e.code === STATUS.especial.tecla && !e.repeat){ if(especial()){ e.preventDefault(); return true; } }
     if(e.code === PODERES_CFG.tecla && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey){
       const dep = typeof M.depurando === "function" ? M.depurando() : !!M.depurando;
@@ -255,6 +257,6 @@ export function criarPoderes(M){
       e.preventDefault(); usa(); return true; }
     return false;
   }
-  const dispose = () => { PT.dispose(); JK.dispose(); KR.dispose(); MH.dispose(); MY.dispose(); KL.dispose(); CA.dispose(); limpaTreino(); DY.dispose(); S.fx.forEach(f => f.g && G.remove(f.g)); S.fx.length = 0; S.flechas.forEach(f => G.remove(f.g)); S.flechas.length = 0; if(S.chip) S.chip.remove(); if(S.flash) S.flash.remove(); };
-  return { especial, chefePerto, liga:()=>{JK.liga();KR.liga();MH.liga();MY.liga();DY.liga();KL.liga();CA.liga();}, registra, remove, usa, tick, tecla, treino, limpaTreino, espantalho, visitante, relampago, naMira, def, liberado, S, alvos: S.alvos, krig: KR, jackao: JK, mohr: MH, mary: MY, diully: DY, kauling: KL, carlao: CA, pit: PT, aoTransformar: (id, on) => { KR.aoTransformar(id, on); JK.aoTransformar(id, on); MH.aoTransformar(id, on); MY.aoTransformar(id, on); DY.aoTransformar(id, on); KL.aoTransformar(id, on); CA.aoTransformar(id, on); PT.aoTransformar(id, on); }, info: () => { const s = [KR.info(), JK.info(), MH.info(), MY.info(), DY.info(), KL.info(), CA.info(), PT.info(), (def() ? "Poder: " + def().nome + (S.cd > 0 ? " (" + S.cd.toFixed(1) + " s)" : " pronto") : null)].filter(Boolean).join(" · "); return s || null; }, desliga: dispose };
+  const dispose = () => { GD.dispose(); PT.dispose(); JK.dispose(); KR.dispose(); MH.dispose(); MY.dispose(); KL.dispose(); CA.dispose(); limpaTreino(); DY.dispose(); S.fx.forEach(f => f.g && G.remove(f.g)); S.fx.length = 0; S.flechas.forEach(f => G.remove(f.g)); S.flechas.length = 0; if(S.chip) S.chip.remove(); if(S.flash) S.flash.remove(); };
+  return { especial, chefePerto, liga:()=>{JK.liga();KR.liga();MH.liga();MY.liga();DY.liga();KL.liga();CA.liga();}, registra, remove, usa, tick, tecla, treino, limpaTreino, espantalho, visitante, relampago, naMira, def, liberado, S, alvos: S.alvos, krig: KR, jackao: JK, mohr: MH, mary: MY, diully: DY, kauling: KL, carlao: CA, pit: PT, gauderio: GD, aoTransformar: (id, on) => { KR.aoTransformar(id, on); JK.aoTransformar(id, on); MH.aoTransformar(id, on); MY.aoTransformar(id, on); DY.aoTransformar(id, on); KL.aoTransformar(id, on); CA.aoTransformar(id, on); PT.aoTransformar(id, on); }, info: () => { const s = [KR.info(), JK.info(), MH.info(), MY.info(), DY.info(), KL.info(), CA.info(), PT.info(), (def() ? "Poder: " + def().nome + (S.cd > 0 ? " (" + S.cd.toFixed(1) + " s)" : " pronto") : null)].filter(Boolean).join(" · "); return s || null; }, desliga: dispose };
 }

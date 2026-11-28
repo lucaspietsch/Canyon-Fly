@@ -149,12 +149,18 @@ export function criarMinimapa(M){
     const el = document.createElement("div"); el.style.cssText = "position:absolute;inset:0;z-index:47;background:rgba(5,6,3,.88);display:flex;align-items:center;justify-content:center;pointer-events:auto;"; el.addEventListener("pointerdown", e => e.stopPropagation());
     const box = document.createElement("div"); box.style.cssText = "position:relative;width:min(94%,1100px);height:min(90%,760px);border:2px solid #e0883a;border-radius:16px;overflow:hidden;background:#1c3042;"; el.appendChild(box);
     const cv = document.createElement("canvas"); cv.style.cssText = "width:100%;height:100%;display:block;cursor:crosshair;"; box.appendChild(cv);
-    const info = document.createElement("div"); info.style.cssText = "position:absolute;left:12px;top:10px;color:#fff;background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;" + FONTE + "font-size:12px;line-height:1.5;"; info.textContent = "Toque: marca destino · Arraste: move · Pinça/rodinha: zoom"; box.appendChild(info);
+    const info = document.createElement("div"); info.style.cssText = "position:absolute;left:12px;top:10px;color:#fff;background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;" + FONTE + "font-size:12px;line-height:1.5;"; info.textContent = "Toque num lugar: Viagem Rápida · em outro ponto: marca destino · Arraste: move · Pinça/rodinha: zoom"; box.appendChild(info);
     const leg = document.createElement("div"); leg.style.cssText = "position:absolute;left:12px;bottom:10px;color:#e9efc0;background:rgba(0,0,0,.6);border-radius:10px;padding:8px 10px;" + FONTE + "font-size:11px;line-height:1.55;"; leg.innerHTML = '<span style="color:#e0883a">R</span> Recebimento · <span style="color:#5aa0e0">P</span> Estacionamento · <span style="color:#e8c32a">L</span> Largada · <span style="color:#e0883a">C</span> Chegada · <span style="color:#c8e86a">M</span> Mirante<br><span style="color:#d7b57a">━</span> trilhas · <span style="color:#5aa9e0">━</span> rios · <span style="color:#c9b98a">━</span> borda do cânion · <span style="color:#ff4a3a">▲</span> você · <span style="color:#ffd700">⚑</span> destino · <span style="color:#2f8a40">●</span> ICMBio'; box.appendChild(leg);
     const x = document.createElement("div"); x.textContent = "▾ Minimizar"; x.setAttribute("role", "button"); x.setAttribute("aria-label", "Minimizar o mapa"); x.style.cssText = "position:absolute;right:10px;top:10px;cursor:pointer;border:1.5px solid #8a9a3b;background:rgba(18,19,14,.85);color:#e9efc0;border-radius:10px;padding:6px 12px;" + FONTE; x.addEventListener("pointerdown", e => { e.preventDefault(); fechaGrande(); }); box.appendChild(x);
     const md = document.createElement("div"); md.textContent = (S.bigModo === "mundo" ? "ver o parque" : "ver o mundo todo"); md.style.cssText = x.style.cssText; md.style.right = "138px"; /* (o navegador reescreve o cssText com espaços: trocar "right:10px" no texto não funcionava e os dois botões ficavam um em cima do outro) */ md.addEventListener("pointerdown", e => { e.preventDefault(); S.bigModo = S.bigModo === "mundo" ? "parque" : "mundo"; md.textContent = S.bigModo === "mundo" ? "ver o parque" : "ver o mundo todo"; calcExt(); desenhaGrande(); }); box.appendChild(md);
     const lim = document.createElement("div"); lim.textContent = "limpar destino"; lim.style.cssText = "position:absolute;right:10px;bottom:10px;cursor:pointer;border:1.5px solid #8a9a3b;background:rgba(18,19,14,.85);color:#e9efc0;border-radius:10px;padding:6px 12px;" + FONTE; lim.addEventListener("pointerdown", e => { e.preventDefault(); limpaDestino(); }); box.appendChild(lim);
-    S.ui.appendChild(el); S.big = el; S.bigCv = cv; S.bigInfo = info;
+    /* botões de zoom + e − (pedido do Lucas) */
+    const zb = document.createElement("div"); zb.style.cssText = "position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;";
+    for(const [t, k, rot] of [["+", 1.4, "Aproximar o mapa"], ["−", 1 / 1.4, "Afastar o mapa"]]){ const b = document.createElement("div"); b.textContent = t; b.setAttribute("role", "button"); b.setAttribute("aria-label", rot); b.title = rot;
+      b.style.cssText = "width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;border:1.5px solid #8a9a3b;background:rgba(18,19,14,.88);color:#e9efc0;border-radius:12px;font:800 24px system-ui,sans-serif;";
+      b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); zoomEm(cv.width / 2, cv.height / 2, S.bigZoom * k); }); zb.appendChild(b); }
+    box.appendChild(zb);
+    S.ui.appendChild(el); S.big = el; S.bigCv = cv; S.bigInfo = info; S.bigBox = box;
     const dim = () => { const r = box.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); S.bigDpr = dpr; }; dim(); S.bigDim = dim;
     /* extensão: pontos principais girados para o norte para cima */
     S.bigModo = S.bigModo || "parque"; calcExt();
@@ -174,8 +180,8 @@ export function criarMinimapa(M){
       if(gesto.tipo === "arrasto"){ const w = inv(cv.width / 2 - dx, cv.height / 2 - dy, cv.width / 2, cv.height / 2, gesto.esc, gesto.c0[0], gesto.c0[1], base()); S.bigCentro = w; desenhaGrande(); } });
     const solta = (e) => { if(!dedos.has(e.pointerId)) return; dedos.delete(e.pointerId); cv.style.cursor = "grab";
       if(gesto && gesto.tipo === "toque" && dedos.size === 0 && e.type === "pointerup"){ const [px, py] = gesto.p0, Wc = cv.width / cv.getBoundingClientRect().width;
-        const hit = (S.hitsViagem || []).find(h => Math.hypot(h.x - px, h.y - py) < h.r * Wc); if(hit){ fechaGrande(); M.viagem.viajar(hit.id); return; }
-        const w = mundoEm(px, py); marcaDestino(w[0], w[1]); }
+        const lug = lugarEm(px, py, 24 * Wc); if(lug){ botaoViagem(lug, px / Wc, py / Wc); if(dedos.size === 0) gesto = null; return; }
+        fechaBotao(); const w = mundoEm(px, py); marcaDestino(w[0], w[1]); }
       if(dedos.size === 0) gesto = null; else if(gesto && gesto.tipo === "pinca"){ const p = [...dedos.values()][0]; gesto = { tipo: "arrasto", p0: p, c0: S.bigOrig.slice(), esc: S.bigEsc }; } };
     cv.addEventListener("pointerup", solta); cv.addEventListener("pointercancel", solta);
     cv.addEventListener("wheel", e => { e.preventDefault(); e.stopPropagation(); const [px, py] = emCanvas(e); zoomEm(px, py, S.bigZoom * (e.deltaY < 0 ? 1.25 : 0.8)); }, { passive: false });
@@ -194,9 +200,33 @@ export function criarMinimapa(M){
     /* origem do mapa: o centro da extensão em coordenadas do mundo */
     const ox = S.bigCentro ? S.bigCentro[0] : ext.cx * B.r[0] + ext.cy * B.f[0], oz = S.bigCentro ? S.bigCentro[1] : ext.cx * B.r[1] + ext.cy * B.f[1]; S.bigOrig = [ox, oz];
     desenha(c, W, Hh, esc, ox, oz, true);
-    if(S.bigInfo){ const d = S.destino && S.J ? Math.hypot(S.destino.x - S.J.x, S.destino.z - S.J.z) / U : null; S.bigInfo.textContent = "Toque: marca destino · Arraste: move · Pinça/rodinha: zoom" + (d !== null ? "   |   destino a " + d.toFixed(0) + " m" : ""); }
+    if(S.bigInfo){ const d = S.destino && S.J ? Math.hypot(S.destino.x - S.J.x, S.destino.z - S.J.z) / U : null; S.bigInfo.textContent = "Toque num lugar: Viagem Rápida · em outro ponto: marca destino · Arraste: move · Pinça/rodinha: zoom" + (d !== null ? "   |   destino a " + d.toFixed(0) + " m" : ""); }
   }
-  function fechaGrande(){ if(!S.big) return; clearInterval(S.bigT); S.big.remove(); S.big = S.bigCv = S.bigInfo = null; S.grande = false; }
+  /* ---- VIAGEM RÁPIDA pelo mapa: tocar num lugar mostra o botão (verde do portal, favo hexagonal) ---- */
+  function lugaresMapa(){
+    const L = [];
+    if(M.viagem) M.viagem.destinos().forEach(d => L.push({ id: d.id, nome: d.nome, x: d.pos.x, z: d.pos.z }));
+    locais().forEach(p => L.push({ nome: p.nome, x: p.x, z: p.z }));
+    mirantes().forEach(p => L.push({ nome: p.nome, x: p.x, z: p.z }));
+    if(M.lugares) M.lugares.icones().forEach(ic => L.push({ nome: ic.nome, x: ic.x, z: ic.z }));
+    (M.missoes?.pontosInicio?.() || []).forEach(p => p && isFinite(p.x) && L.push({ nome: p.titulo || "Missão", x: p.x, z: p.z }));
+    return L;
+  }
+  function lugarEm(px, py, raio){ if(!S.bigOrig) return null; const B = base(), cv = S.bigCv; let m = null, md = raio;
+    for(const l of lugaresMapa()){ const q = proj(l.x, l.z, cv.width / 2, cv.height / 2, S.bigEsc, S.bigOrig[0], S.bigOrig[1], B), d = Math.hypot(q[0] - px, q[1] - py); if(d < md){ md = d; m = l; } } return m; }
+  function fechaBotao(){ if(S.btnViagem){ S.btnViagem.remove(); S.btnViagem = null; } }
+  function botaoViagem(l, cssX, cssY){
+    fechaBotao(); if(!S.bigBox) return; if(!document.getElementById("cf-portal-css")){ const st = document.createElement("style"); st.id = "cf-portal-css"; st.textContent = "@keyframes cfPortal{0%,100%{box-shadow:0 0 10px 2px rgba(47,208,106,.55),inset 0 0 12px rgba(125,255,176,.45)}50%{box-shadow:0 0 24px 8px rgba(47,208,106,.9),inset 0 0 20px rgba(255,184,58,.55)}}@keyframes cfGira{to{transform:rotate(360deg)}}"; document.head.appendChild(st); }
+    const w = document.createElement("div"); const bw = S.bigBox.getBoundingClientRect().width, bh = S.bigBox.getBoundingClientRect().height;
+    w.style.cssText = "position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;left:" + Math.max(90, Math.min(bw - 90, cssX)) + "px;top:" + Math.max(20, Math.min(bh - 90, cssY + 14)) + "px;transform:translateX(-50%);";
+    const nome = document.createElement("div"); nome.textContent = l.nome; nome.style.cssText = "max-width:240px;text-align:center;color:#eafff0;background:rgba(6,30,18,.85);border:1px solid #2fd06a;border-radius:8px;padding:3px 9px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 2px #000;";
+    const b = document.createElement("div"); b.setAttribute("role", "button"); b.setAttribute("aria-label", "Viagem rápida para " + l.nome);
+    b.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;padding:10px 18px;color:#eafff0;font:900 15px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 6px #2fd06a,0 1px 2px #000;background:radial-gradient(circle at 50% 40%,rgba(125,255,176,.55),rgba(47,208,106,.75) 45%,rgba(6,61,34,.95));border:2px solid #7dffb0;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%);animation:cfPortal 1.4s ease-in-out infinite;";
+    const hex = document.createElement("span"); hex.textContent = "⬡"; hex.style.cssText = "display:inline-block;color:#ffb83a;font-size:20px;animation:cfGira 3s linear infinite;"; b.append(hex, document.createTextNode("Viagem Rápida"));
+    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); fechaGrande(); if(l.id && M.viagem && M.viagem.viajar(l.id)) return; M.viagem?.viajarPara(l); });
+    w.addEventListener("pointerdown", e => e.stopPropagation()); w.append(nome, b); S.bigBox.appendChild(w); S.btnViagem = w;
+  }
+  function fechaGrande(){ fechaBotao(); if(!S.big) return; clearInterval(S.bigT); S.big.remove(); S.big = S.bigCv = S.bigInfo = null; S.grande = false; }
 
   /* ---- destino: linha no minimapa + feixe e seta no mundo ---- */
   const mundoDest = new Group(); mundoDest.visible = false; cen.grupo.add(mundoDest);
@@ -242,5 +272,6 @@ export function criarMinimapa(M){
     return false;
   }
   void Color; void FAUNA;
-  return { liga, desliga, tick, tecla, marcaDestino, limpaDestino, rota: () => S.rota, rotaInfo: ROTA.info, vistaGrande: () => (S.grande ? { zoom: +(S.bigZoom || 1).toFixed(2), centro: S.bigOrig.map(v => Math.round(v)) } : null), coluna: () => S.el, marcaObjetivo: (o) => { S.objetivo = o; },  info: () => "Mapa: zoom " + S.zoom + (S.norteFixo ? " · norte fixo" : "") + (S.destino ? " · destino" : "") };
+  const lugaresTela = () => { if(!S.bigCv || !S.bigOrig) return []; const B = base(), cv = S.bigCv, r = cv.getBoundingClientRect(); return lugaresMapa().map(l => { const q = proj(l.x, l.z, cv.width / 2, cv.height / 2, S.bigEsc, S.bigOrig[0], S.bigOrig[1], B); return { nome: l.nome, cx: r.left + q[0] / cv.width * r.width, cy: r.top + q[1] / cv.height * r.height }; }).filter(o => o.cx > r.left + 20 && o.cx < r.right - 60 && o.cy > r.top + 40 && o.cy < r.bottom - 40); };
+  return { lugaresTela, liga, desliga, tick, tecla, marcaDestino, limpaDestino, rota: () => S.rota, rotaInfo: ROTA.info, vistaGrande: () => (S.grande ? { zoom: +(S.bigZoom || 1).toFixed(2), centro: S.bigOrig.map(v => Math.round(v)) } : null), coluna: () => S.el, marcaObjetivo: (o) => { S.objetivo = o; },  info: () => "Mapa: zoom " + S.zoom + (S.norteFixo ? " · norte fixo" : "") + (S.destino ? " · destino" : "") };
 }

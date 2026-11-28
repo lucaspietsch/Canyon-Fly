@@ -7,11 +7,12 @@ import { STATUS } from "../../../../data/poderes.js";
    ============================================================================================================ */
 export function criarStatus(M){
   const S = { vida: STATUS.vida.max, stamina: STATUS.stamina.max, mana: STATUS.mana.max, el: null, barras: {}, t: 0 };
+  const vidaMax = () => STATUS.vida.max * ((M.poderes && M.poderes.S && M.poderes.S.multVida) || 1);   // lobisomem do Gaudério: o dobro de vida
   const recurso = () => STATUS.recurso[M.personagens && M.personagens.ativo] || "stamina";
   const pode = (n) => S[recurso()] >= n;
   const gasta = (n) => { const r = recurso(); if(S[r] < n) return false; S[r] -= n; desenha(); return true; };
   const dano = (n) => { S.vida = Math.max(0, S.vida - n); desenha(); if(S.vida <= 0 && M.ctx) M.ctx.mostraAviso("Sem vida! Descanse um pouco…"); };
-  const cura = (n) => { S.vida = Math.min(STATUS.vida.max, S.vida + n); desenha(); };
+  const cura = (n) => { S.vida = Math.min(vidaMax(), S.vida + n); desenha(); };
   function barra(nome, cor){
     const linha = document.createElement("div"); linha.style.cssText = "display:flex;align-items:center;gap:5px;width:150px;font:700 10px/1 system-ui,sans-serif;color:#f1f1e6;text-shadow:0 1px 2px #000;";
     const rot = document.createElement("span"); rot.style.cssText = "width:44px;text-align:right;"; rot.textContent = nome;
@@ -31,7 +32,7 @@ export function criarStatus(M){
   }
   function desenha(){
     if(!S.el) return; const r = recurso();
-    for(const k of ["vida", "stamina", "mana"]){ const b = S.barras[k], max = STATUS[k].max; b.enche.style.width = (100 * S[k] / max).toFixed(1) + "%"; b.num.textContent = Math.round(S[k]) + " / " + max; }
+    for(const k of ["vida", "stamina", "mana"]){ const b = S.barras[k], max = k === "vida" ? vidaMax() : STATUS[k].max; b.enche.style.width = (100 * S[k] / max).toFixed(1) + "%"; b.num.textContent = Math.round(S[k]) + " / " + max; }
     S.barras.stamina.linha.style.display = r === "stamina" ? "flex" : "none"; S.barras.mana.linha.style.display = r === "mana" ? "flex" : "none";
   }
   /* barra do CHEFÃO no topo (vida 600 · mana 600) + aviso "[X] Habilidade especial" quando há um chefão perto */
@@ -47,10 +48,10 @@ export function criarStatus(M){
   }
   function tick(dt){
     monta(); S.t += dt; S.tb = (S.tb || 0) + dt; if(S.tb > .15){ S.tb = 0; chefeHud(); }
-    S.vida = Math.min(STATUS.vida.max, S.vida + STATUS.vida.regen * dt);
+    S.vida = Math.min(vidaMax(), S.vida + STATUS.vida.regen * dt);
     S.stamina = Math.min(STATUS.stamina.max, S.stamina + STATUS.stamina.regen * dt); S.mana = Math.min(STATUS.mana.max, S.mana + STATUS.mana.regen * dt);
     if(S.t > .2){ S.t = 0; desenha(); }
   }
   const desliga = () => { if(S.el) S.el.remove(); S.el = null; if(S.boss) S.boss.remove(); S.boss = null; };
-  return { recurso, pode, gasta, dano, cura, tick, desliga, S, info: () => "Vida " + Math.round(S.vida) + " · " + recurso() + " " + Math.round(S[recurso()]) };
+  return { vidaMax, recurso, pode, gasta, dano, cura, tick, desliga, S, info: () => "Vida " + Math.round(S.vida) + " · " + recurso() + " " + Math.round(S[recurso()]) };
 }

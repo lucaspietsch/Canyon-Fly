@@ -66,8 +66,13 @@ export function criarViagem(M){
     S.el.append(S.card, S.txt, S.sub); M.ui.appendChild(S.el);
   }
   const hora = (h) => { const t = ((h % 24) + 24) % 24, hh = Math.floor(t), mm = Math.floor((t - hh) * 60); return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0"); };
-  function viajar(id){
-    const d = destinos().find(q => q.id === id); if(!d || S.viajando) return false;
+  function viajar(id){ const d = destinos().find(q => q.id === id); return d ? vai(d) : false; }
+  /* VIAGEM RÁPIDA para qualquer lugar do mapa (botão no mapa grande): procura um ponto livre perto do lugar (fora das paredes) */
+  function livre(x, z){ return !(cen.colisores || []).some(k => (!k.ativo || k.ativo()) && x > k.x0 - 1.5 && x < k.x1 + 1.5 && z > k.z0 - 1.5 && z < k.z1 + 1.5); }
+  function pontoLivre(x, z){ if(livre(x, z)) return [x, z]; for(let r = 3 * U; r <= 40 * U; r += 3 * U) for(let a = 0; a < 16; a++){ const px = x + Math.cos(a / 16 * Math.PI * 2) * r, pz = z + Math.sin(a / 16 * Math.PI * 2) * r; if(livre(px, pz)) return [px, pz]; } return [x, z]; }
+  function viajarPara(alvo){ if(!alvo || !isFinite(alvo.x) || !isFinite(alvo.z)) return false; const [x, z] = pontoLivre(alvo.x, alvo.z); return vai({ id: "mapa", nome: alvo.nome || "Destino", ilus: alvo.ilus || "cidade", pos: { x, z, yaw: Math.atan2(alvo.x - x, alvo.z - z) || 0 } }); }
+  function vai(d){
+    if(!d || S.viajando) return false;
     const J = M.jogador(); if(!J) return false;
     if(M.fotos && M.fotos.ativo()){ M.ctx.mostraAviso("Saia do modo foto para viajar"); return false; }
     if(M.gente && M.gente.dialogoAberto()){ M.ctx.mostraAviso("Termine a conversa antes de viajar"); return false; }
@@ -116,5 +121,5 @@ export function criarViagem(M){
   }
   M.zonas.aoMudar(refazMarcos); M.estrada.aoMudar(() => { if(M.zonas.urbano.length >= 0) refazMarcos(); });
   const info = () => "Viagem rápida: " + destinos().length + " destinos" + (S.viajando ? " (viajando)" : "");
-  return { tick: () => {}, tecla, viajar, destinos, todos, minutos, abreMenu, fechaMenu, info, desliga: () => { fechaMenu(); if(S.el){ S.el.remove(); S.el = null; } }, S, get viajando(){ return S.viajando; }, refazMarcos };
+  return { tick: () => {}, tecla, viajar, viajarPara, destinos, todos, minutos, abreMenu, fechaMenu, info, desliga: () => { fechaMenu(); if(S.el){ S.el.remove(); S.el = null; } }, S, get viajando(){ return S.viajando; }, refazMarcos };
 }

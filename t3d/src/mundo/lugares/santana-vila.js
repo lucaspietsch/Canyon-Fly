@@ -20,6 +20,8 @@ import { quadrupede } from "./hipica.js";
 export const VILA_POLI = [[-28.97317417, -50.05858192], [-28.97317418, -50.05812022], [-28.9729049, -50.05725453], [-28.9726188, -50.05692749], [-28.97324151, -50.05573478], [-28.97386422, -50.05434967], [-28.97367908, -50.0540034], [-28.97243366, -50.05402267], [-28.97107043, -50.05284924], [-28.9710031, -50.052099], [-28.97012795, -50.05188743], [-28.9688321, -50.05338794], [-28.96778866, -50.05371497], [-28.96859653, -50.05500381], [-28.97033002, -50.05819707], [-28.97177734, -50.06065942], [-28.97383056, -50.06179452], [-28.97438597, -50.06133284]];
 export const SANTANA = { semente: 1950, larguraRuaM: 9, distRaiaMinM: 48, passoTravessaM: [55, 85], compTravessaM: [70, 130] };
 const PLACAS = ["BOLICHO", "ARMAZÉM · SECOS E MOLHADOS", "SELARIA", "FERRARIA", "HOTEL DO TROPEIRO", "ERVA-MATE · FUMO EM CORDA", "BARBEARIA", "FARMÁCIA", "CORREIO", "DELEGACIA", "ALFAIATARIA", "SAPATARIA", "PADARIA", "BOTEQUIM", "ARREIOS · ESPORAS", "CHARQUEADA"];
+/* comércio da rua de cima: a rusticidade gaúcha (nomes genéricos, sem pessoas ou empresas reais) */
+const COMERCIO = ["BOTECO", "BODEGA", "BOLICHO DO CAMPO", "SECOS E MOLHADOS", "CASA DE PASTO", "VENDA · ERVA E FUMO", "BAR DA ESQUINA", "BODEGA DA TROPA", "ARMAZÉM GERAL", "SELARIA", "CHAPÉUS · BOMBACHAS", "BOLICHO", "CANTINA", "FERRAGENS", "BILHAR · BOCHA", "COURO E LÃ", "QUITANDA", "BOTECO DO GALPÃO", "PENSÃO", "CUTELARIA · FACAS"];
 const MADEIRAS = [0x8a6a48, 0x7a5a3a, 0x9a7f5e, 0xb8a080, 0xc9b38a, 0xa04a3a, 0x6f8a7a, 0xd8cfb8, 0x7d6b55];
 
 export function criarVilaSantana(M, { poli, raia }){
@@ -42,6 +44,11 @@ export function criarVilaSantana(M, { poli, raia }){
   const s0m = s0 + 10 * U, s1m = Math.min(s1, s0m + 420 * U);                                                   // no máximo ~420 m de rua principal
   const ruas = [], meia = SANTANA.larguraRuaM * U / 2;
   { const L = []; for(let s = s0m; s <= s1m; s += 6 * U){ const ond = Math.sin(s / (90 * U)) * 4 * U; L.push(ponto(s, oMain + ond)); } ruas.push({ pts: L, principal: true }); }
+  /* RUA DE CIMA (pedido do Lucas, como a Av. Quinze de Novembro): paralela à principal, do lado contrário à raia, bem povoada como um centro —
+     lojas, botecos, bodegas e bolichos colados uns nos outros, com cavalos amarrados nos palanques e gaúchos nas portas. */
+  const oCima = oMain + lado * 62 * U; let c0 = sC, c1 = sC;
+  for(let k = 0; k < 120; k++){ const p = ponto(c0 - 5 * U, oCima); if(!dentroPoli(P, p[0], p[1])) break; c0 -= 5 * U; } for(let k = 0; k < 120; k++){ const p = ponto(c1 + 5 * U, oCima); if(!dentroPoli(P, p[0], p[1])) break; c1 += 5 * U; }
+  if(c1 - c0 > 90 * U){ const L = []; for(let s = c0 + 8 * U; s <= Math.min(c1 - 8 * U, c0 + 380 * U); s += 6 * U){ L.push(ponto(s, oCima + Math.sin(s / (70 * U) + 1.3) * 3 * U)); } if(L.length > 10) ruas.push({ pts: L, cima: true }); }
   /* travessas: saem da principal com um leve desvio; só para o lado contrário à raia (ou para os dois, se couber) */
   const trav = []; for(let s = s0m + ent(30, 50) * U; s < s1m - 30 * U; s += ent(...SANTANA.passoTravessaM) * U){
     for(const sinal of [lado, -lado]){ const comp = ent(...SANTANA.compTravessaM) * U, ang = ent(-.15, .15), L = [];
@@ -149,6 +156,15 @@ export function criarVilaSantana(M, { poli, raia }){
       const w = ent(9, 13) * U, d = ent(11, 15) * U, off = meia + 4.8 * U + d / 2, cx = R0[i][0] + px * off, cz = R0[i][1] + pz * off, yaw = Math.atan2(-px, -pz);
       if(livre(cx, cz, Math.max(w, d) * .55) && distRua(cx, cz) > off - 1 * U && rnd() > .12) faroeste(cx, cz, yaw, w, d, ent(4.6, 6) * U, nomes[ni++ % nomes.length]);
       i += Math.max(2, Math.round((w + ent(1.5, 5) * U) / (6 * U))); } }
+  /* rua de cima: comércio colado, dos dois lados (quase sem vãos) */
+  const RC = ruas.find(r => r.cima), cavalosAmarrados = [];
+  if(RC){ const L = RC.pts; let nc = 0;
+    for(const sinal of [1, -1]){ for(let i = 2; i < L.length - 2; i += 0){
+      const a = L[i - 1], b = L[i + 1], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, px = -tz / l * sinal, pz = tx / l * sinal;
+      const w = ent(7.5, 10.5) * U, d = ent(10, 13) * U, off = meia + 4.8 * U + d / 2, cx = L[i][0] + px * off, cz = L[i][1] + pz * off, yaw = Math.atan2(-px, -pz);
+      if(livre(cx, cz, Math.max(w, d) * .45) && distRua(cx, cz) > off - 1 * U){ faroeste(cx, cz, yaw, w, d, ent(4.4, 6.4) * U, COMERCIO[nc++ % COMERCIO.length]);
+        if(rnd() < .45) cavalosAmarrados.push({ x: cx + Math.sin(yaw) * (d / 2 + 5.6 * U) + Math.cos(yaw) * ent(-1.5, 1.5) * U, z: cz + Math.cos(yaw) * (d / 2 + 5.6 * U) - Math.sin(yaw) * ent(-1.5, 1.5) * U, yaw: yaw + Math.PI / 2 * (rnd() < .5 ? 1 : -1) }); }
+      i += Math.max(1, Math.round((w + ent(.3, 1.2) * U) / (6 * U))); } } }
   /* travessas: casinhas */
   for(const t of trav){ const L = t.pts; for(let i = 2; i < L.length - 1; i += 2){ for(const sinal of [1, -1]){ if(rnd() < .3) continue;
       const a = L[i - 1], b = L[Math.min(L.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, px = -tz / l * sinal, pz = tx / l * sinal, w = ent(6.5, 8.5) * U, d = ent(6.5, 8) * U, off = meia + 3 * U + d / 2;
@@ -210,6 +226,14 @@ export function criarVilaSantana(M, { poli, raia }){
   /* parados nas varandas (na frente das placas) e alguns andando pela rua principal */
   placas.filter(q => !q.porteira).slice(0, 5).forEach((q, i) => { const d = GENTE[i]; const x = q.x + Math.sin(q.yaw) * 3.2 * U + Math.cos(q.yaw) * ent(-2, 2) * U, z = q.z + Math.cos(q.yaw) * 3.2 * U - Math.sin(q.yaw) * ent(-2, 2) * U; poeGaucho(d, x, z, q.yaw, false); });
   GENTE.slice(5).forEach((d, i) => { const k = Math.floor(R0.length * (.2 + i * .25)), o = poeGaucho(d, R0[k][0], R0[k][1], 0, true); if(o){ o.idx = k; o.vel = ent(1.0, 1.4) * U; o.lado = (i % 2 ? 1 : -1) * (meia - 1.6 * U); } });
+  /* rua de cima: gaúchos nas portas (os 3 primeiros de GENTE com outro nome) e cavalos amarrados nos palanques */
+  const CIMA = [
+    { id: "c-dorval", nome: "Dorval", papel: "Bodegueiro", camisa: 0xe2d8c2, bombacha: 0x3b3c39, chapeu: 0x2e2822, lenco: 0x8b2a22, poncho: null, barba: true, pele: 0xc69872 },
+    { id: "c-nico", nome: "Nico", papel: "Freguês do boteco", camisa: 0x8a7c66, bombacha: 0xc2b49a, chapeu: 0x55463a, lenco: 0xe8dcc0, poncho: 0x3a4a3a, pele: 0xa07050 },
+    { id: "c-ziza", nome: "Seu Ziza", papel: "Dono da venda", camisa: 0xd8cdb6, bombacha: 0x5a4a3a, chapeu: 0x6a5a44, lenco: 0x2a3a5a, poncho: null, barba: true, pele: 0xd1a17d },
+    { id: "c-tonho", nome: "Tonho", papel: "Peão de passagem", camisa: 0xa4977e, bombacha: 0x4a4038, chapeu: 0x302a24, lenco: 0xf0e4c8, poncho: 0x6a3a2a, pele: 0x9d7050 } ];
+  placas.filter(q => !q.porteira && COMERCIO.includes(q.nome)).slice(0, CIMA.length).forEach((q, i) => { const x = q.x + Math.sin(q.yaw) * 3.2 * U, z = q.z + Math.cos(q.yaw) * 3.2 * U; poeGaucho(CIMA[i], x, z, q.yaw, false); });
+  const PELOS_C = [0x6b3a1e, 0x2a1a10, 0x8a5a2a, 0xd8d0c0, 0x4a3022, 0x9a7a5a]; const amarrados = cavalosAmarrados.slice(0, 8).map((c, k) => { const q = quadrupede({ pelo: PELOS_C[k % PELOS_C.length], mancha: k % 3 === 1 }); q.g.position.set(c.x, Y(c.x, c.z) + .05, c.z); q.g.rotation.y = c.yaw; G.add(q.g); return q; });
   /* TROPA: 2 tropeiros e 3 mulas cargueiras em fila, indo e voltando pela rua principal */
   const tropa = { idx: 4, dir: 1, vel: 1.1 * U, s: 0, membros: [] };
   TROPEIROS.forEach(d => { const o = poeGaucho(d, R0[4][0], R0[4][1], 0, true); if(o){ o.tropa = true; tropa.membros.push({ tipo: "g", o }); } });
@@ -223,6 +247,7 @@ export function criarVilaSantana(M, { poli, raia }){
     for(const o of pessoas){ o.t += dt;
       if(o.anda && !o.tropa){ o.s += o.dir * o.vel * dt; if(o.s > comprimento - 5 * U || o.s < 5 * U) o.dir = -o.dir; const p = noCaminho(o.s, o.lado); o.p.g.position.set(p.x, Y(p.x, p.z) + .05, p.z); o.p.g.rotation.y = p.yaw + (o.dir < 0 ? Math.PI : 0); o.p.tick(o.t, true); }
       else if(!o.anda) o.p.tick(o.t, false); }
+    amarrados.forEach(q => q.anima(dt, 0));
     tropa.s += tropa.dir * tropa.vel * dt; if(tropa.s > comprimento - 10 * U || tropa.s < 8 * U * tropa.membros.length){ tropa.dir = -tropa.dir; }
     tropa.membros.forEach((m, i) => { const s = tropa.s - tropa.dir * i * 4 * U, p = noCaminho(s, (meia - 2.2 * U) * -1), rot = p.yaw + (tropa.dir < 0 ? Math.PI : 0), y = Y(p.x, p.z) + .05;
       if(m.tipo === "g"){ m.o.p.g.position.set(p.x, y, p.z); m.o.p.g.rotation.y = rot; m.o.t += dt; m.o.p.tick(m.o.t, true); } else { m.q.g.position.set(p.x, y + .05, p.z); m.q.g.rotation.y = rot; m.q.anima(dt, tropa.vel); } });

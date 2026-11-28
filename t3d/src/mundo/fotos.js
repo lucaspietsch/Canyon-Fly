@@ -142,7 +142,9 @@ export function criarFotos(M){
     if(M.H && M.H.andarMod && M.H.andarMod.emCinema && M.H.andarMod.emCinema()){ if(e.code === "KeyF" && !e.repeat && M.operacao && M.operacao.diretor.S.foto){ tiraAgora(); e.preventDefault(); return true; } return false; }       // cena de missão: só a câmera do pacote mídia
     if(S.galeria){ if(e.code === "Escape" || e.code === "KeyN"){ fechaGaleria(); } e.preventDefault(); return true; }
     if(e.code === "KeyN" && !(S.ctx && S.ctx.construindo())){ abreGaleria(); e.preventDefault(); return true; }
-    if(e.code === "KeyF" && !(S.ctx && S.ctx.construindo())){ alterna(); e.preventDefault(); return true; }
+    /* F = modo foto só quando o personagem não usa F como habilidade (linha A S D F G H J); K abre a foto sempre */
+    const fPoder = (() => { const d = M.poderes && M.poderes.def && M.poderes.def(); return !!(d && d.teclas && Object.values(d.teclas).includes("KeyF")); })();
+    if(((e.code === "KeyF" && !fPoder) || e.code === "KeyK") && !(S.ctx && S.ctx.construindo())){ alterna(); e.preventDefault(); return true; }
     if(S.ativo){
       if(e.code === "Enter" || e.code === "Space"){ if(!e.repeat) fotografa(); e.preventDefault(); return true; }
       if(e.code === "Escape"){ alterna(false); e.preventDefault(); return true; }
