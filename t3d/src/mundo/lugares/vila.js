@@ -2,6 +2,7 @@ import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, ConeGeometry
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
 import { U, LUGARES as C } from "../config.js";
+import { criarRuaGetulio } from "./ouro-verde-getulio.js";
 import { aberto, centroide, quadro, inset, fitaReta, mat, semente, dentroPoli } from "./util.js";
 
 /* ============================================================================================================
@@ -93,7 +94,9 @@ export function criarVila(M, { poli, fabrica }){
   }
 
   function tick(dt){ if(G.userData.hack)return; S.t += dt; if(S.lampadas){ const h = M.ciclo.hora(), noite = h < 5.8 || h >= 18; S.lampadas.emissiveIntensity += ((noite ? 2.2 : .08) - S.lampadas.emissiveIntensity) * Math.min(1, dt * 1.5); } }
-  const dispose = () => {S.hotspots.forEach(h=>{const i=cen.hotspots.indexOf(h);if(i>=0)cen.hotspots.splice(i,1);}); S.colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); };
+  const dispose = () => {const VB=M.vegetacao&&M.vegetacao.base;if(VB&&getulio&&getulio.semMato){const i=VB.excluir.indexOf(getulio.semMato);if(i>=0)VB.excluir.splice(i,1);} S.hotspots.forEach(h=>{const i=cen.hotspots.indexOf(h);if(i>=0)cen.hotspots.splice(i,1);}); S.colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); };
+  /* Rua Getúlio Vargas pelos prints do Lucas (portaria, passarela, tubulação verde, casas de enxaimel, balança) */
+  let getulio = null; try{ getulio = criarRuaGetulio(M, G, S.colisores); }catch(err){ console.warn("Rua Getúlio Vargas", err); }
   S.colisores.forEach(k => cen.colisores.push(k));
-  return { g: G, tick, dispose, S, centro: c0, casas: casas.length };
+  return { g: G, tick, dispose, S, centro: c0, casas: casas.length, getulio };
 }
