@@ -1,3 +1,4 @@
+import { aplicaSepia } from "../sepia.js";
 import {progressoPinheirais} from '../../../../data/missoes/pinheirais.js';
 import { Group, Mesh, TorusGeometry, CircleGeometry, SphereGeometry, ShaderMaterial, MeshBasicMaterial, PointLight, Points, PointsMaterial, BufferGeometry, Float32BufferAttribute, AdditiveBlending, DoubleSide, Color } from "three";
 import { U } from "../config.js";
@@ -104,7 +105,7 @@ export function criarPortal(M){
     cortina(800, () => {
       remove("volta"); M.lugares.saiAntigo(); const it = M.lugares.item("praca") || M.lugares.item("praca-sequoia"), c = it && (it.chegada || { x: it.centro[0], z: it.centro[1], yaw: 0 });
       if(c){ M.ctx.teleporta(c.x, c.z); if(M.H.andarMod && M.H.andarMod.colocar) M.H.andarMod.colocar(c.x, c.z, (c.yaw || 0) + Math.PI); }
-      const el = M.renderer && M.renderer.domElement; if(el) el.style.filter = ""; setTimeout(() => { M.ctx.mostraAviso("De volta ao presente"); S.viajando = false; }, 500); });
+      const el = M.renderer && M.renderer.domElement; if(el) el.style.filter = ""; aplicaSepia(false); setTimeout(() => { M.ctx.mostraAviso("De volta ao presente"); S.viajando = false; }, 500); });
     return true;
   }
 
@@ -138,7 +139,7 @@ export function criarPortal(M){
       if(d < PORTAL.gatilhoM * U){ if(k === "p") entra(); else volta(); return; }
       if(k === "p" && !o.coberta && d > PORTAL.sumirLongeM * U){ remove("p"); msg("info", "O portal-favo se fecha. Escolha o personagem de novo para abri-lo."); } }
     /* o sépia do passado fica ligado enquanto durar */
-    if(M.lugares && M.lugares.S.antigo){ const el = M.renderer && M.renderer.domElement; if(el && !el.style.filter) el.style.filter = "sepia(.65) contrast(.95) saturate(.8)"; }
+    if(M.lugares && M.lugares.S.antigo){ const el = M.renderer && M.renderer.domElement; if(el && /sepia/.test(el.style.filter)) el.style.filter = ""; aplicaSepia(true); }
   }
   return { fechaIda:()=>remove("p"),abre, aoEscolher, entra, volta, tick, S, desliga(){ remove("p"); remove("volta"); if(S.cortina) S.cortina.remove(); } };
 }

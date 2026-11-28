@@ -1,4 +1,5 @@
 import {criarVooPit} from './pit-mobilidade.js';
+import { criarPitVoo } from './pit-voo.js';
 import { Group, Mesh, BoxGeometry, SphereGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, CanvasTexture, RepeatWrapping, AdditiveBlending, NormalBlending, PointLight, SRGBColorSpace, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3, DoubleSide } from "three";
 import { visualPitDe } from "../personagens/pit-visual.js";
 import { U } from "../config.js";
@@ -12,6 +13,7 @@ export function criarPit(M, X){
   const d = () => PODERES.pit, T = () => M.transformacao;
   const ativo = () => S.ativo && M.personagens && M.personagens.ativo === "pit" && T() && T().ativa();
   const mobilidade=criarVooPit(M,ativo);
+  const VOO = criarPitVoo(M, X, { mobilidade });                                   // poses e poderes do Pit voando (enxame, avião, drones, cães-robô, aura)
   const avatar = () => { const am = M.H && M.H.andarMod; return am && am.avatar ? am.avatar() : (M.ctx && M.ctx.avatar ? M.ctx.avatar() : null); };
   /* ---- material holográfico: cor aditiva + linhas de varredura + tremulação ---- */
   const scan = (() => { const c = document.createElement("canvas"); c.width = 8; c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.fillRect(0, 0, 8, 64); x.fillStyle = "#5a5a5a"; for(let k = 0; k < 64; k += 4) x.fillRect(0, k, 8, 2); const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1, 6); t.colorSpace = SRGBColorSpace; return t; })();
@@ -64,7 +66,7 @@ export function criarPit(M, X){
   /* ---- hologramas ---- */
   function cria(c, x, z, J, extra){ c.root.position.set(x, X.chao(x, z), z); c.root.rotation.y = J.yaw; S.g.add(c.root); const cor = c.mat.color.getHex(), luz = new PointLight(cor, 3, 8 * U); luz.position.set(0, 2 * U, 0); c.root.add(luz);
     const h = { ...c, luz, t: 0, vida: d().holoSeg, cdAtaque: 0, fase: Math.random() * 6, alvo: null, ...extra }; S.holos.push(h); X.luzFx(x, X.chao(x, z) + 2 * U, z, cor, 8, 12 * U, .4); return h; }
-  function projeta(J, dd){ if(!ativo())return false; const tipo = S.tipo, custo = dd.holoCusto * (tipo === "clones" ? 3 : tipo === "lobo" ? 1 : 1.5);
+  function projeta(J, dd){ if(!ativo())return false; if(mobilidade.voando()) return VOO.enxame(J); const tipo = S.tipo, custo = dd.holoCusto * (tipo === "clones" ? 3 : tipo === "lobo" ? 1 : 1.5);
     const foco=X.naMira(J,{cone:dd.cone,alcanceM:dd.focoM},["inimigo"]); if(foco){S.foco=foco;S.focoT=dd.focoSeg;const p=foco.pos();X.pulso(p.x,p.z,0xb44cff,2);}
     if(S.energia < custo){ M.ctx?.mostraAviso("Energia do CardPuter insuficiente (" + Math.round(S.energia) + "/" + EMAX + ")"); return false; }
     S.energia -= custo; const f = [Math.sin(J.yaw), Math.cos(J.yaw)], n = S.holos.length;
@@ -134,6 +136,7 @@ export function criarPit(M, X){
   const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="tupa"?corpoTupa():tipo==="clone"?corpoClone(0):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
   function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else { mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
   function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;
+    if(VOO.tecla(e)) return true;
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}
     if([k.tipo,"KeyY"].includes(e.code)){ e.preventDefault(); S.tipo = TIPOS[(TIPOS.indexOf(S.tipo) + 1) % TIPOS.length]; M.ctx?.mostraAviso("Holograma escolhido: " + NOME_TIPO[S.tipo] + " (A projeta)"); return true; }
     if([k.hack,"KeyU"].includes(e.code)){ if(!alvoHack(J))return false;e.preventDefault(); hackeia(J); return true; } if([k.tempo,"KeyI"].includes(e.code)){ e.preventDefault(); paraTempo(); return true; } return false; }
@@ -143,7 +146,7 @@ export function criarPit(M, X){
     if(!S.ativo) return;
     const J=M.jogador();
     if(!M.congelado){S.energia=Math.max(0,Math.min(EMAX,S.energia+(S.holos.length?-d().holoConsumoSeg*S.holos.length:d().holoRecarga)*dt));if(J)tickHolos(dt,J);}
-    if(!S.arm&&ativo())veste();S.arm?.tick(dt,S.energia/EMAX*100,S.tipo);
+    if(!S.arm&&ativo())veste();S.arm?.tick(dt,S.energia/EMAX*100,S.tipo); VOO.tick(dt);
 
   }
 
@@ -155,5 +158,5 @@ export function criarPit(M, X){
   const canvas=el();canvas?.addEventListener("pointerdown",down);canvas?.addEventListener("pointerup",up);
   function controle(){const pad=typeof navigator!=="undefined"?navigator.getGamepads?.()?.find(p=>p?.connected && p.mapping==="standard"):null;const novos=pad?pad.buttons.map(b=>b.pressed):[];if(podeControlar()&&pad){const J=M.jogador();if(novos[7]&&!botoes[7])M.poderes?.usa();for(const [i,code]of [[5,d().teclas.tipo],[4,d().teclas.hack],[3,d().teclas.tempo]])if(novos[i]&&!botoes[i])tecla({code,preventDefault(){}});}botoes=novos;}
   function dispose(){aoTransformar("pit",false);canvas?.removeEventListener("pointerdown",down);canvas?.removeEventListener("pointerup",up);S.hacks.forEach(h=>{h.luzes.forEach(([n,v,em])=>{if(em)n.emissiveIntensity=v;else n.intensity=v;});if(h.g)h.g.userData.hack=false;h.restaura?.();});S.hacks=[];S.hackeaveis.clear();scan.dispose();}
-  return { mobilidade,voo:mobilidade.voo,voando:mobilidade.voando,projeta, hackeia, alvoHack, registraHackeavel, paraTempo, liberaTempo, tecla, tick, aoTransformar, info, S, vesteEm, despeEm, corpo, controle, dispose };
+  return { vooAura: () => VOO.aura(), vooPoderes: VOO, mobilidade,voo:mobilidade.voo,voando:mobilidade.voando,projeta, hackeia, alvoHack, registraHackeavel, paraTempo, liberaTempo, tecla, tick, aoTransformar, info, S, vesteEm, despeEm, corpo, controle, dispose };
 }

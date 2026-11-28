@@ -1,3 +1,4 @@
+import { SEPIA } from "../sepia.js";
 import { Mesh, BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, ShaderMaterial, Vector3, Vector2, Color } from "three";
 import { texRuido } from "../ruido.js";
 import { HORIZONTE } from "../config.js";
@@ -27,7 +28,8 @@ void main(){
   vP = position; vD = D; vN = normal2;
   gl_Position = projectionMatrix * viewMatrix * vec4(Pc, 1.0);
 }`;
-const FRAG = `
+const FRAG = `uniform float cfSepia;
+
 varying vec3 vP; varying float vD; varying vec3 vN;
 uniform sampler2D uN; uniform vec3 uAmb, uSun, uSunDir, uMoon, uMoonDir, uHaze, uMist, uCam, uCRocha, uCMata, uCCampo; uniform float uFade0, uTopo, uMistK, uAtmos, uNoite, uTime, uChao, uHazeD, uLum; uniform vec2 uWind;
 float h13(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -52,6 +54,7 @@ void main(){
   col = mix(col, uHaze, clamp(f * uAtmos, 0.0, 1.0) * .97);
   vec2 cel = floor(vP.xz / 1500.0); float cid = h13(vec3(cel, 3.0));
   if(vD > 52000.0 && rel < -1300.0 && cid > .985) col += vec3(1.0, .62, .25) * uNoite * .55 * smoothstep(.3, .0, length(fract(vP.xz / 1500.0) - .5) - .1);   // luzes de cidades muito distantes
+  if(cfSepia > 0.001){ vec3 cfS = vec3(dot(col, vec3(.393, .769, .189)), dot(col, vec3(.349, .686, .168)), dot(col, vec3(.272, .534, .131))); cfS = mix(vec3(dot(cfS, vec3(.299, .587, .114))), cfS, .8); col = mix(col, (cfS - .5) * .95 + .5, cfSepia * .65); }   // sépia de 1950
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -98,7 +101,7 @@ export function criarHorizonte(M, luzes){
   const geo = new BufferGeometry(); geo.setAttribute("position", new Float32BufferAttribute(pos, 3)); geo.setAttribute("normal2", new Float32BufferAttribute(nor, 3)); geo.setIndex(new Uint32BufferAttribute(new Uint32Array(idx), 1));
   const U = { uCam: { value: new Vector3() }, uN: { value: texRuido() }, uAmb: { value: new Vector3(.4, .4, .4) }, uSun: { value: new Vector3() }, uSunDir: { value: new Vector3(0, 1, 0) }, uMoon: { value: new Vector3() }, uMoonDir: { value: new Vector3(0, 1, 0) }, uHaze: { value: new Vector3(.7, .8, .9) }, uMist: { value: new Vector3(.95, .95, .95) },
     uCRocha: { value: new Vector3(...C.cores.rocha) }, uCMata: { value: new Vector3(...C.cores.mata) }, uCCampo: { value: new Vector3(...C.cores.campo) }, uFade0: { value: C.entradaU }, uTopo: { value: -1e5 }, uMistK: { value: 0 }, uAtmos: { value: 1 }, uNoite: { value: 0 }, uTime: { value: 0 }, uChao: { value: chao }, uHazeD: { value: C.hazeKm * 2940 }, uLum: { value: 1 }, uWind: { value: new Vector2(.004, .002) } };
-  const mt = new ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, fog: false });
+  U.cfSepia = SEPIA; const mt = new ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, fog: false });
   const malha = new Mesh(geo, mt); malha.frustumCulled = false; malha.renderOrder = -50; cen.grupo.add(malha);
   cen.ceu.renderOrder = -300; cen.ceu.traverse(o => { o.renderOrder = -300; });                 // o céu desenha antes das montanhas
   M.cam.near = .5; M.cam.far = 12000; M.cam.updateProjectionMatrix();

@@ -1,3 +1,4 @@
+import "./mundo/sepia.js";
 import {MODOS_RESOLUCAO,CHAVE_RESOLUCAO,perfilResolucao} from './resolucao.js';
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Group, Shape, Path, ExtrudeGeometry, CylinderGeometry, BoxGeometry, TorusGeometry,

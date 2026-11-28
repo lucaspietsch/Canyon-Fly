@@ -1,3 +1,4 @@
+import { aplicaSepia } from "../sepia.js";
 import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, SphereGeometry, MeshStandardMaterial, Matrix4, Vector3, Quaternion, Euler } from "three";
 import { placaLegivel, texPlacaHD } from "../../lib.js";
 import { U, LUGARES as C } from "../config.js";
@@ -66,7 +67,7 @@ export function criarSantana(M, { poli }){
 
   /* transição de época: cortina escura + tom sépia */
   const cortina = document.createElement("div"); cortina.style.cssText = "position:absolute;inset:0;z-index:60;background:#d8c9a0;opacity:0;pointer-events:none;transition:opacity .9s;";
-  function mudaEpoca(e){ S.epoca = e; if(M.transformacao) M.transformacao.aoEpoca(e); if(M.ui && !cortina.parentNode) M.ui.appendChild(cortina); cortina.style.opacity = ".92"; setTimeout(() => { const el = M.renderer && M.renderer.domElement; if(el) el.style.filter = e === "1950" ? "sepia(.65) contrast(.95) saturate(.8)" : ""; cortina.style.opacity = "0"; }, 700);
+  function mudaEpoca(e){ S.epoca = e; if(M.transformacao) M.transformacao.aoEpoca(e); if(M.ui && !cortina.parentNode) M.ui.appendChild(cortina); cortina.style.opacity = ".92"; setTimeout(() => { const el = M.renderer && M.renderer.domElement; if(el) el.style.filter = ""; aplicaSepia(e === "1950"); cortina.style.opacity = "0"; }, 700);
     if(M.terminal) M.terminal.msg("sobrenatural", e === "1950" ? "Você cruza o pórtico: Raia, 1950 — dia de corrida na hípica." : "Você volta ao presente."); if(M.missoes && M.missoes.emite) M.missoes.emite("epoca", { epoca: e }); }
 
   /* polígonos do tempo antigo (KML): a época 1950 vale em todos eles, depois do pórtico (ou com operador logado) */
@@ -80,7 +81,7 @@ export function criarSantana(M, { poli }){
     if(dentro !== S.ultDentro || (S.epoca === "1950" && !S.aberta && !dentro)){ S.ultDentro = dentro; if(S.aberta || !dentro) mudaEpoca(dentro ? "1950" : "2026"); }
   }
   const dispose = () => { S.colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); S.hotspots.forEach(h => { const i = cen.hotspots.indexOf(h); if(i >= 0) cen.hotspots.splice(i, 1); });
-    const i = M.zonas.bloqueios.indexOf(bloq); if(i >= 0) M.zonas.bloqueios.splice(i, 1); const antigo = M.lugares && M.lugares.S.antigo, el = M.renderer && M.renderer.domElement; if(el && !antigo) el.style.filter = ""; if(!antigo) S.epoca = "2026"; cortina.remove(); };
+    const i = M.zonas.bloqueios.indexOf(bloq); if(i >= 0) M.zonas.bloqueios.splice(i, 1); const antigo = M.lugares && M.lugares.S.antigo, el = M.renderer && M.renderer.domElement; if(el && !antigo) el.style.filter = ""; if(!antigo) aplicaSepia(false); if(!antigo) S.epoca = "2026"; cortina.remove(); };
   S.colisores.forEach(k => cen.colisores.push(k)); S.hotspots.forEach(h => cen.hotspots.push(h));
   /* RAIA: a hípica de 1950 (hipica.js) — a vila agora se chama Raia (pedido do Lucas) */
   let hip = null; try{ hip = criarHipica(M); G.add(hip.g); }catch(err){ console.warn("raia/hípica:", err); }
