@@ -92,6 +92,7 @@ npm test
 python -m http.server 8065 --bind 0.0.0.0
 # Dentro de t3d:
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node test/browser/lendas-game.cjs
+node test/browser/chefoes-regressao.cjs
 ```
 
 O teste de navegador usa o jogo e o diretor reais. Movimentos, acertos e deslocamento do acompanhante são controlados para verificar etapas, escolhas e recompensas de modo determinístico. Ele não substitui uma partida manual para avaliar dificuldade, navegação, animação e tempo de escolta.
