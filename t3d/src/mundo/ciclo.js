@@ -45,7 +45,7 @@ const FRAG = `
 varying vec3 vD;
 uniform sampler2D uN;
 uniform vec3 uZen, uHor, uSun, uMoon, uSunCol, uCl, uCd, uMoonUp;
-uniform float uTime, uStars, uSunVis, uMoonVis, uCover, uLum, uGlow, uDim, uMW;
+uniform float uTime, uStars, uSunVis, uMoonVis, uCover, uLum, uGlow, uDim, uMW, uAur;
 uniform vec2 uWind;
 uniform mat3 uStarM;
 float h13(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -84,6 +84,14 @@ void main(){
     br = max(br, br2 * .8) * perto * .7 + br * .3;
     col += vec3(.92, .94, 1.0) * br * vis * 2.0 + corMW * vis * 1.9;
   }
+  /* AURORA VIOLETA (pedido do Lucas, só nas vilas de noite): cortinas bem sutis com raios verticais que ondulam devagar */
+  if(uAur > .01 && y > .0){
+    float az = atan(d.x, d.z);
+    float n = texture2D(uN, vec2(az * .45 + uTime * .003, y * 1.2 + uTime * .002)).r;
+    float faixa = smoothstep(.02, .14, y) * exp(-pow((y - .26 - .08 * sin(az * 2.0 + uTime * .05)) / .17, 2.0));
+    float raios = .55 + .45 * sin(az * 42.0 + n * 7.0 + uTime * .12);
+    col += mix(vec3(.42, .18, .85), vec3(.75, .45, 1.0), n) * faixa * raios * (.35 + .65 * n) * uAur * .2;
+  }
   /* lua com fase (iluminada pelo sol de verdade: a fase sai da geometria) */
   float md = dot(d, uMoon);
   if(uMoonVis > .01 && md > .9985){
@@ -121,13 +129,13 @@ export function criarCiclo({ cena, luzes, ceu, cen, renderer }){
   const U = {
     uN: { value: texRuido() }, uZen: { value: new Vector3() }, uHor: { value: new Vector3() }, uSun: { value: new Vector3(0, 1, 0) }, uMoon: { value: new Vector3(0, 1, 0) }, uMoonUp: { value: new Vector3(0, 1, 0) },
     uSunCol: { value: new Vector3() }, uCl: { value: new Vector3() }, uCd: { value: new Vector3() }, uTime: { value: 0 }, uStars: { value: 0 }, uSunVis: { value: 1 }, uMoonVis: { value: 0 },
-    uCover: { value: .4 }, uLum: { value: 1 }, uGlow: { value: 0 }, uDim: { value: 1 }, uMW: { value: 0 }, uWind: { value: new Vector2(.004, .002) }, uStarM: { value: new Matrix3() }
+    uCover: { value: .4 }, uLum: { value: 1 }, uGlow: { value: 0 }, uDim: { value: 1 }, uMW: { value: 0 }, uAur: { value: 0 }, uWind: { value: new Vector2(.004, .002) }, uStarM: { value: new Matrix3() }
   };
   const matCeu = new ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: 1, depthWrite: false, fog: false });
 
   /* relógio do jogo */
   const T0 = Date.now();
-  const R = { dia: 0, h: 8.5, mult: 1, pausa: false, ativo: false, salto: null };
+  const R = { dia: 0, h: 8.5, mult: 1, pausa: false, ativo: false, salto: null, vila: false };      // vila: céu noturno é o cenário principal (dia corre 2×, estrelas e Via Láctea fortes, aurora violeta)
   const base = new Date(T0); const diaAno0 = Math.floor((base - new Date(base.getFullYear(), 0, 0)) / 864e5);
   const ouvintes = {}; const ganchos = [];
   const emite = (n, v) => (ouvintes[n] || []).forEach(f => { try{ f(v); }catch(_){ /* ouvinte com erro não derruba o relógio */ } });
@@ -194,6 +202,8 @@ export function criarCiclo({ cena, luzes, ceu, cen, renderer }){
     /* Via Láctea: 21:30 tênue → 3:00 pico → ~4:30 some; lua alta/cheia a apaga; lua nova = máximo */
     { const hh = R.h; let v = 0; if(hh >= MW.ini || hh < MW.pico){ const ph = ((hh - MW.ini + 24) % 24) / (((MW.pico - MW.ini) + 24) % 24); v = Math.pow(Math.max(0, Math.min(1, ph)), MW.expoente); } else if(hh < MW.fim) v = 1 - sstep(MW.pico, MW.fim, hh);
       const escuro = 1 - sstep(-18, -8, alt), semLua = 1 - .88 * E.moonFrac * sstep(-2, 12, E.moonAlt); E.viaLactea = v * escuro * semLua * (1 - .5 * Math.max(0, E.cobertura)); U.uMW.value = Math.max(0, E.viaLactea) * (MW.forca || 1); }
+    if(R.vila){ const escuro = 1 - sstep(-14, -4, alt); E.cobertura *= .35; U.uStars.value = Math.min(1.5, U.uStars.value * 1.4 + escuro * .35); U.uMW.value = Math.max(U.uMW.value, escuro * .55); U.uAur.value += ((escuro * .9) - U.uAur.value) * Math.min(1, dt * .5); }
+    else U.uAur.value *= Math.max(0, 1 - dt * .5);
     U.uCover.value = Math.max(0, E.cobertura); U.uGlow.value = sstep(-9, -1, alt) * (1 - sstep(2, 14, alt)); U.uDim.value = E.escurece; U.uWind.value.set(E.vento[0], E.vento[1]);
     /* luzes: o sol (que projeta sombra) e, de noite, a lua; a segunda direcional é o enchimento do dia e vira luar */
     const sI = k.sI * E.escurece * (1 - E.ocultaSol * .96);
@@ -226,7 +236,7 @@ export function criarCiclo({ cena, luzes, ceu, cen, renderer }){
       const S = R.salto; S.t += dt; const k = Math.min(1, S.t / S.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, alvo = S.d * e;
       avanca(alvo - S.feito); S.feito = alvo;
       if(k >= 1){ R.salto = null; hAnt = R.h; emite("salto", { h: R.h, dia: R.dia }); }
-    } else if(!R.pausa) avanca(dt * R.mult / GAME_TIME_CONFIG.realSecondsPerGameHour);
+    } else if(!R.pausa) avanca(dt * R.mult * (R.vila && E.alt > -6 ? 2 : 1) / GAME_TIME_CONFIG.realSecondsPerGameHour);      // nas vilas o DIA passa 2× mais rápido (só o relógio; o resto da cena segue normal)
     if(R.salto){ hAnt = R.h; E.h = R.h; E.dia = R.dia; recalcula(); aplica(dt); return; }
     [["amanhecer", NASC], ["meioDia", MERIDIANO], ["entardecer", 17], ["anoitecer", POENTE + .5], ["meiaNoite", 0]].forEach(([n, hh]) => { if((hAnt < hh && R.h >= hh) || (hAnt > R.h && hh <= R.h && n !== "meiaNoite")) emite(n, R.h); });
     hAnt = R.h; E.h = R.h; E.dia = R.dia;
@@ -250,7 +260,7 @@ export function criarCiclo({ cena, luzes, ceu, cen, renderer }){
     emSalto: () => !!R.salto, normal(){ R.mult = 1; R.pausa = false; },
     segJogoPorSeg: () => 3600 / GAME_TIME_CONFIG.realSecondsPerGameHour * (R.pausa ? 0 : R.mult),
     luaNova(on){ if(!on){ R.luaOffset = 0; return; } R.luaOffset = 0; const jd = T0 / 864e5 + 2440587.5 + R.dia + R.h / 24, idade = (((jd - 2451550.26) % 29.530588) + 29.530588) % 29.530588; R.luaOffset = (29.530588 - idade) % 29.530588; if(R.luaOffset > 14.7) R.luaOffset -= 29.530588; },
-    acelera(f){ R.mult = MathUtils.clamp(R.mult * f, .125, 256); }, alternaPausa(){ R.pausa = !R.pausa; return R.pausa; },
+    modoVila(on){ R.vila = !!on; }, acelera(f){ R.mult = MathUtils.clamp(R.mult * f, .125, 256); }, alternaPausa(){ R.pausa = !R.pausa; return R.pausa; },
     posicoes: { NASC, POENTE, MERIDIANO },
     _fase: fase
   };

@@ -4,6 +4,7 @@ import { latLonParaMundo } from "../resgate/kml.js";
 import { placaLegivel, texPlacaHD } from "../../lib.js";
 import { U } from "../config.js";
 import { ENTORNO_KML } from "../dados/entorno-raia.js";
+import { criarGaucho } from "../historico/gauchos.js";
 
 /* ============================================================================================================
    ENTORNO DA RAIA (KMLs do Lucas, docs/vilas/entorno-raia.kml):
@@ -133,6 +134,31 @@ export function criarEntornoRaia(M, dados){
     const arvores = pos.map(p => ({ x: p[0], z: p[1], e: p[2], cone: p[3] }));
     mata = { arvores, iT, iC, iS, poe(){ a = 0; c = 0; arvores.forEach((t, k) => { o.position.set(t.x, Y(t.x, t.z) - .3 * U, t.z); o.scale.setScalar(t.e); o.rotation.y = k; o.updateMatrix(); iT.setMatrixAt(k, o.matrix); if(t.cone) iC.setMatrixAt(a++, o.matrix); else iS.setMatrixAt(c++, o.matrix); }); [iT, iC, iS].forEach(m => { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }); } };
     mata.poe(); [iT, iC, iS].forEach(m => { m.castShadow = true; G.add(m); }); }
+  /* FOGUEIRAS NA MATA (pedido do Lucas): 3–4 gaúchos sentados em volta tomando chimarrão; em algumas, churrasco no espeto */
+  const ROUPAS = [[0xd8cdb6, 0x4a4038, 0x2e2822, 0x8b2a22, 0x6a3a2a], [0x9a8a70, 0xc2b49a, 0x3a2e24, 0xe8dcc0, null], [0x6f6458, 0x3b3c39, 0x55463a, 0xd2c9ae, 0x4a5a6a], [0xc5bda4, 0x756651, 0x302a24, 0xe0d8bd, 0x7a6a4a], [0xe2d8c2, 0x5a4a3a, 0x6a5a44, 0x2a3a5a, null], [0x827462, 0xc4b595, 0x322e29, 0xe9ddc0, 0x5a2a2a]];
+  const fogueiras = []; if(trilhaL){ [.12, .3, .5, .7, .88].forEach((f, k) => { const i = Math.floor(trilhaL.length * f), a = trilhaL[Math.max(0, i - 1)], b = trilhaL[Math.min(trilhaL.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, sg = k % 2 ? 1 : -1;
+    const x = trilhaL[i][0] - tz / l * 16 * U * sg, z = trilhaL[i][1] + tx / l * 16 * U * sg; fogueiras.push({ x, z, churrasco: k % 2 === 0, n: 3 + (k % 2), feita: null, k }); });
+    if(mata){ mata.arvores = mata.arvores.filter(t => fogueiras.every(f => Math.hypot(t.x - f.x, t.z - f.z) > 10 * U)); mata.iT.count = mata.arvores.length; mata.iC.count = mata.arvores.filter(t => t.cone).length; mata.iS.count = mata.arvores.length - mata.iC.count; mata.poe(); } }
+  function fazFogueira(F){ const g = new Group(), y0 = Y(F.x, F.z); g.position.set(F.x, y0, F.z); G.add(g); const lenha = new MeshStandardMaterial({ color: 0x4a3020, roughness: 1 }), pedra = new MeshStandardMaterial({ color: 0x6a665e, roughness: 1 });
+    for(let k = 0; k < 9; k++){ const a = k / 9 * Math.PI * 2, p = new Mesh(new SphereGeometry(.35 * U, 6, 4), pedra); p.scale.y = .6; p.position.set(Math.cos(a) * 1.3 * U, .1 * U, Math.sin(a) * 1.3 * U); g.add(p); }
+    for(let k = 0; k < 5; k++){ const t = new Mesh(new CylinderGeometry(.12 * U, .12 * U, 1.8 * U, 6), lenha); t.rotation.z = Math.PI / 2 - .5; t.rotation.y = k * 1.25; t.position.y = .35 * U; g.add(t); }
+    const chamas = []; for(let k = 0; k < 5; k++){ const c = new Mesh(new ConeGeometry((.45 - k * .05) * U, (1.6 + k * .2) * U, 7), new MeshBasicMaterial({ color: [0xffd060, 0xff9a2a, 0xff6a1a, 0xffb040, 0xff4a10][k], transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false })); c.position.set((Math.random() - .5) * .4 * U, .9 * U, (Math.random() - .5) * .4 * U); g.add(c); chamas.push(c); }
+    const luz = new PointLight(0xff8a3a, 6, 30 * U, 1.6); luz.position.y = 2 * U; g.add(luz);
+    /* gaúchos sentados em troncos, virados para o fogo; um com a cuia de chimarrão, chaleira na beira do fogo */
+    const pessoas = []; for(let k = 0; k < F.n; k++){ const a = k / F.n * Math.PI * 2 + .4, R = 3.4 * U, px = Math.cos(a) * R, pz = Math.sin(a) * R, ro = ROUPAS[(F.k * 3 + k) % ROUPAS.length];
+      const banco = new Mesh(new CylinderGeometry(.4 * U, .4 * U, 1.6 * U, 8), lenha); banco.rotation.z = Math.PI / 2; banco.rotation.y = -a; banco.position.set(px * 1.08, .35 * U, pz * 1.08); g.add(banco);
+      if(F.churrasco && k === F.n - 1) continue;                                                     // este fica de pé no espeto
+      let p; try{ p = criarGaucho(M.H, { id: "fog" + F.k + k, nome: "Gaúcho", camisa: ro[0], bombacha: ro[1], chapeu: ro[2], lenco: ro[3], poncho: ro[4], barba: (k + F.k) % 2 === 0, pele: [0xc69872, 0xa07050, 0xd1a17d, 0x9d7050][k % 4] }); }catch(_){ continue; }
+      const r = p.rig; p.g.position.set(px, .15 * U, pz); p.g.rotation.y = Math.atan2(-px, -pz); g.add(p.g);
+      for(const q of r.pernasA.quadril) q.rotation.x = -1.45; for(const j of r.pernasA.joelho) j.rotation.x = 1.5; r.estat.forEach(o => o.visible = false); r.pernasA.grupo.visible = true; r.tronco.rotation.x = .12;
+      r.bD.pv.rotation.set(-1.0, 0, -.2); r.bD.co.rotation.set(-1.1, 0, 0); r.bE.pv.rotation.set(-.4, 0, .15); r.bE.co.rotation.set(-.6, 0, 0);
+      if(k === 0 || (k === 2 && !F.churrasco)){ const cuia = new Group(), cu = new Mesh(new SphereGeometry(.22, 10, 8), new MeshStandardMaterial({ color: 0x6a8a3a, roughness: .9 })); cu.scale.y = 1.2; cuia.add(cu); const bo = new Mesh(new CylinderGeometry(.025, .025, .55, 5), new MeshStandardMaterial({ color: 0xd8d0b0, metalness: .8, roughness: .3 })); bo.position.set(.05, .3, 0); bo.rotation.z = -.25; cuia.add(bo); cuia.position.set(0, -.75, .15); r.bD.mao.add(cuia); }
+      pessoas.push({ p, a, t: Math.random() * 6 }); }
+    const chaleira = new Mesh(new CylinderGeometry(.3 * U, .4 * U, .6 * U, 10), new MeshStandardMaterial({ color: 0x2a2a2a, metalness: .6, roughness: .4 })); chaleira.position.set(1.1 * U, .4 * U, .6 * U); g.add(chaleira);
+    if(F.churrasco){ /* espetos de churrasco fincados perto do braseiro, com carne */ const carne = new MeshStandardMaterial({ color: 0x7a2a1a, roughness: .7 }), ferro = new MeshStandardMaterial({ color: 0x8a8a8a, metalness: .8, roughness: .35 });
+      for(let k = 0; k < 3; k++){ const e = new Group(); e.position.set(-1.2 * U + k * .8 * U, 0, -1.6 * U); e.rotation.x = .45; const h = new Mesh(new CylinderGeometry(.035 * U, .035 * U, 3 * U, 5), ferro); h.position.y = 1.5 * U; e.add(h); for(let q = 0; q < 3; q++){ const c = new Mesh(new BoxGeometry(.5 * U, .35 * U, .4 * U), carne); c.position.y = (1.6 + q * .45) * U; e.add(c); } g.add(e); }
+      try{ const ro = ROUPAS[(F.k + 5) % ROUPAS.length], p = criarGaucho(M.H, { id: "assador" + F.k, nome: "Assador", camisa: ro[0], bombacha: ro[1], chapeu: ro[2], lenco: ro[3], poncho: null, barba: true, pele: 0xb07a52 }); p.g.position.set(-.4 * U, 0, -3.4 * U); g.add(p.g); p.rig.bD.pv.rotation.set(-1.2, 0, -.3); pessoas.push({ p, assador: true, t: 0 }); }catch(_){ /* sem assador */ } }
+    return { g, chamas, luz, pessoas, F }; }
   /* fadas: luzinhas com asas que passam voando de vez em quando · duendes: pequeninos de gorro vermelho que correm e somem entre as árvores */
   const seres = { fadas: [], duendes: [], t: 0, prox: 4 };
   function fada(){ const g = new Group(), cor = [0xbff3ff, 0xffd6f6, 0xd8ffc0, 0xfff1a8][Math.floor(rnd() * 4)]; const corpo = new Mesh(new SphereGeometry(.14 * U, 8, 6), new MeshBasicMaterial({ color: 0xffffff })); g.add(corpo);
@@ -174,14 +200,17 @@ export function criarEntornoRaia(M, dados){
     if(t - tAlt > .8){ tAlt = t; const R = 700 * U;                                          // relógio real: com quadros lentos o ajuste continua frequente
       for(const c of trechos){ if(Math.abs(c.cx - J.x) < R && Math.abs(c.cz - J.z) < R) c.reY(); }
       if(mata && trilhaL && (tAlt - (mata.t || 0) > 4) && trilhaL.some((p, i) => i % 20 === 0 && Math.hypot(p[0] - J.x, p[1] - J.z) < 500 * U)){ mata.t = tAlt; mata.poe(); }
+      fogueiras.forEach(F => { if(!F.feita && Math.hypot(F.x - J.x, F.z - J.z) < 450 * U){ try{ F.feita = fazFogueira(F); }catch(e){ console.warn("fogueira", e); F.feita = { chamas: [], pessoas: [], luz: null }; } } });
       espumas.forEach(e => { if(Math.abs(e.position.x - J.x) < R && Math.abs(e.position.z - J.z) < R) e.position.y = Y(e.position.x, e.position.z) + .3 * U; });
       if(!olaria && olariaCentro && Math.hypot(olariaCentro[0] - J.x, olariaCentro[1] - J.z) < 600 * U){ try{ olaria = fazOlaria(); }catch(e){ console.warn("olaria", e); olariaCentro.length = 0; } }
       if(pontePendente){ const E = M.estrada; if(E && E.pts){ const perto = rioL.some((p, i) => i % 10 === 0 && Math.hypot(p[0] - J.x, p[1] - J.z) < 500 * U); if(perto){ pontePendente = false; try{ ponte = fazPonte(); }catch(e){ console.warn("ponte", e); } } } }
     }
     espumas.forEach((e, k) => { e.children.forEach((c, q) => { if(c.material === espumaMat) c.position.z = ((c.position.z / U + dt * 3 + 4) % 8 - 4) * U; void q; }); void k; });
     if(olaria){ olaria.fumo.forEach(f => { f.t += dt; const k = (f.t % 6) / 6; f.f.position.y = (22 + k * 18) * U; f.f.position.x = (4 + k * 6) * Math.max(.55, 1); f.f.scale.setScalar(1 + k * 2.5); f.f.material.opacity = .35 * (1 - k); }); }
+    fogueiras.forEach(F => { const f = F.feita; if(!f || !f.luz || Math.hypot(F.x - J.x, F.z - J.z) > 400 * U) return; f.chamas.forEach((c, k) => { c.scale.set(1 + .15 * Math.sin(t * 9 + k), .8 + .35 * Math.abs(Math.sin(t * 7.3 + k * 1.7)), 1 + .15 * Math.cos(t * 8 + k)); c.material.opacity = .6 + .3 * Math.sin(t * 11 + k); }); f.luz.intensity = 5 + 1.5 * Math.sin(t * 13) + Math.random();
+      f.pessoas.forEach(o => { o.t += dt; const r = o.p.rig; r.cab.rotation.y = Math.sin(o.t * .5) * .25; if(o.assador){ r.bD.pv.rotation.x = -1.2 + Math.sin(o.t * 1.3) * .25; } else { const mate = Math.max(0, Math.sin(o.t * .35)); r.bD.pv.rotation.x = -1.0 - mate * .9; } }); });
     tickSeres(dt, J); void t; }
   function dispose(){ if(VB && VB.excluir){ const i = VB.excluir.indexOf(excluiVeg); if(i >= 0) VB.excluir.splice(i, 1); } colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(M.zonas && M.zonas.S && M.zonas.S.corredores) M.zonas.S.corredores = M.zonas.S.corredores.filter(c => !corredores.includes(c)); G.removeFromParent(); G.traverse(o => { if(o.geometry) o.geometry.dispose(); }); }
-  return { g: G, tick, dispose, rio: rioL, get ponte(){ return ponte; }, get olaria(){ return olaria; }, olariaCentro, trilha: trilhaL, estrada: estradaL, seres, excluiVeg, info: () => "Entorno da Raia: rio " + rioL.length + " pts, ponte " + (ponte ? "ok" : pontePendente ? "(ao chegar perto)" : "sem cruzamento") + ", olaria " + (olaria ? "ok" : "(ao chegar perto)") + ", trilha " + (trilhaL ? trilhaL.length : 0) };
+  return { fogueiras, g: G, tick, dispose, rio: rioL, get ponte(){ return ponte; }, get olaria(){ return olaria; }, olariaCentro, trilha: trilhaL, estrada: estradaL, seres, excluiVeg, info: () => "Entorno da Raia: rio " + rioL.length + " pts, ponte " + (ponte ? "ok" : pontePendente ? "(ao chegar perto)" : "sem cruzamento") + ", olaria " + (olaria ? "ok" : "(ao chegar perto)") + ", trilha " + (trilhaL ? trilhaL.length : 0) };
 }
 void Color;
