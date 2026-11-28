@@ -57,7 +57,8 @@ export function criarGauderio(M, X){
     const f = [Math.sin(Jm.yaw), Math.cos(Jm.yaw)], ox = J.x + f[0] * 1.2 * U, oy = J.y + 1.45 * U, oz = J.z + f[1] * 1.2 * U;
     let tx = ox + f[0] * dd.alcanceM * U, ty = oy, tz = oz + f[1] * dd.alcanceM * U;
     if(a){ const p = a.pos(); tx = p.x; tz = p.z; ty = (p.y ?? X.chao(p.x, p.z)) + (a.alturaM || 1.4) * U;
-      if(prata && prataMata(a)){ if(a.dano){ a.hp = 1; a._ultAcerto = -1; a.dano(9999); } else { a.aoFlecha?.({ danoInimigo: 99 }); a.aoOlhos?.({ duracaoS: 8 }); }
+      if(prata && a.dados){ a.dano(dd.danoInimigo, "prata"); }
+      else if(prata && prataMata(a)){ if(a.dano){ a.hp = 1; a._ultAcerto = -1; a.dano(9999); } else { a.aoFlecha?.({ danoInimigo: 99 }); a.aoOlhos?.({ duracaoS: 8 }); }
         X.msg("sobrenatural", "A bala de prata acerta em cheio: " + (a.nome || "a criatura") + " não resiste à prata!"); aviso("Bala de prata! " + (a.nome || "")); }
       else acerta(a, dd.danoInimigo); }
     rastro(ox, oy, oz, tx, ty, tz, prata ? 0xe8f0ff : 0xffd36a); X.luzFx(ox, oy, oz, prata ? 0xdfe8ff : 0xffc060, 5, 14 * U, .12); somTiro(); vis()?.golpe("tiro", .45);
@@ -95,7 +96,7 @@ export function criarGauderio(M, X){
     X.msg("sobrenatural", "Garra dupla: " + n + " alvo(s)."); return true; }
   function garraLonga(J, lado){ if(S.cdGarra > 0) return false; const dd = d(); S.cdGarra = .6; vis()?.golpe(lado === "E" ? "garraE" : "garraD", .45); somGarra();
     const n = corpoACorpo(J, dd.garraLongaM, 32, dd.danoInimigo, 0xff2a1a); X.msg("sobrenatural", "Garra comprida (mão " + (lado === "E" ? "esquerda" : "direita") + "): " + n + " alvo(s)."); return true; }
-  function uivo(J){ if(S.cdUivo > 0){ aviso("Uivo… " + S.cdUivo.toFixed(0) + " s"); return false; } const dd = d(); S.cdUivo = dd.uivoRecarga; vis()?.golpe("uivo", .9); somUivo();
+  function uivo(J){ if(S.cdUivo > 0){ aviso("Uivo… " + S.cdUivo.toFixed(0) + " s"); return false; } const dd = d(); S.cdUivo = dd.uivoRecarga; M.lendas?.assusta(); vis()?.golpe("uivo", .9); somUivo();
     const Jm = mira(J), f = [Math.sin(Jm.yaw), Math.cos(Jm.yaw)], bx = J.x + f[0] * 1.2 * U, by = J.y + 5.6 * U, bz = J.z + f[1] * 1.2 * U;
     for(let k = 0; k < 6; k++){ const m = new Mesh(new TorusGeometry(.3 * U, .05 * U, 8, 36), new MeshBasicMaterial({ color: k % 2 ? 0xff4030 : 0xd00a0a, transparent: true, opacity: .8, blending: AdditiveBlending, depthWrite: false })); m.position.set(bx, by, bz); m.lookAt(bx + f[0], by, bz + f[1]); m.visible = false; S.g.add(m); S.aneis.push({ m, t: -k * .12, vida: 1, f, raioMax: dd.uivoM * U, o: [bx, by, bz] }); }
     const cos = Math.cos(dd.uivoCone * Math.PI / 360); let n = 0;

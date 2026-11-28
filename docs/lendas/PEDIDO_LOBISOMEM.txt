@@ -1,0 +1,157 @@
+Você vai trabalhar no jogo Canyon Fly (Three.js). Antes de escrever código, LEIA o projeto
+e me mostre um resumo curto de como funcionam hoje: sistema de NPCs e diálogos ([E] para
+interagir), missões, ciclo dia/noite, criaturas da Floresta Sombria da Olaria (Lobisomem,
+Gritador, Boitatá, Anhangá), combate/poderes, save e trilha sonora. Reaproveite o que existir;
+não duplique sistemas. Trabalhe num branch novo: feat/lendas-lobisomem.
+
+=====================================================================
+PARTE 1 · SISTEMA DE CHEFÕES (reaproveitável para as próximas lendas)
+=====================================================================
+Crie um sistema de chefão orientado a dados (um arquivo de dados por chefão, ex.:
+data/chefoes/lobisomem.json), com:
+- vida, fases (troca por % de vida ou por evento), ataques por fase, tempos de recarga
+- fraquezas e resistências (ex.: fogo, prata, oração/área sagrada)
+- condição de aparecimento (hora do jogo, fase da lua, dia da semana, local, missão ativa)
+- arena (centro, raio, limites), música própria, barra de vida com o nome no topo da tela
+- comportamento fora do combate (rondar, observar, fugir) e ao ser vencido
+- final: o chefão pode ser MORTO, LIBERTADO da maldição ou FUGIR (depende da missão)
+Quero conseguir criar o próximo chefão só escrevendo um novo arquivo de dados.
+
+=====================================================================
+PARTE 2 · CHEFÃO: O LOBISOMEM SELVAGEM
+=====================================================================
+Base da lenda (folclore gaúcho/brasileiro): homem que vira lobo à meia-noite de lua cheia,
+geralmente sexta-feira, depois de se espojar na poeira de uma encruzilhada. Volta a ser homem
+se passar por 7 encruzilhadas ou 7 cemitérios antes do sol nascer. Oitavo filho homem depois de
+sete filhas, a partir dos 13 anos. Defesa popular: fogo, prata e oração.
+
+Visual (melhore o modelo atual, mantendo o estilo do jogo e leve no celular):
+- lobo enorme, curvado, pelagem preta desgrenhada, olhos amarelos que brilham no escuro,
+  garras e presas claras, respiração visível (vapor) no frio, uivo com eco
+- rastro de poeira quando corre; ao se espojar, nuvem de pó
+
+Aparece: só à meia-noite de lua cheia (de preferência sexta) na Floresta Sombria da Olaria
+e nas encruzilhadas da Vila Santana (1950). Fora disso, só pegadas e uivos ao longe.
+
+Fases:
+1) "A ronda" (100–70%): some e reaparece na névoa, ataca pelas costas, uiva para assustar
+   (a câmera treme, os NPCs correm para dentro de casa).
+2) "A fúria" (70–35%): investida em linha reta, golpe duplo de garra, salto sobre o jogador.
+   Ao ficar com pouca vida, corre para uma encruzilhada e se espoja para recuperar 10%,
+   uma vez por fase. Interromper com fogo impede a cura.
+3) "Antes do sol" (35–0%): tenta fugir de encruzilhada em encruzilhada. O jogador precisa
+   chegar antes dele (7 marcadores no mapa). Se o sol nascer, ele escapa e volta na próxima
+   lua cheia.
+Fraquezas: fogo (tochas da capela, fogo de chão) atordoa por 3 s; arma ou medalha de prata
+dá dano dobrado; dentro do cercado da Capela Santa Ana ele não entra.
+Final: ao chegar a 0, ele cai, a lua some atrás das nuvens e ele vira um homem velho
+(o "Tio Bento Ramires", tropeiro sumido há anos). Ele agradece e some no campo ao amanhecer.
+
+=====================================================================
+PARTE 3 · RODA DE CAUSOS (NPCs que JÁ EXISTEM)
+=====================================================================
+Crie o evento "Roda de Causos": à noite, na Vila Santana (1950), um fogo de chão perto do
+galpão com troncos para sentar. Os NPCs abaixo se reúnem ali das 20h às 23h do jogo.
+Ao chegar perto, aparece "[E] Ouvir causo". Cada causo é contado em balões de fala, frase por
+frase, com o NPC olhando para o fogo; o jogador pode passar com [E].
+Ao ouvir todos, libera a missão "O lobo voltou". Use estes NPCs (confirme os nomes no código;
+se algum não existir, use o NPC mais parecido e me avise):
+
+1. Seu Anselmo (tropeiro) — "O lobo da encruzilhada"
+   "Sexta passada, voltando com a tropa, a lua tava cheia que nem tacho areado.
+    Na encruzilhada da estrada velha vi um bicho preto, grande que nem terneiro,
+    se espojando na poeira. As mulas empacaram tudo. Quando ele levantou, tinha olho
+    de brasa. Quarenta anos de estrada e nunca vi a tropa tremer assim.
+    Pois lhes digo: o lobisomem voltou pra região."
+
+2. Seu Honório (bolicheiro) — "O freguês da sexta-feira"
+   "Tem um freguês que compra fumo e erva todo santo dia. Menos nas sextas de lua cheia.
+    Aí, no sábado, aparece de manhãzinha, branco que nem cal, com as mãos arranhadas
+    e as botas cheias de pó de estrada. Diz que caiu do cavalo. Cavalo nenhum
+    derruba um homem sete vezes no mesmo mês."
+
+3. Lenhador (o que serra de um lado) — "O grito na serra" (Gritador)
+   "Nós tava derrubando um pinheiro quando veio um grito lá do fundo do mato.
+    Meu parceiro respondeu, de brincadeira. Veio outro grito, mais perto.
+    Ele respondeu de novo. O terceiro grito foi aqui do lado da gente, e não tinha ninguém.
+    Largamos a serra e viemos embora. Quem responde o Gritador três vezes,
+    não volta pra contar."
+
+4. Gaúcho de poncho cinza — "O fogo que anda" (Boitatá)
+   "Eu vi o Boitatá no campo de cima, depois de uma queimada. Uma cobra de fogo comprida,
+    de olho arregalado, varrendo a macega. O cavalo disparou. Meu avô dizia: não corre,
+    fica quieto e fecha os olhos, que ele vem atrás de quem foge e de quem bota fogo
+    no campo sem precisão."
+
+5. Vigia do pavilhão de pedra — "O bicho branco" (Anhangá; os gaúchos não sabem o nome)
+   "Isso eu juro pela minha mãe. Na beira do capão vi um vulto todo branco, mais alto que
+    um homem, com uma galhada de veado na cabeça e olho vermelho que nem brasa de cigarro.
+    Ficou me olhando. Nesse dia um caçador de fora tinha matado três veados e deixado
+    dois apodrecendo. No outro dia acharam ele perdido no mato, sem fala.
+    Esse bicho não é do diabo, não. É dono dos bichos."
+
+6. Gaúcho de poncho marrom — "O oitavo filho"
+   "Lá pros lados do Faxinal tinha uma família com sete gurias. O oitavo foi piá.
+    A velha benzedeira avisou: tem que batizar com a mais velha de madrinha, senão
+    quando fizer treze anos vira lobo. Diz que não batizaram. Diz que o piá cresceu,
+    virou peão bom, quieto, de pouca conversa. E que até hoje some nas noites de lua cheia."
+    (Esse causo é uma pista do Gaudério, sem dizer o nome dele.)
+
+Depois de cada causo, registre no "Caderno de Lendas" do jogador (se não existir, crie um
+menu simples): nome da lenda, quem contou, uma frase resumo.
+
+=====================================================================
+PARTE 4 · MISSÃO GERAL: "O LOBO VOLTOU"
+=====================================================================
+Liberada depois da Roda de Causos. Objetivos:
+1. Falar com Seu Honório e descobrir que o "freguês da sexta" mora perto da Olaria.
+2. Seguir pegadas de lobo da encruzilhada até a Floresta Sombria da Olaria (rastro visível
+   só à noite).
+3. Pegar uma tocha na Capela Santa Ana (o padre ou um morador entrega) e a medalha de prata
+   com Seu Honório.
+4. Esperar a meia-noite de lua cheia (botão "esperar até a meia-noite" perto do fogo).
+5. Chefão: O Lobisomem Selvagem (Parte 2).
+Recompensa: medalha de prata (item permanente, dano extra contra criaturas das lendas),
+causo novo do Seu Anselmo agradecendo, entrada nova no Caderno de Lendas.
+
+=====================================================================
+PARTE 5 · MISSÃO EXCLUSIVA DO GAUDÉRIO: "SETE ENCRUZILHADAS ANTES DO SOL"
+=====================================================================
+Gaudério é um peão gaúcho, quieto, de poncho e chapéu, e é ele o oitavo filho dos causos:
+também é lobisomem, mas não perdeu o lado humano. Verifique se o Gaudério já existe no jogo.
+Se não existir, crie-o como personagem jogável no padrão dos outros (forma normal e forma de
+poder), ou me pergunte antes se a estrutura dos jogáveis for complicada.
+- Forma normal: peão de poncho, bombacha, chapéu, faca na cintura.
+- Forma de poder: lobisomem marrom-acinzentado (pelagem oposta à do selvagem), mais esguio,
+  com restos do poncho rasgado no pescoço.
+Poderes: faro (mostra rastros e NPCs atrás de paredes por 6 s), uivo (assusta animais e NPCs),
+salto longo, garra. Fraco a fogo e prata, igual ao selvagem.
+
+A missão só aparece jogando com o Gaudério, numa sexta de lua cheia:
+1. Abertura: à meia-noite, Gaudério está sozinho no galpão; a câmera foca a lua, ele cai de
+   joelhos e se transforma (sem controle do jogador por uns segundos).
+2. Objetivo principal: passar por 7 encruzilhadas (ou cemitérios) marcadas no mapa antes do
+   sol nascer (relógio na tela, ex.: 8 minutos reais).
+3. Furtividade: se um NPC o vir, enche uma barra de "susto"; se encher, os moradores acendem
+   tochas e bloqueiam caminhos. Perto da Roda de Causos, os NPCs estão contando histórias
+   sobre ele sem saber que ele está ouvindo (falas curtas que tocam quando ele passa perto).
+4. Reviravolta: na 5ª encruzilhada, ele sente o cheiro do Lobisomem Selvagem, um lobisomem
+   que perdeu o lado humano. O Gaudério enfrenta o selvagem (mesmo chefão da Parte 2, mas
+   com mais vida e a arena na encruzilhada).
+5. Escolha final antes da 7ª encruzilhada:
+   a) Deixar o selvagem e terminar as encruzilhadas: o Gaudério volta a ser homem ao amanhecer.
+   b) Usar o resto da noite para levar o selvagem até a 7ª encruzilhada: os dois voltam a ser
+      homens e o Gaudério descobre que é o Tio Bento Ramires, seu tio sumido.
+   Salve a escolha num marcador; ela muda uma fala do Seu Anselmo e do Seu Honório depois.
+Recompensa: o Gaudério aprende "Lua Cheia" (transformação voluntária uma vez por noite) e ganha
+entrada própria no Caderno de Lendas.
+
+=====================================================================
+REGRAS GERAIS
+=====================================================================
+- Textos em português, com o jeito de falar gaúcho dos causos (sem exagerar).
+- Respeite o desempenho no celular: chefão leve, névoa e partículas com limite.
+- Use o ciclo dia/noite e a lua que já existem; se não houver fase da lua, crie uma simples.
+- Não quebre missões nem saves que já existem.
+- Ao terminar, me mostre: arquivos criados e alterados, como testar cada parte e um
+  atalho de teste (ex.: tecla para pular até a meia-noite de lua cheia de sexta).

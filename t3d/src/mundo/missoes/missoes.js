@@ -36,7 +36,7 @@ export function criarMissoes(M){
     return motivoBloqueio(m) ? "bloqueada" : "disponivel";
   }
   function motivoBloqueio(m){
-    if(MISSOES_CFG.livres) return "";                                                                     // modo livre: nenhuma missão bloqueia (o horário é ajustado ao iniciar)
+    if(MISSOES_CFG.livres && !m.respeitaPrereq) return "";                                                                     // modo livre: nenhuma missão bloqueia (o horário é ajustado ao iniciar)
     const p = m.prereq || {};
     for(const id of p.missoes || []) if(!S.prog.concl[id]){ const o = mapa.get(id); return "Conclua antes: " + (o ? (o.numero ? "Missão " + o.numero + " · " : "") + o.titulo : id); }
     if(p.personagem && M.personagens && M.personagens.ativo !== p.personagem) return "Personagem necessário: " + p.personagem;
@@ -62,6 +62,7 @@ export function criarMissoes(M){
   /* ---------- fluxo ---------- */
   function inicia(id, opc = {}){
     const m = mapa.get(id); if(!m) return false;
+    if(m.respeitaPrereq && motivoBloqueio(m)) return false;
     if(S.ativa){ if(!MISSOES_CFG.livres || S.ativa.id === id) return false; abandonaSilencioso(); }      // modo livre: trocar de missão abandona a atual
     if(!opc.forca && estadoDe(m) !== "disponivel" && !(MISSOES_CFG.livres && !m.emBreve)) return false;
     if(MISSOES_CFG.livres){ const p = m.prereq || {}, h = hora(); if((p.horaMin !== undefined && h < p.horaMin) || (p.horaMax !== undefined && h > p.horaMax)){ const alvoH = p.horaMin !== undefined ? p.horaMin + .1 : p.horaMax - 1; M.ciclo.irParaHora && M.ciclo.irParaHora(alvoH); M.terminal.msg("info", "Relógio ajustado para " + fmtHora(alvoH) + " (horário da missão)."); } }
@@ -116,7 +117,7 @@ export function criarMissoes(M){
     M.ctx && M.ctx.mostraAviso("Missão falhou: " + (motivo || m.titulo)); desenhaTracker(); atualizaTela();
   }
   function abandona(){ hs.clear(); const m = S.ativa; if(!m) return; soltaRelogio(); S.ativa = null; S.token++; S.alvo = null; atualizaAlvo(); salva(); M.terminal.msg("missao", "Missão abandonada: " + m.titulo); desenhaTracker(); atualizaTela(); }
-  function emite(nome, dados){ const e = etapaAtual(); if(e && e.tipo === "evento" && e.evento === nome && (!e.filtro || e.filtro(dados))){ avanca(); return true; } return false; }
+  function emite(nome, dados){ emite2("evento", { nome, dados }); const e = etapaAtual(); if(e && e.tipo === "evento" && e.evento === nome && (!e.filtro || e.filtro(dados))){ avanca(); return true; } return false; }
 
   /* ---------- contexto das cenas (rotinas assíncronas) ---------- */
   function criaX(tk){
@@ -168,7 +169,7 @@ export function criarMissoes(M){
   function pontosInicio(){
     if(!MISSOES_CFG.livres) return [];
     const usados = new Map(), out = []; let semLocal = 0;
-    MISSOES.forEach(m => { if(m.emBreve || !(m.etapas || []).length) return;
+    MISSOES.forEach(m => { if(m.emBreve || !(m.etapas || []).length || m.respeitaPrereq) return;
       const l = (m.etapas || []).map(e => e.local).find(Boolean) || { ref: "cidade", dx: -24 + (semLocal++) * 7, dz: -14 };
       const p = resolve(l); if(!p) return; const k = Math.round(p.x / (8 * U)) + "," + Math.round(p.z / (8 * U)), n = usados.get(k) || 0; usados.set(k, n + 1);
       const a = n * 2.1, r = n ? 6 * U : 0; out.push({ id: m.id, titulo: (m.numero ? "Missão " + m.numero + " · " : "") + m.titulo, serie: m.serie, x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, feita: !!S.prog.concl[m.id] }); });
@@ -315,6 +316,7 @@ export function criarMissoes(M){
     desliga: () => { fechaTela(); [S.tracker, S.dicaEl].forEach(x => x && x.remove()); S.tracker = S.dicaEl = null; if(S.painel) S.painel.remove(); if(S.marcador){ S.marcador.parent && S.marcador.parent.remove(S.marcador); S.marcador = null; } },
     tick, tecla, info: () => "Missões: " + (S.ativa ? "M" + (S.ativa.numero || S.ativa.id) + " etapa " + (S.etapa + 1) + "/" + S.ativa.etapas.length : "nenhuma ativa") + " · " + Object.keys(S.prog.concl).length + " concluídas",
     ouve: (f) => { ouvintes.push(f); }, registraCena: (nome, f) => { S.cenas[nome] = f; }, inicia, avanca, conclui, falha, abandona, emite, flag, estadoDe, pulaParaId, pulaPara, completaObjetivo, reinicia, viagemPermitida, hotspot, removeHotspot, hs,
+    conversa: async (quem, titulo, frases) => { const tk = S.token; for(const frase of frases) await abrePainel({titulo: quem + ' · ' + titulo, corpo: frase, fundo:false}, tk); },
     abreTela, fechaTela, lista: () => MISSOES, get ativa(){ return S.ativa; }, get etapa(){ return S.etapa; }, get prog(){ return S.prog; }, S, mapa,
     resolve, alvoPos: posAlvo, pontosInicio: () => PI0.lista
   };

@@ -57,6 +57,9 @@ export function constroiGauderio(H, def){
   const lobo = criarVisualLobisomem(), LG = lobo.g; LG.name = "gauderio-lobisomem"; LG.scale.setScalar(2.45); LG.visible = false; r.av.add(LG);
   const olhoV = new MeshBasicMaterial({ color: 0xff1a10 }), brilhoOlho = new MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: .55, blending: AdditiveBlending, depthWrite: false });
   let cabeca = null; LG.traverse(o => { if(o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.color.getHex() === 0xffdf71){ o.material = olhoV; o.scale.multiplyScalar(1.25); const b = new Mesh(new SphereGeometry(1, 10, 8), brilhoOlho); b.scale.set(.11, .08, .05); b.position.copy(o.position); o.parent.add(b); cabeca = o.parent; } });
+  // Gaudério conserva o poncho e pelagem marrom-acinzentada; o selvagem continua preto.
+  LG.traverse(o=>{if(o.material?.color){const c=o.material.color.getHex();if(c===0x242b32)o.material.color.setHex(0x635d55);if(c===0x111820)o.material.color.setHex(0x474440);}});
+  const palaRasgado=new Mesh(new ConeGeometry(.65,.4,7,1,true),new MeshStandardMaterial({color:0x8a6a48,side:DoubleSide}));palaRasgado.position.set(0,2.45,0);LG.add(palaRasgado);
   lobo.arms.forEach(a => { a.traverse(o => { if(o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0xd8c9a6) o.scale.multiplyScalar(1.35); }); });   // garras maiores
   const pernasLobo = LG.children.filter(o => o.isGroup && o !== LG.children[0]);
   /* aura de fogo vermelho nos pés (partículas que sobem + lâminas de chama) */

@@ -1,0 +1,112 @@
+{
+  "v": 1,
+  "vida": 600,
+  "barra": "vida",
+  "resistencias": {},
+  "fraquezas": {
+    "fogo": {
+      "multiplicador": 1,
+      "atordoaS": 3
+    },
+    "prata": {
+      "multiplicador": 2
+    }
+  },
+  "aparece": {
+    "epoca": "1950",
+    "horaMin": 0,
+    "horaMax": 1,
+    "luaMin": 0.95,
+    "sexta": true,
+    "automatico": true
+  },
+  "arena": {
+    "local": "olaria",
+    "raioM": 38
+  },
+  "foraCombate": "rondar",
+  "final": "libertado",
+  "musica": "terror",
+  "id": "lobisomem",
+  "nome": "Lobisomem Selvagem",
+  "fases": [
+    {
+      "nome": "A ronda",
+      "acima": 0.7,
+      "ataques": {
+        "garra": {
+          "aviso": "As garras se erguem!",
+          "preparo": 0.8,
+          "alcanceM": 3.5,
+          "dano": 65,
+          "recarga": 2.3
+        },
+        "uivo": {
+          "aviso": "O uivo ecoa pelo campo!",
+          "preparo": 1.4,
+          "alcanceM": 18,
+          "dano": 25,
+          "empurraM": 3,
+          "recarga": 5
+        }
+      },
+      "velMS": 5
+    },
+    {
+      "nome": "A fúria",
+      "acima": 0.35,
+      "ataques": {
+        "carga": {
+          "aviso": "Saia da linha da investida!",
+          "preparo": 1.2,
+          "alcanceM": 4,
+          "dano": 95,
+          "velMS": 16,
+          "duracao": 0.9,
+          "recarga": 3.5
+        },
+        "dupla": {
+          "aviso": "Duas garras, uma de cada vez!",
+          "preparo": 0.9,
+          "alcanceM": 4,
+          "dano": 55,
+          "impactos": [
+            0,
+            0.24
+          ],
+          "recarga": 2.7
+        },
+        "salto": {
+          "aviso": "O vulto se agacha para saltar!",
+          "preparo": 1.1,
+          "alcanceM": 5,
+          "dano": 90,
+          "velMS": 18,
+          "duracao": 0.6,
+          "recarga": 3.5
+        }
+      },
+      "velMS": 7,
+      "cura": 0.1
+    },
+    {
+      "nome": "Antes do sol",
+      "acima": 0,
+      "ataques": {
+        "dupla": {
+          "aviso": "Duas garras, uma de cada vez!",
+          "preparo": 0.9,
+          "alcanceM": 4,
+          "dano": 55,
+          "impactos": [
+            0,
+            0.24
+          ],
+          "recarga": 2.7
+        }
+      },
+      "velMS": 9,
+      "foge": true
+    }
+  ]
+}

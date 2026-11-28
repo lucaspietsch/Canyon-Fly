@@ -1,0 +1,135 @@
+[
+  {
+    "id": "lobisomem-1",
+    "grupo": "lobisomem",
+    "npc": "anselmo",
+    "titulo": "O lobo da encruzilhada",
+    "texto": "Sexta passada, voltando com a tropa, a lua tava cheia que nem tacho areado. Na encruzilhada da estrada velha vi um bicho preto, grande que nem terneiro, se espojando na poeira. As mulas empacaram tudo. Quando ele levantou, tinha olho de brasa. Quarenta anos de estrada e nunca vi a tropa tremer assim. Pois lhes digo: o lobisomem voltou pra região."
+  },
+  {
+    "id": "lobisomem-2",
+    "grupo": "lobisomem",
+    "npc": "honorio",
+    "titulo": "O freguês da sexta-feira",
+    "texto": "Tem um freguês que compra fumo e erva todo santo dia. Menos nas sextas de lua cheia. Aí, no sábado, aparece de manhãzinha, branco que nem cal, com as mãos arranhadas e as botas cheias de pó de estrada. Diz que caiu do cavalo. Cavalo nenhum derruba um homem sete vezes no mesmo mês."
+  },
+  {
+    "id": "lobisomem-3",
+    "grupo": "lobisomem",
+    "npc": "lenhador",
+    "titulo": "O grito na serra",
+    "texto": "Nós tava derrubando um pinheiro quando veio um grito lá do fundo do mato. Meu parceiro respondeu, de brincadeira. Veio outro grito, mais perto. Ele respondeu de novo. O terceiro grito foi aqui do lado da gente, e não tinha ninguém. Largamos a serra e viemos embora. Quem responde o Gritador três vezes, não volta pra contar."
+  },
+  {
+    "id": "lobisomem-4",
+    "grupo": "lobisomem",
+    "npc": "anselmo",
+    "titulo": "O fogo que anda",
+    "texto": "Eu vi o Boitatá no campo de cima, depois de uma queimada. Uma cobra de fogo comprida, de olho arregalado, varrendo a macega. O cavalo disparou. Meu avô dizia: não corre, fica quieto e fecha os olhos, que ele vem atrás de quem foge e de quem bota fogo no campo sem precisão."
+  },
+  {
+    "id": "lobisomem-5",
+    "grupo": "lobisomem",
+    "npc": "vigia",
+    "titulo": "O bicho branco",
+    "texto": "Isso eu juro pela minha mãe. Na beira do capão vi um vulto todo branco, mais alto que um homem, com uma galhada de veado na cabeça e olho vermelho que nem brasa de cigarro. Ficou me olhando. Nesse dia um caçador de fora tinha matado três veados e deixado dois apodrecendo. No outro dia acharam ele perdido no mato, sem fala. Esse bicho não é do diabo, não. É dono dos bichos."
+  },
+  {
+    "id": "lobisomem-6",
+    "grupo": "lobisomem",
+    "npc": "joaquim",
+    "titulo": "O oitavo filho",
+    "texto": "Lá pros lados do Faxinal tinha uma família com sete gurias. O oitavo foi piá. A velha benzedeira avisou: tem que batizar com a mais velha de madrinha, senão quando fizer treze anos vira lobo. Diz que não batizaram. Diz que o piá cresceu, virou peão bom, quieto, de pouca conversa. E que até hoje some nas noites de lua cheia. Caderno de Lendas"
+  },
+  {
+    "id": "gritador-1",
+    "grupo": "gritador",
+    "npc": "anselmo",
+    "titulo": "Não responda",
+    "texto": "Quem anda de noite com tropa aprende cedo: em noite de serração, se ouvir grito longe, fica quieto. Uma vez um piá novo da comitiva respondeu, achando que era peão perdido. O segundo grito veio da coxilha do lado. O terceiro veio do meio da tropa. As mulas se espalharam pela serra e o piá nunca mais quis andar de noite."
+  },
+  {
+    "id": "gritador-2",
+    "grupo": "gritador",
+    "npc": "lurdes",
+    "titulo": "O filho que encilhou a mãe",
+    "texto": "Isso quem me contou foi minha avó. Tinha um peão que vivia pra baile. Num sábado a mãe soltou o Malacara, que tava judiado de cansado. O desalmado, pra não perder o fandango, botou os arreios na própria mãe. A velha morreu no caminho e, antes, rogou praga: a alma dele nunca ia ter sossego. Na volta pegou uma viração que não se via a mão. Se perdeu nos campos e é ele que grita até hoje. É grito de arrependimento."
+  },
+  {
+    "id": "gritador-3",
+    "grupo": "gritador",
+    "npc": "honorio",
+    "titulo": "O tesouro dos padres",
+    "texto": "Que filho que nada, Dona Lurdes, com todo o respeito. Meu bisavô dizia que é dos tempos dos padres jesuítas. Quando expulsaram eles, enterraram ouro nesses campos e gritavam uns pros outros pra marcar o lugar. Um ficou pra trás cuidando do dele. Quem responde ele acha que é companheiro. E se chegar até a gente, quer duelo: quem ganha leva o ouro, quem perde fica guardando no lugar dele."
+  },
+  {
+    "id": "gritador-4",
+    "grupo": "gritador",
+    "npc": "vigia",
+    "titulo": "O cavalo sem dono",
+    "texto": "Em noite de névoa, daqui de cima do pavilhão, já vi passar um malacara encilhado, sem ninguém em cima, a galope, sem fazer barulho nenhum com os cascos. Logo depois vem o grito. Cada um conta de um jeito. Qual será a verdadeira?"
+  },
+  {
+    "id": "boitata-1",
+    "grupo": "boitata",
+    "npc": "anselmo",
+    "titulo": "O que meu avô dizia",
+    "texto": "Meu avô dizia que o Boitatá não é ruim. Ruim é quem bota fogo no campo sem precisão. Ele só vem pra cuidar do que é dele. Se um dia vir, não olha nos olhos e não corre. Fica quieto, que ele passa. Quem olha fica com o fogo dentro dos olhos pra sempre."
+  },
+  {
+    "id": "boitata-2",
+    "grupo": "boitata",
+    "npc": "honorio",
+    "titulo": "A cobra que comeu os olhos",
+    "texto": "Os antigos contam que, uma vez, veio uma noite tão comprida que o dia não voltava. Choveu, alagou tudo, morreu bicho que não se contava. Uma cobra grande saiu da toca e foi comendo só os olhos dos bichos mortos. Tanto olho comeu que a luz deles foi enchendo o corpo dela, até ela ficar toda acesa, que nem lampião. É por isso que tem tanto olho brilhando nele. E as luzinhas que andam no banhado são pedaços dele."
+  },
+  {
+    "id": "boitata-3",
+    "grupo": "boitata",
+    "npc": "lenhador",
+    "titulo": "O tronco que pegou fogo sozinho",
+    "texto": "Nós tava pra derrubar uma araucária velha, das grandes, com mais de cem anos. Caiu a noite e o tronco ao lado acendeu sozinho, sem raio, sem nada. Aí o fogo se desenrolou e saiu andando que nem cobra. Largamos a serra ali mesmo. Desde aquele dia, pinheiro velho nós não derruba mais."
+  },
+  {
+    "id": "boitata-4",
+    "grupo": "boitata",
+    "npc": "vigia",
+    "titulo": "As luzes do banhado",
+    "texto": "Em noite quente, lá pros lados do banhado, aparecem umas luzinhas azuis que andam sozinhas. Se tu vai atrás, elas fogem. Se tu para, elas param. Uma vez segui até achar um terneiro atolado. Até hoje não sei se foi sorte ou se elas queriam que eu achasse."
+  },
+  {
+    "id": "anhanga-1",
+    "grupo": "anhanga",
+    "npc": "vigia",
+    "titulo": "O bicho branco voltou",
+    "texto": "Aquele vulto branco de galhada de veado que eu contei, voltou. Mas agora não fica só olhando. Anteontem ele entrou na vila de madrugada e todos os cavalos arrebentaram o cabresto. Ouvi trovão sem nuvem no céu, e ele olhou pra cima, bravo, como quem encara um inimigo."
+  },
+  {
+    "id": "anhanga-2",
+    "grupo": "anhanga",
+    "npc": "honorio",
+    "titulo": "Trovão contra sombra",
+    "texto": "Minha avó, que era neta de índio, contava que lá em cima manda o trovão e cá embaixo, no mato, manda a sombra branca. Diz que os dois brigam desde antes de ter gente na serra. Quando ronca trovoada seca em cima dos capões, é eles se medindo."
+  },
+  {
+    "id": "anhanga-3",
+    "grupo": "anhanga",
+    "npc": "anselmo",
+    "titulo": "A trilha que volta",
+    "texto": "Segui um veado branco no capão grande. Andei a tarde inteira e voltei três vezes na mesma araucária torta. Só saí quando caiu um raio perto e clareou tudo. Aí vi que a trilha que eu seguia nem existia. Quem me salvou, não sei. Mas não foi o veado."
+  },
+  {
+    "id": "anhanga-4",
+    "grupo": "anhanga",
+    "npc": "teodoro",
+    "titulo": "Coisa do capeta",
+    "texto": "Coisa do capeta Isso é coisa do capeta, Deus me livre. Aquele bicho branco é o demônio do mato. Tupã, os padres antigos diziam, é o nosso Deus, com outro nome. O resto é tentação. Pode ser, seu Teodoro. Mas o bicho nunca encostou em quem caça com respeito."
+  },
+  {
+    "id": "anhanga-5",
+    "grupo": "anhanga",
+    "npc": "lenhador",
+    "titulo": "A araucária marcada",
+    "texto": "No capão grande tem uma araucária enorme com o tronco riscado de branco. Ninguém risca aquilo. Quem encosta machado nela, o machado cega no primeiro golpe."
+  }
+]

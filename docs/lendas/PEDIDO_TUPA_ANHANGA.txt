@@ -1,0 +1,158 @@
+Continue no jogo Canyon Fly, num branch novo feat/lendas-tupa-anhanga a partir do branch das
+lendas anteriores. Reaproveite o sistema de chefões orientado a dados, a Roda de Causos, o
+Caderno de Lendas, o Respeito da Mata (do Boitatá) e as mecânicas já criadas. Não duplique
+sistemas. Leia primeiro como já existem: Tupã (personagem jogável, com raios e cocar) e o
+Anhangá (chefão, nas formas cervo branco, cervo humanoide, humano com cocar, tatu, boi e
+pirarucu). No jogo, ANHANGÁ É O RIVAL DO TUPÃ E UM CHEFÃO.
+
+=====================================================================
+PARTE 1 · AS LENDAS E A RIVALIDADE
+=====================================================================
+Tupã: nas tradições tupi-guarani, força do trovão, dos raios e da chuva, ligada à criação da
+terra e da vida. Na colonização, a imagem dele foi aproximada do Deus cristão.
+Anhangá: o nome em tupi se liga a espírito, alma, sombra errante. Muda de forma; a mais citada
+é o cervo branco de olhos de fogo. Protege a caça, as fêmeas e os filhotes, e castiga quem
+desrespeita a mata. Na colonização foi demonizado e posto como oposto de Tupã.
+
+A rivalidade no jogo:
+- Tupã é o céu: trovão, chuva, luz. Anhangá é a mata: sombra, visagem, os bichos.
+- Anhangá acha que Tupã deixou os homens tomarem conta da terra (queimadas, armadilhas,
+  derrubada de araucárias) e jurou expulsar todos da serra, homens e protetores.
+- Tupã quer o equilíbrio: proteger a mata sem deixar que Anhangá castigue inocentes.
+- Anhangá é um rival forte e orgulhoso, não um demônio. Ele tem razão em parte, mas passou
+  do limite: assusta moradores, faz caçadores e crianças se perderem, prende gente na mata.
+- Trate as duas figuras com respeito: nada de caricatura. No Caderno de Lendas, explique a
+  origem tupi-guarani e como as duas figuras foram reinterpretadas na colonização.
+
+=====================================================================
+PARTE 2 · MECÂNICAS NOVAS
+=====================================================================
+A) Visagens do Anhangá
+- Dentro da mata, ele cria trilhas falsas que levam em círculo (a mesma araucária torta
+  aparece de novo) e chamados falsos de animais e de gente pedindo socorro.
+- Pista para achar a trilha certa: pegadas reais afundam na terra; as falsas brilham de leve e
+  não fazem som. Os raios de Tupã iluminam a mata por 2 s e mostram o que é real.
+
+B) Marca do Anhangá (liga com o Respeito da Mata)
+- Abater fêmea ou filhote ou caçar demais marca o jogador por 3 noites: pegadas brancas de
+  veado aparecem ao redor dele e o cervo branco é visto ao longe, parado, olhando.
+- Jogando com qualquer personagem marcado, o Anhangá pode aparecer como emboscada à noite.
+
+C) Tempestade de Tupã
+- Clima novo: tempestade com trovões, raios ao longe e chuva forte, ligada a Tupã.
+- A chuva apaga focos de incêndio (liga com o Boitatá) e deixa poças no campo.
+
+=====================================================================
+PARTE 3 · CHEFÃO: ANHANGÁ, O RIVAL (data/chefoes/anhanga.json)
+=====================================================================
+Barra de vida normal, com o nome "Anhangá · Senhor da Mata" no topo.
+Arena: clareira antiga num capão de araucárias, à noite, névoa baixa, luar. No meio, uma
+araucária enorme com marcas brancas no tronco (o "trono" dele).
+Fases por forma (cada troca de forma vem com clarão branco e 1 s de silêncio total):
+1) "Cervo branco" (100–75%): corre em volta, investe com a galhada, cria três cópias de si
+   (só a verdadeira tem pegadas que afundam). Raio de Tupã revela a verdadeira.
+2) "As formas da mata" (75–45%): alterna entre
+   - tatu: entra no chão e surge embaixo do jogador (a terra treme e racha antes);
+   - boi: carga em linha reta que derruba;
+   - pirarucu: salta de um banhado na arena e arrasta para o raso.
+   Chama animais da mata para atrapalhar (empurram, não ferem).
+3) "O bicho branco" (45–15%): vira o cervo humanoide branco de olhos vermelhos. Luta de
+   perto, com golpes de galhada e garras, e cria visagens de moradores pedindo ajuda para
+   distrair. Rouba a luz: a cena escurece e só os olhos dele brilham.
+4) "Sombra contra trovão" (15–0%): vira a forma humana, de corpo branco e cocar vermelho.
+   Duelo final: ele lança sombras pela névoa e o jogador responde com luz e raio. Se a luta for
+   com Tupã, entra uma tempestade de verdade na arena e os raios ficam mais fortes.
+Fraquezas: luz (raios, tochas, lampião) dispersa as visagens; chuva da tempestade de Tupã
+deixa as formas mais lentas.
+Ao ser vencido: ele não morre. Cai de joelhos, a névoa sobe e ele fala (ver Parte 5).
+Depois some como cervo branco, prometendo voltar se a mata for desrespeitada.
+Se o jogador perder: acorda ao amanhecer na borda do capão, perdido, e precisa achar a
+saída por uma visagem curta. Sem game over.
+
+=====================================================================
+PARTE 4 · CAUSOS NOVOS NA RODA (NPCs que já existem; confirme os nomes)
+=====================================================================
+1. Vigia do pavilhão de pedra — "O bicho branco voltou"
+   "Aquele vulto branco de galhada de veado que eu contei, voltou. Mas agora não fica só
+    olhando. Anteontem ele entrou na vila de madrugada e todos os cavalos arrebentaram o
+    cabresto. Ouvi trovão sem nuvem no céu, e ele olhou pra cima, bravo, como quem
+    encara um inimigo."
+
+2. Seu Honório (bolicheiro) — "Trovão contra sombra"
+   "Minha avó, que era neta de índio, contava que lá em cima manda o trovão e cá embaixo,
+    no mato, manda a sombra branca. Diz que os dois brigam desde antes de ter gente
+    na serra. Quando ronca trovoada seca em cima dos capões, é eles se medindo."
+
+3. Seu Anselmo (tropeiro) — "A trilha que volta"
+   "Segui um veado branco no capão grande. Andei a tarde inteira e voltei três vezes na
+    mesma araucária torta. Só saí quando caiu um raio perto e clareou tudo. Aí vi que a
+    trilha que eu seguia nem existia. Quem me salvou, não sei. Mas não foi o veado."
+
+4. Um morador mais carola da Vila Santana (se existir um ligado à Capela Santa Ana; se não,
+   crie um NPC simples, o "Seu Teodoro", sacristão) — "Coisa do capeta"
+   "Isso é coisa do capeta, Deus me livre. Aquele bicho branco é o demônio do mato.
+    Tupã, os padres antigos diziam, é o nosso Deus, com outro nome. O resto é tentação."
+   (Esse causo mostra o olhar da época. Logo depois, o vigia responde:
+    "Pode ser, seu Teodoro. Mas o bicho nunca encostou em quem caça com respeito.")
+
+5. Lenhador — "A araucária marcada"
+   "No capão grande tem uma araucária enorme com o tronco riscado de branco. Ninguém risca
+    aquilo. Quem encosta machado nela, o machado cega no primeiro golpe."
+
+Depois dos causos, o Caderno de Lendas registra Tupã, Anhangá e a rivalidade entre os dois.
+
+=====================================================================
+PARTE 5 · MISSÃO GERAL: "A SOMBRA BRANCA"
+=====================================================================
+Liberada depois dos causos, para qualquer personagem.
+1. Uma criança da vila sumiu perto do capão grande depois de seguir um veado branco.
+2. Entrar na mata e vencer as visagens (Parte 2A) seguindo as pegadas reais.
+3. Pelo caminho, soltar animais presos em armadilhas de caçador (opcional, mas cada um solto
+   tira 5% da vida inicial do Anhangá no chefão e aumenta o Respeito da Mata).
+4. Achar a criança dormindo, sã e salva, ao pé da araucária marcada, cercada de filhotes de
+   veado. Anhangá aparece.
+5. Chefão (Parte 3).
+6. Final: vencido, ele fala: "Eu não levei a criança. Ela me seguiu porque não tinha medo.
+   São os grandes que eu quero longe: os que queimam, os que prendem os filhotes."
+   A criança volta para a vila. Recompensa: galho branco da araucária marcada (item que
+   revela visagens por 10 s) e entrada nova no Caderno de Lendas.
+
+=====================================================================
+PARTE 6 · MISSÃO EXCLUSIVA DO TUPÃ: "TROVÃO SOBRE O CAPÃO"
+=====================================================================
+Só aparece jogando com Tupã, numa noite de tempestade, depois de "A sombra branca" (ou
+direto, se o jogador escolher Tupã primeiro; ajuste os textos para os dois casos).
+1. Abertura: do alto do cânion, Tupã vê a névoa branca descendo do capão e engolindo a Vila
+   Santana. Os moradores estão presos em visagens, andando em círculo pelas ruas.
+2. Libertar 5 moradores (Seu Honório, Seu Anselmo, Dona Lurdes ou equivalente, o lenhador e o
+   sacristão): cada um está preso numa visagem diferente (a tropa perdida, o bolicho vazio, o
+   pinheiro que não cai...). Um raio no ponto certo desfaz cada visagem.
+3. No capão, Anhangá espera no trono. Antes da luta, diálogo:
+   Anhangá: "Tu deixaste eles crescerem demais, Tupã. Agora queimam o campo e prendem meus
+            filhotes. Se tu não cuidas da terra, eu cuido do meu jeito."
+   Tupã: "Castigar quem não tem culpa não é cuidar. A chuva cai pra todos, Anhangá."
+4. Chefão com a versão mais forte: mais vida, a tempestade entra na fase 4 e Anhangá usa
+   todas as formas em sequência rápida.
+5. Escolha final:
+   a) "Expulsar": Tupã bane o Anhangá para o fundo do cânion. A névoa some de vez, mas os
+      animais ficam ariscos e o Respeito da Mata cai para o meio. Anhangá jura vingança
+      (gancho para revanche futura).
+   b) "Selar um pacto": Tupã e Anhangá dividem a guarda. Tupã manda chuva quando houver
+      queimada e Anhangá só castiga quem desrespeita a mata, nunca inocentes. Recompensa:
+      poder "Chuva de Tupã" (tempestade curta que apaga fogo, cura aliados e deixa inimigos
+      lentos) e, em noites de lua, o cervo branco às vezes aparece para guiar o jogador
+      até animais feridos.
+   Salve a escolha num marcador; ela muda falas da Roda de Causos e a reação do Boitatá.
+
+=====================================================================
+REGRAS GERAIS
+=====================================================================
+- Textos em português; os gaúchos com o jeito de falar deles, sem exagero. Tupã e Anhangá
+  falam pouco, frases curtas e fortes.
+- Sem violência gráfica: o medo vem da névoa, do silêncio e das visagens.
+- Clarões de troca de forma e raios: nada de piscar rápido. Use clareamento gradual e inclua
+  a opção de reduzir flashes no menu (a mesma do Boitatá).
+- Desempenho no celular: névoa e partículas com limite, poucas luzes dinâmicas.
+- Não quebre o Lobisomem, o Gritador, o Boitatá, as missões existentes nem os saves.
+- Ao terminar, me mostre os arquivos criados e alterados, como testar e atalhos de teste
+  (ex.: tecla para começar a noite de tempestade e tecla para ir direto ao chefão).
