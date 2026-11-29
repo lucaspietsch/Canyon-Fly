@@ -59,6 +59,7 @@ export function criarCentro(M, u, dados = null){
   /* ---------- prédios em blocos ---------- */
   let pulados = 0;
   for(const [nome, x, y, w, d, alt, tipo, angG, fx0, fy0] of PRED){
+    if(!dados&&/Casa genérica branca #106/.test(nome)){pulados++;continue;}
     const a = angG * Math.PI / 180, [cx, cz] = mundo(x, y), ex = eixo(x, y, a), le = Math.hypot(ex[0], ex[1]), yaw = Math.atan2(-ex[1], ex[0]);
     if(dados && M.estrada && M.estrada.ocupa){ const ey0 = [-ex[1], ex[0]]; if([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([i, j]) => M.estrada.ocupa(cx + (ex[0] * w * i + ey0[0] * d * j) / 2, cz + (ex[1] * w * i + ey0[1] * d * j) / 2))){ pulados++; continue; } }   // vila: nada em cima da estrada do jogo
     const W = w * le, D = d * le, H = alt * U, ey = [-ex[1], ex[0]], amostra = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => Y(cx + (ex[0] * w * i + ey[0] * d * j) / 2, cz + (ex[1] * w * i + ey[1] * d * j) / 2));
@@ -249,16 +250,16 @@ export function criarCentro(M, u, dados = null){
         pos.push(...A, ...B, ...Cc, ...A, ...Cc, ...D); uvs.push(u0, 0, u0, v1, u1, v1, u0, 0, u1, v1, u1, 0); } }
     const vg = new BufferGeometry(); vg.setAttribute("position", new Float32BufferAttribute(pos, 3)); vg.setAttribute("uv", new Float32BufferAttribute(uvs, 2)); vg.computeVertexNormals();
     const favo = (cel, linha, ponto) => canvasTex(256, 148, (x, w, h) => { const s = w / 3, a = Math.sqrt(3) * s; x.fillStyle = cel; x.fillRect(0, 0, w, h);
-      x.strokeStyle = linha; x.lineWidth = 7; x.lineJoin = "round";
+      x.strokeStyle = linha; x.lineWidth = 10; x.lineJoin = "round";
       for(let i = -1; i <= 1; i++) for(let jj = -1; jj <= 1; jj++) for(const [ox, oy] of [[0, 0], [1.5 * s, a / 2]]){ const cx = i * w + ox, cy = jj * h + oy; x.beginPath();
         for(let q = 0; q <= 6; q++){ const an = q * Math.PI / 3; x[q ? "lineTo" : "moveTo"](cx + s * Math.cos(an), cy + s * Math.sin(an)); } x.stroke();
         if(ponto){ x.fillStyle = ponto; for(let q = 0; q < 6; q++){ const an = q * Math.PI / 3; x.beginPath(); x.arc(cx + s * Math.cos(an), cy + s * Math.sin(an), 5, 0, 7); x.fill(); } } } }, { repeat: [1, 1] });
-    const mapa = favo("#1f9e4e", "#b8893a", "#e9d9a0"), brilho = favo("#0b3d22", "#ffb83a", "#fff2c0");
+    const mapa = favo("#1f9e4e", "#ffdf38", "#fff2a2"), brilho = favo("#000000", "#ffe03e", "#fff6a6");
     for(const t of [mapa, brilho]){ t.wrapS = t.wrapT = RepeatWrapping; }
     const vidro = new MeshStandardMaterial({ color: 0x6fe08e, map: mapa, emissive: 0xffffff, emissiveMap: brilho, emissiveIntensity: .05, metalness: .35, roughness: .12, transparent: true, opacity: .82, side: DoubleSide, depthWrite: false });
     const telhado = new Mesh(vg, vidro); telhado.renderOrder = 2; telhado.name = "Rua Coberta — vidro verde";
-    telhado.onBeforeRender = () => { const h = M.ciclo && M.ciclo.hora ? M.ciclo.hora() : 12, noite = h < 5.8 || h >= 18, alvo = noite ? 1.7 : (h < 6.6 || h > 17.2 ? .6 : .05);
-      vidro.emissiveIntensity += (alvo - vidro.emissiveIntensity) * .04; vidro.opacity = noite ? .78 : .82; };
+    telhado.onBeforeRender = () => { const h=M.ciclo?.hora?.()??12,noite=h<5.8||h>=18,pulso=.5+.5*Math.sin(performance.now()/1000*Math.PI/4),alvo=(noite?1.6:.65)+pulso*(noite?.9:.4);
+      vidro.emissiveIntensity=alvo; vidro.opacity = noite ? .78 : .82; };
     G.add(telhado);
   }
 
@@ -272,7 +273,8 @@ export function criarCentro(M, u, dados = null){
     for(const p of pisos){ const dx = x - p.O[0], dz = z - p.O[2], a = (dx * p.av[0] + dz * p.av[1]) / p.aa, b = (dx * p.bv[0] + dz * p.bv[1]) / p.bb;
       if(Math.abs(a) <= p.L && b <= 0 && b >= -p.F) return p.y;
       if(Math.abs(a) <= 1.6 && b > 0 && b <= 3){ const t = Y(x, z); return Math.max(t + .3, p.y + (t - p.y) * (b / 3)); } }
-    return Y(x, z) + .3; };
+    return null; };
+  superficie.pisoFixo=true;
   const EX = cen.extraChao; if(EX && EX.superficies) EX.superficies.push(superficie);
   /* VILAS: o mato do parque (capim, samambaias, árvores) não nasce nas ruas nem nos quintais — mapa de células de 4 m ocupadas por casas (+6 m) e ruas (±14 m) */
   let semMato = null; const VB = M.vegetacao && M.vegetacao.base;

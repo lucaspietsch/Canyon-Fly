@@ -108,7 +108,7 @@ export function criarEstrada(M){
     S.hc = h; S.hcEf = e; S.dh = e.map((v, i) => v - (raw[i] - S.altRef) * escV());                       // quanto o eixo da pista difere do DEM cru (cortes e aterros)
   }
   const hcEm = (q) => S.hcEf[q.i] + (S.hcEf[q.i + 1] - S.hcEf[q.i]) * q.t;
-  const fino = (x, z) => ((vn(x / 55, z / 55, 11) - .5) + (vn(x / 17, z / 17, 13) - .5) * .5) * CD.ruidoFinoM * U;
+  const fino = (x, z) => ((vn(x / 55, z / 55, 11) - .5) + (vn(x / 17, z / 17, 13) - .5) * .5) * CD.ruidoFinoM * U * .4;
   const bbox = (P) => { let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; P.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }); return [x0, x1, z0, z1]; };
   /* grade espacial: cada segmento entra nas células a até CW+BORDA de distância */
   function indexa(){
@@ -136,7 +136,7 @@ export function criarEstrada(M){
   const plato = (x, z) => { const cx = Math.floor(x / 40), cz = Math.floor(z / 40), k = cx * 100003 + cz; let v = platoCache.get(k); if(v === undefined){ v = emPoli(terraPoli, (cx + .5) * 40, (cz + .5) * 40) ? 1 : 0; platoCache.set(k, v); } return v; };
 
   /* ---------- relevo do corredor (fora do platô): ondulação suave, valetas laterais e descida suave nas bordas ---------- */
-  const onda = (x, z) => ((vn(x / 1100, z / 1100, 3) - .5) * 2 + (vn(x / 330, z / 330, 5) - .5) * .7) * C.ondulacaoM * U;
+  const onda = (x, z) => ((vn(x / 1100, z / 1100, 3) - .5) * 2 + (vn(x / 330, z / 330, 5) - .5) * .7) * C.ondulacaoM * U * .35;
   function rel(x, z){
     const q = proximo(x, z); if(!q) return 0; let w = pesoDem(x, z); if(w <= 0) return 0;                                              // dentro do platô desenhado à mão: o terreno existente manda
     const fe = sst(CW, CW + BORDA, q.d); let v;
@@ -179,7 +179,7 @@ export function criarEstrada(M){
       for(let i = 0; i < 120; i++){ c.fillStyle = "rgba(210,200,185,.55)"; c.fillRect(w * .12 + Math.random() * w * .76, Math.random() * h, 1, 1); }
       c.fillStyle = "rgba(70,32,20,.3)"; c.fillRect(w * .3, 0, 3, h); c.fillRect(w * .66, 0, 3, h); c.fillStyle = "rgba(100,120,50,.45)"; c.fillRect(w * .485, 0, 4, h); }, { repeat: [1, 1] });
     tx.wrapS = tx.wrapT = 1000; tx.repeat.set(1, 1);
-    malha = new Mesh(g, new MeshStandardMaterial({ map: tx, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); malha.receiveShadow = true; malha.renderOrder = 2; malha.frustumCulled = false; cen.grupo.add(malha);
+    malha = new Mesh(g, new MeshStandardMaterial({ map: tx, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); malha.userData.pisoCaminhavel=true;malha.receiveShadow = true; malha.renderOrder = 2; malha.frustumCulled = false; cen.grupo.add(malha);
   }
   function amostra(s){
     s = Math.max(0, Math.min(S.len, s)); let i = 0; while(i < S.pts.length - 2 && S.cum[i + 1] < s) i++;

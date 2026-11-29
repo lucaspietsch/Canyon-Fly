@@ -66,7 +66,7 @@ export function criarTerreno({ g, chao, borda, caminho, texCampo, texRocha, texA
   geo.computeVertexNormals();
   const atualizaMalha = () => { const p = geo.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i); p.setY(i, chao + altura(x, z)); } p.needsUpdate = true; geo.computeVertexNormals(); };
   const mapa = texCampo(); mapa.repeat.set(larg / 9, prof / 9);
-  const terreno = new Mesh(geo, new MeshStandardMaterial({ map: mapa, roughness: 1 })); g.add(terreno);
+  const terreno = new Mesh(geo, new MeshStandardMaterial({ map: mapa, roughness: 1 })); terreno.userData.pisoCaminhavel=true;g.add(terreno);
 
   /* água: faixa que acompanha o canal, com a textura de água correndo */
   const wtex = texAgua(); wtex.repeat.set(1, 1);

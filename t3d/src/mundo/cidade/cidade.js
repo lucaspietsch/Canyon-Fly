@@ -58,7 +58,7 @@ export function criarCidade(M){
       base += L.length * 2; baseC += L.length * 4; });
     const g1 = new BufferGeometry(); g1.setAttribute("position", new Float32BufferAttribute(pos, 3)); g1.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g1.setIndex(idx); g1.computeVertexNormals();
     const g2 = new BufferGeometry(); g2.setAttribute("position", new Float32BufferAttribute(pc, 3)); g2.setIndex(ic); g2.computeVertexNormals();
-    return [new Mesh(g1, matAsfalto), new Mesh(g2, matCalcada)];
+    const malhas=[new Mesh(g1,matAsfalto),new Mesh(g2,matCalcada)];malhas.forEach(o=>o.userData.pisoCaminhavel=true);return malhas;
   }
   /* ---------- terreno ---------- */
   function terreno(u){
@@ -66,7 +66,7 @@ export function criarCidade(M){
     for(let j = 0; j <= nz; j++) for(let i = 0; i <= nx; i++){ const x = x0 + i * cel, z = z0 + j * cel, y = cen.relevo(x, z), k = .85 + .25 * hash(Math.floor(x / 90), Math.floor(z / 90), 5); pos.push(x, y - .03, z); col.push(k * .95, k, k * .8); uv.push(x / 160, z / 160);
       if(i && j){ const a = (j - 1) * (nx + 1) + i - 1, b = a + 1, c = j * (nx + 1) + i - 1, d = c + 1; idx.push(a, c, b, b, c, d); } }
     const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("color", new Float32BufferAttribute(col, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const me = new Mesh(g, matChao); me.receiveShadow = true; return me;
+    const me = new Mesh(g, matChao);me.userData.pisoCaminhavel=true; me.receiveShadow = true; return me;
   }
   /* ---------- praça central provisória ---------- */
   function praca(u){

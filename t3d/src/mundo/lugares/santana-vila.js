@@ -1,3 +1,5 @@
+import {idaEVolta,giraPara} from '../historico/percursos.js';
+import {apoiaPes} from '../superficie.js';
 import { Group, Mesh, BoxGeometry, CylinderGeometry, ConeGeometry, PlaneGeometry, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, Matrix4, Quaternion, Euler, Vector3, RepeatWrapping } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
@@ -5,7 +7,7 @@ import { U } from "../config.js";
 import { dentroPoli, inset } from "./util.js";
 import { latLonParaMundo } from "../resgate/kml.js";
 import { ENTORNO_KML } from "../dados/entorno-raia.js";
-import { criarGaucho } from "../historico/gauchos.js";
+import { criarGaucho,PILCHAS } from "../historico/gauchos.js";
 import { quadrupede } from "./hipica.js";
 
 /* ============================================================================================================
@@ -64,7 +66,7 @@ export function criarVilaSantana(M, { poli, raia }){
       for(const s of [-1, 1]){ const x = L[i][0] + px * w * s, z = L[i][1] + pz * w * s; pos.push(x, Y(x, z) + dy, z); } if(i){ const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
     const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
   const terra = new MeshStandardMaterial({ color: 0x9b7b55, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), sulco = new MeshStandardMaterial({ color: 0x7e6142, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  ruas.forEach(r => { G.add(new Mesh(fita(r.pts, meia, 0, .14), terra)); for(const o of [-1.1, 1.1]){ const L = r.pts.map((p, i) => { const a = r.pts[Math.max(0, i - 1)], b = r.pts[Math.min(r.pts.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1; return [p[0] - tz / l * o * U, p[1] + tx / l * o * U]; }); G.add(new Mesh(fita(L, .25 * U, 0, .17), sulco)); } });
+  ruas.forEach(r => { const pisoRua=new Mesh(fita(r.pts,meia,0,.14),terra);pisoRua.userData.pisoCaminhavel=true;G.add(pisoRua); for(const o of [-1.1, 1.1]){ const L = r.pts.map((p, i) => { const a = r.pts[Math.max(0, i - 1)], b = r.pts[Math.min(r.pts.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1; return [p[0] - tz / l * o * U, p[1] + tx / l * o * U]; }); G.add(new Mesh(fita(L, .25 * U, 0, .17), sulco)); } });
   /* ---------- montagem dos prédios (geometrias juntadas por cor) ---------- */
   const tab = canvasTex(128, 128, (c, w, h) => { c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); for(let y = 0; y < h; y += 16){ c.fillStyle = "rgba(0,0,0," + (.06 + Math.random() * .1) + ")"; c.fillRect(0, y, w, 16); c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, y + 15, w, 1); for(let k = 0; k < 3; k++){ c.fillStyle = "rgba(60,30,10,.18)"; c.fillRect(Math.random() * w, y + 3 + Math.random() * 10, 10 + Math.random() * 20, 1); } } }, { repeat: [1, 1] });
   tab.wrapS = tab.wrapT = RepeatWrapping;
@@ -225,9 +227,9 @@ export function criarVilaSantana(M, { poli, raia }){
     { id: "t-mano", nome: "Mano Velho", papel: "Tropeiro", camisa: 0x8a7c66, bombacha: 0xbcae90, chapeu: 0x3a3028, lenco: 0x8a2a20, poncho: 0x5c4c3c, barba: true, pele: 0x9a6a48 } ];
   const FALAS = ["Buenas, vivente! Chegue e se aprochegue.", "Bah, que sol lindo pra uma carreira na raia, tchê.", "Mate tá pronto, quer uma cuia?", "Cuidado com a mula lunanca da tropa do Zeca.", "Domingo tem carreira de cancha reta. Aposta é no tordilho!", "Aqui na Santana todo mundo se conhece pelo cavalo."];
   const pessoas = [], hots = [];
-  function poeGaucho(d, x, z, rumo, anda){ let p; try{ p = criarGaucho(M.H, d); }catch(err){ return null; } p.g.position.set(x, Y(x, z) + .05, z); p.g.rotation.y = rumo; G.add(p.g);
+  function poeGaucho(d, x, z, rumo, anda){ d={...d,camisa:PILCHAS[pessoas.length%3],poncho:d.poncho?PILCHAS[(pessoas.length+1)%3]:null};let p; try{ p = criarGaucho(M.H, d); }catch(err){ return null; } p.g.position.set(x, Y(x, z) + .05, z); p.g.rotation.y = rumo; G.add(p.g);
     const o = { p, d, x, z, rumo, anda, t: rnd() * 10, dir: 1, ini: null, fim: null }; pessoas.push(o);
-    if(!anda){ const h = { id: "vs-" + d.id, x, z, r: 3 * U, rotulo: () => d.nome + " · " + d.papel, acao: () => { if(M.terminal) M.terminal.msg("info", d.nome + ": “" + pick(FALAS) + "”"); if(M.ctx) M.ctx.mostraAviso(d.nome + " · " + d.papel); } }; cen.hotspots.push(h); hots.push(h); }
+    { const h = { id: "vs-" + d.id, x, z, r: 3 * U, rotulo: () => d.nome + " · " + d.papel, acao: () => {o.conversa=o.t+5;if(o.tropa)tropa.pausa=5; if(M.terminal) M.terminal.msg("info", d.nome + ": “" + pick(FALAS) + "”"); if(M.ctx) M.ctx.mostraAviso(d.nome + " · " + d.papel); } }; o.hotspot=h;cen.hotspots.push(h); hots.push(h); }
     return o; }
   /* parados nas varandas (na frente das placas) e alguns andando pela rua principal */
   placas.filter(q => !q.porteira).slice(0, 5).forEach((q, i) => { const d = GENTE[i]; const x = q.x + Math.sin(q.yaw) * 3.2 * U + Math.cos(q.yaw) * ent(-2, 2) * U, z = q.z + Math.cos(q.yaw) * 3.2 * U - Math.sin(q.yaw) * ent(-2, 2) * U; poeGaucho(d, x, z, q.yaw, false); });
@@ -246,19 +248,22 @@ export function criarVilaSantana(M, { poli, raia }){
   for(let k = 0; k < 3; k++){ const q = quadrupede({ mula: true, carga: true, pelo: [0x6a5a4a, 0x5a4a3c, 0x7a6a58][k], crina: 0x3a3028 }); G.add(q.g); tropa.membros.splice(1, 0, { tipo: "m", q }); }
   const comprimento = (() => { let L = 0; for(let i = 1; i < R0.length; i++) L += Math.hypot(R0[i][0] - R0[i - 1][0], R0[i][1] - R0[i - 1][1]); return L; })();
   function noCaminho(s, lateral){ s = Math.max(0, Math.min(comprimento - .01, s)); let acc = 0; for(let i = 1; i < R0.length; i++){ const a = R0[i - 1], b = R0[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if(acc + l >= s){ const t = (s - acc) / l, tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; return { x: a[0] + (b[0] - a[0]) * t - tz * lateral, z: a[1] + (b[1] - a[1]) * t + tx * lateral, yaw: Math.atan2(tx, tz) }; } acc += l; } const z = R0[R0.length - 1]; return { x: z[0], z: z[1], yaw: 0 }; }
-  pessoas.filter(o => o.anda && !o.tropa).forEach((o, i) => { o.s = comprimento * (.25 + i * .3); o.dir = i % 2 ? 1 : -1; });
-  tropa.s = comprimento * .1;
-  function tick(dt, J){
-    if(!J || Math.hypot(J.x - cx0, J.z - cz0) > 700 * U) return;
-    for(const o of pessoas){ o.t += dt;
-      if(o.anda && !o.tropa){ o.s += o.dir * o.vel * dt; if(o.s > comprimento - 5 * U || o.s < 5 * U) o.dir = -o.dir; const p = noCaminho(o.s, o.lado); o.p.g.position.set(p.x, Y(p.x, p.z) + .05, p.z); o.p.g.rotation.y = p.yaw + (o.dir < 0 ? Math.PI : 0); o.p.tick(o.t, true); }
-      else if(!o.anda) o.p.tick(o.t, false); }
-    amarrados.forEach(q => q.anima(dt, 0));
-    tropa.s += tropa.dir * tropa.vel * dt; if(tropa.s > comprimento - 10 * U || tropa.s < 8 * U * tropa.membros.length){ tropa.dir = -tropa.dir; }
-    tropa.membros.forEach((m, i) => { const s = tropa.s - tropa.dir * i * 4 * U, p = noCaminho(s, (meia - 2.2 * U) * -1), rot = p.yaw + (tropa.dir < 0 ? Math.PI : 0), y = Y(p.x, p.z) + .05;
-      if(m.tipo === "g"){ m.o.p.g.position.set(p.x, y, p.z); m.o.p.g.rotation.y = rot; m.o.t += dt; m.o.p.tick(m.o.t, true); } else { m.q.g.position.set(p.x, y + .05, p.z); m.q.g.rotation.y = rot; m.q.anima(dt, tropa.vel); } });
+  const percurso=idaEVolta(R0,Math.max(U,meia-2.2*U));
+  pessoas.filter(o=>o.anda&&!o.tropa).forEach((o,i)=>o.s=percurso.comprimento*(.22+i*.27));
+  tropa.s=percurso.comprimento*.12;
+  function ator(o,p,dt,anda){o.p.g.position.set(p.x,cen.chao(p.x,p.z,1e9)+.05,p.z);o.p.g.rotation.y=giraPara(o.p.g.rotation.y,p.yaw,dt,5);o.p.tick(o.t,anda,{conversa:o.t<(o.conversa||0)});apoiaPes(o.p.rig,cen.chao);if(o.hotspot){o.hotspot.x=p.x;o.hotspot.z=p.z;}}
+  function tick(dt,J){
+    if(!J||Math.hypot(J.x-cx0,J.z-cz0)>700*U)return;dt=Math.min(dt,.25);
+    for(const o of pessoas){o.t+=dt;if(o.tropa)continue;
+      if(o.anda){const anda=o.t>=(o.conversa||0);if(anda)o.s+=o.vel*dt;ator(o,percurso.ponto(o.s),dt,anda);}
+      else ator(o,{x:o.x,z:o.z,yaw:o.t<(o.conversa||0)?Math.atan2(J.x-o.x,J.z-o.z):o.rumo},dt,false);
+    }
+    amarrados.forEach(q=>{q.g.position.y=cen.chao(q.g.position.x,q.g.position.z,1e9)+.05;q.anima(dt,0);});
+    tropa.pausa=Math.max(0,(tropa.pausa||0)-dt);if(!tropa.pausa)tropa.s+=tropa.vel*dt;
+    tropa.membros.forEach((m,i)=>{const p=percurso.ponto(tropa.s-i*4*U);if(m.tipo==='g'){ator(m.o,p,dt,!tropa.pausa);}else{m.q.g.position.set(p.x,cen.chao(p.x,p.z,1e9)+.05,p.z);m.q.g.rotation.y=giraPara(m.q.g.rotation.y,p.yaw,dt,4);m.q.anima(dt,tropa.pausa?0:tropa.vel);}});
   }
+
   colisores.forEach(k => cen.colisores.push(k));
   const dispose = () => { hots.forEach(h => { const i = cen.hotspots.indexOf(h); if(i >= 0) cen.hotspots.splice(i, 1); }); pessoas.forEach(o => o.p.dispose && o.p.dispose()); colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(VB && VB.excluir){ const i = VB.excluir.indexOf(semMato); if(i >= 0) VB.excluir.splice(i, 1); } G.traverse(o => { if(o.geometry) o.geometry.dispose(); }); };
-  return { g: G, dispose, tick, ruas, marcos, ruasReais: ruas.filter(r => r.nome).map(r => ({ nome: r.nome, n: r.pts.length, pts: r.pts })), pessoas, tropa, info: () => "Vila Santana: " + ruas.length + " ruas, " + ocup.length + " construções", centro: meio };
+  return { g: G, dispose, tick, ruas, marcos, ruasReais: ruas.filter(r => r.nome).map(r => ({ nome: r.nome, n: r.pts.length, pts: r.pts })), pessoas, tropa,percurso, info: () => "Vila Santana: " + ruas.length + " ruas, " + ocup.length + " construções", centro: meio };
 }

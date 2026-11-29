@@ -1,5 +1,5 @@
 import { InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Color, DataTexture, RGBAFormat, RepeatWrapping, DynamicDrawUsage } from "three";
-import { criarGeometriasPessoas } from "./geometrias.js";
+import {perfilCorpo, criarGeometriasPessoas } from "./geometrias.js";
 import { texLogo, LOGO_ASPECTO } from "../icmbio/logo.js";
 import { texTag } from "../resgate/tags.js";
 
@@ -16,22 +16,25 @@ const std = (o = {}) => new MeshStandardMaterial({ roughness: .92, metalness: 0,
 const LOGO_PEITO_W = .52, LOGO_COSTAS_W = 1.2;
 const tagMat = (t, l) => new MeshBasicMaterial({ map: texTag(t, l), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 
-export function criarPessoas(pai, MAX){
+export function criarPessoas(pai, MAX,opcoes={}){
+  const proprio=[];const geo={...GEO};if(opcoes.pilcha){geo.perna=perfilCorpo([[-1.2,0,0],[-1.12,.23,.23],[-.8,.39,.37],[-.4,.43,.40],[0,.28,.29],[.08,0,0]],16);proprio.push(geo.perna);}
+
   const mk = (geo, { material = std(), sombra = false, n = MAX } = {}) => { const im = new InstancedMesh(geo, material, n); im.instanceMatrix.setUsage(DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = sombra; im.setColorAt(0, new Color(1, 1, 1)); im.instanceColor.setUsage(DynamicDrawUsage); pai.add(im); return im; };
   const dados=new Uint8Array(64*64*4);for(let i=0;i<64*64;i++){const v=240+((i*37+(i>>6)*17)%15);dados.set([v,v,v,255],i*4);}const trama=new DataTexture(dados,64,64,RGBAFormat);trama.wrapS=trama.wrapT=RepeatWrapping;trama.repeat.set(3,3);trama.needsUpdate=true;const tecido=()=>std({map:trama,bumpMap:trama,bumpScale:.003});
   const IM = {
-    perna: mk(GEO.perna, { sombra: true, n: MAX * 2 }), canela: mk(GEO.canela, { sombra: true, n: MAX * 2 }), bota: mk(GEO.bota, { n: MAX * 2 }), tronco: mk(GEO.tronco, { sombra: true,material:tecido() }), colete: mk(GEO.colete), braco: mk(GEO.braco, { sombra: true, n: MAX * 2 }), antebraco: mk(GEO.antebraco, { sombra: true, n: MAX * 2 }), mao: mk(GEO.mao, { n: MAX * 2 }),
-    cabeca: mk(GEO.cabeca, { sombra: true }), pescoco: mk(GEO.pescoco), rosto: mk(GEO.rosto, { material: std({ vertexColors: true, roughness: .72 }) }), cabelo: mk(GEO.cabelo), rabo: mk(GEO.rabo), chapeu: mk(GEO.chapeu), bone: mk(GEO.bone), mochila: mk(GEO.mochila,{material:tecido()}), garrafa: mk(GEO.garrafa), bastao: mk(GEO.bastao),
-    jaqueta:mk(GEO.jaqueta,{material:tecido()}),alcas:mk(GEO.alcas,{material:tecido()}),fecho:mk(GEO.fecho,{material:std({color:0xbfc4b8,metalness:.3})}),gorro:mk(GEO.gorro,{material:tecido()}),camera:mk(GEO.camera,{material:std({vertexColors:true,roughness:.55})}),
-    celular: mk(GEO.celular, { material: std({ color: 0x15171a, roughness: .3 }) }), binoculo: mk(GEO.binoculo, { material: std({ color: 0x222426 }) }), prancheta: mk(GEO.prancheta), radio: mk(GEO.radio, { material: std({ color: 0x1b1c1e }) }),
-    logoCostas: mk(GEO.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) }),
-    capacete: mk(GEO.capacete, { material: std({ color: 0xffffff, roughness: .25, metalness: .1 }) }),
-    faixa: mk(GEO.faixa, { material: new MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .3, emissive: 0x2a2a2a }), n: MAX * 8 }),
-    tagCostasBomb: mk(GEO.logo, { material: tagMat("bomb", "costas"), n: 6 }), tagPeitoBomb: mk(GEO.logo, { material: tagMat("bomb", "peito"), n: 6 }),
-    tagCostasResg: mk(GEO.logo, { material: tagMat("resg", "costas"), n: 10 }), tagPeitoResg: mk(GEO.logo, { material: tagMat("resg", "peito"), n: 10 }),
-    tagCostasEnf: mk(GEO.logo, { material: tagMat("enf", "costas"), n: 10 }), tagPeitoEnf: mk(GEO.logo, { material: tagMat("enf", "peito"), n: 10 }),
-    logoPeito: mk(GEO.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) })
+    perna: mk(geo.perna, { sombra: true, n: MAX * 2 }), canela: mk(geo.canela, { sombra: true, n: MAX * 2 }), bota: mk(geo.bota, { n: MAX * 2 }), tronco: mk(geo.tronco, { sombra: true,material:tecido() }), colete: mk(geo.colete), braco: mk(geo.braco, { sombra: true, n: MAX * 2 }), antebraco: mk(geo.antebraco, { sombra: true, n: MAX * 2 }), mao: mk(geo.mao, { n: MAX * 2 }),
+    cabeca: mk(geo.cabeca, { sombra: true }), pescoco: mk(geo.pescoco), rosto: mk(geo.rosto, { material: std({ vertexColors: true, roughness: .72 }) }), cabelo: mk(geo.cabelo), rabo: mk(geo.rabo), chapeu: mk(geo.chapeu), bone: mk(geo.bone), mochila: mk(geo.mochila,{material:tecido()}), garrafa: mk(geo.garrafa), bastao: mk(geo.bastao),
+    jaqueta:mk(geo.jaqueta,{material:tecido()}),alcas:mk(geo.alcas,{material:tecido()}),fecho:mk(geo.fecho,{material:std({color:0xbfc4b8,metalness:.3})}),gorro:mk(geo.gorro,{material:tecido()}),camera:mk(geo.camera,{material:std({vertexColors:true,roughness:.55})}),
+    celular: mk(geo.celular, { material: std({ color: 0x15171a, roughness: .3 }) }), binoculo: mk(geo.binoculo, { material: std({ color: 0x222426 }) }), prancheta: mk(geo.prancheta), radio: mk(geo.radio, { material: std({ color: 0x1b1c1e }) }),
+    logoCostas: mk(geo.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) }),
+    capacete: mk(geo.capacete, { material: std({ color: 0xffffff, roughness: .25, metalness: .1 }) }),
+    faixa: mk(geo.faixa, { material: new MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .3, emissive: 0x2a2a2a }), n: MAX * 8 }),
+    tagCostasBomb: mk(geo.logo, { material: tagMat("bomb", "costas"), n: 6 }), tagPeitoBomb: mk(geo.logo, { material: tagMat("bomb", "peito"), n: 6 }),
+    tagCostasResg: mk(geo.logo, { material: tagMat("resg", "costas"), n: 10 }), tagPeitoResg: mk(geo.logo, { material: tagMat("resg", "peito"), n: 10 }),
+    tagCostasEnf: mk(geo.logo, { material: tagMat("enf", "costas"), n: 10 }), tagPeitoEnf: mk(geo.logo, { material: tagMat("enf", "peito"), n: 10 }),
+    logoPeito: mk(geo.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) })
   };
+  if(opcoes.pilcha)for(const k of ['tronco','perna','canela','braco','antebraco','colete'])IM[k].material.userData.semSepia=true;
   const CAB = new Color(); const n = {}; Object.keys(IM).forEach(k => { n[k] = 0; IM[k].name = "npc-" + k; });
   const raiz = new Matrix4(), alto = new Matrix4(), t1 = new Matrix4(), t2 = new Matrix4(), t3 = new Matrix4(), out = new Matrix4(), cabM = new Matrix4(), braM = new Matrix4(), joelhoM = new Matrix4(), cotoveloM = new Matrix4();
   const pr = (m, x, y, z) => m.makeTranslation(x, y, z);
@@ -103,5 +106,5 @@ export function criarPessoas(pai, MAX){
 
   function inicia(){ Object.keys(n).forEach(k => { n[k] = 0; }); }
   function fim(){ Object.keys(IM).forEach(k => { const im = IM[k]; im.count = n[k]; im.instanceMatrix.needsUpdate = true; if(im.instanceColor) im.instanceColor.needsUpdate = true; }); }
-  return { IM, escreve, inicia, fim, n, setSombras(on){ ["perna", "canela", "tronco", "braco", "antebraco", "cabeca"].forEach(k => { IM[k].castShadow = on; }); } };
+  return { IM, escreve, inicia, fim, n,dispose(){Object.values(IM).forEach(im=>{im.removeFromParent();im.dispose();im.material.dispose();});proprio.forEach(g=>g.dispose());trama.dispose();}, setSombras(on){ ["perna", "canela", "tronco", "braco", "antebraco", "cabeca"].forEach(k => { IM[k].castShadow = on; }); } };
 }

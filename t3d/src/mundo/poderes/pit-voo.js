@@ -1,19 +1,16 @@
-import { Group, Mesh, SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, PlaneGeometry, MeshBasicMaterial, MeshStandardMaterial, AdditiveBlending, DoubleSide, PointLight, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3 } from "three";
+import {criarRastrosPit} from './pit-rastros.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { InstancedMesh, Matrix4, Ray, Box3, Group, Mesh, SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, PlaneGeometry, MeshBasicMaterial, MeshStandardMaterial, AdditiveBlending, DoubleSide, PointLight, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3 } from "three";
 import { alvosEmCone } from "./combate.js";
 import { U } from "../config.js";
 
-/* ============================================================================================================
-   PIT EM VOO (pedido do Lucas, estilo homem de ferro):
-   • POSE: parado no ar = EM PÉ · indo para a frente = corpo inclinado quase na horizontal (um pouco na diagonal) ·
-     acelerando (Espaço) = TOTALMENTE horizontal, com JATOS azul-violeta nas botas e nas palmas das mãos.
-   • PODERES NO AR:  A enxame de 50 microdrones-mosca explosivos · S holograma de um avião monomotor (turboélice de ataque) com
-     metralhadora .50 de verdade · D drones reais com metralhadora · F cães-robô no chão com metralhadora; a cada 3 s soltam um
-     SCAN (pulso azul que corre pelo relevo) e os sinais aparecem no mapa · G aura azul com choquinhos violeta: Espaço fica 3× mais rápido.
-     Pousar: G duas vezes seguidas (desliga a aura e pousa) ou L.
-   ============================================================================================================ */
+/* Voo de Pit: W/S altitude · A/D rotação visual · E turbo 3×.
+   Q invoca/lança o enxame, 1 escolhe o poder. Espaço aumenta as chamas.
+   Efeito supersônico acima de 1.200 km/h; aura ramificada em geometria reutilizada. */
 export function criarPitVoo(M, X, P){
   const S = { pitch: 0, aura: false, enxame: [], aviao: null, drones: [], caes: [], scans: [], jatos: null, auraFx: null, t: 0 };
   const G = new Group(); G.name = "pit-voo"; M.cen.grupo.add(G);
+  const rastros=criarRastrosPit(G);
   const voando = () => P.mobilidade.voando();
   const J0 = () => M.jogador();
   const mira = J => ({ ...J, yaw: Number.isFinite(J.camYaw) ? J.camYaw + Math.PI : J.yaw });
@@ -25,47 +22,93 @@ export function criarPitVoo(M, X, P){
   const alvoY = a => { const p = a.pos(); return { x: p.x, y: (p.y ?? X.chao(p.x, p.z)) + (a.alturaM || 1.4) * U, z: p.z }; };
   function rajada(o, a, cor){ const p = alvoY(a); tracante(o, { x: p.x + (Math.random() - .5) * U, y: p.y + (Math.random() - .5) * U, z: p.z + (Math.random() - .5) * U }, cor); if(a.dano) a.dano(.5); else a.aoFlecha?.({ danoInimigo: .5 }); X.luzFx(p.x, p.y, p.z, 0xffc060, 2, 6 * U, .06); }
   function explosao(x, y, z, r = 2.5){ X.luzFx(x, y, z, 0xff9a3a, 4, 12 * U, .25); const b = new Mesh(new SphereGeometry(1, 10, 8), new MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: .85, blending: AdditiveBlending, depthWrite: false })); b.position.set(x, y, z); b.scale.setScalar(.3 * U); add(b); X.S.fx.push({ t: 0, vida: .35, g: b, pulso: r * U });
-    for(const a of hostis()){ const p = a.pos(); if(Math.hypot(p.x - x, p.z - z) < (r + (a.raioM || 1)) * U){ if(a.dano) a.dano(1); else a.aoFlecha?.({ danoInimigo: 1 }); } } }
+    for(const a of hostis()){ const p = a.pos(); if(Math.hypot(p.x-x,(p.y??X.chao(p.x,p.z))+1.2*U-y,p.z-z) < (r + (a.raioM || 1)) * U){ if(a.dano) a.dano(1); else a.aoFlecha?.({ danoInimigo: 1 }); } } }
 
   /* ---------- jatos azul-violeta (botas e palmas) e aura ---------- */
   function rig(){ const am = M.H && M.H.andarMod, A = am && am.avatar ? am.avatar() : (M.ctx && M.ctx.avatar ? M.ctx.avatar() : null); return A && A.av ? A : null; }
   function criaJatos(A){ const peças = []; const jato = (pai, y, esc) => { const g = new Group(); g.position.y = y; pai.add(g);
       const n = new Mesh(new ConeGeometry(.22 * esc, 1.6 * esc, 10, 1, true), new MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: .85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); n.rotation.x = Math.PI; n.position.y = -.8 * esc; g.add(n);
       const c = new Mesh(new ConeGeometry(.1 * esc, 1.0 * esc, 8, 1, true), new MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: .95, blending: AdditiveBlending, depthWrite: false })); c.rotation.x = Math.PI; c.position.y = -.5 * esc; g.add(c);
-      const l = new PointLight(0x6a7cff, 0, 6 * U); g.add(l); peças.push({ g, n, c, l }); return g; };
+      const l = new PointLight(0x6a7cff, 0, 6 * U); g.add(l); peças.push({ g, n, c, l,yn:n.position.y,yc:c.position.y }); return g; };
     A.pernasA.joelho.forEach(j => jato(j, -1.05, 1.3)); [A.bD.mao, A.bE.mao].forEach(m => jato(m, -.55, .8));
     /* aura azul + choquinhos violeta */
     const aura = new Mesh(new SphereGeometry(1, 18, 12), new MeshBasicMaterial({ color: 0x3a8cff, transparent: true, opacity: .18, blending: AdditiveBlending, depthWrite: false })); aura.scale.set(1.6, 3.2, 1.6); aura.position.y = 2.4; A.av.add(aura);
-    const choques = []; for(let k = 0; k < 6; k++){ const m = new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(), new Vector3(.3, .4, 0), new Vector3(0, .8, .2)]), 6, .025, 4, false), new MeshBasicMaterial({ color: 0xc070ff, transparent: true, opacity: 1, blending: AdditiveBlending, depthWrite: false })); A.av.add(m); choques.push(m); }
+    const choques=[];
+    for(let k=0;k<6;k++){const partes=[],base=[];for(let i=0;i<6;i++)base.push(new Vector3(Math.sin(i*2.4+k)*.30,.35+i*.72,Math.cos(i*1.8+k)*.22));
+      const ramo=(pts,r)=>partes.push(new TubeGeometry(new CatmullRomCurve3(pts),8,r,4,false));ramo(base,.024);
+      for(let j=1;j<5;j++){const a=base[j],s=j%2?1:-1,b=a.clone().add(new Vector3(s*.42,.3,.12)),c=b.clone().add(new Vector3(s*.32,.25,-.16));ramo([a,b,c],.010);for(const q of [-1,1])ramo([b,b.clone().add(new Vector3(q*.22,.24,.20)),c.clone().add(new Vector3(q*.30,.30,.20))],.0035);}
+      const m=new Mesh(mergeGeometries(partes),new MeshBasicMaterial({color:0xc070ff,transparent:true,opacity:1,blending:AdditiveBlending,depthWrite:false}));partes.forEach(g=>g.dispose());m.position.set(Math.sin(k)*1.15,0,Math.cos(k)*1.15);A.av.add(m);choques.push(m);
+    }
     S.jatos = { peças, av: A.av }; S.auraFx = { aura, choques }; jatosVis(0); auraVis(false); }
-  function jatosVis(k){ if(!S.jatos) return; S.jatos.peças.forEach((p, i) => { p.g.visible = k > .02; const f = .7 + .3 * Math.sin(S.t * 40 + i); p.n.scale.set(1, k * f * (i < 2 ? 1.4 : 1), 1); p.c.scale.set(1, k * f, 1); p.l.intensity = 3 * k; }); }
+  function jatosVis(k){ if(!S.jatos) return; S.jatos.peças.forEach((p, i) => { p.g.visible = k > .02; const f = .7 + .3 * Math.sin(S.t * 40 + i); p.n.scale.set(1, k * f * (i < 2 ? 1.4 : 1), 1); p.c.scale.set(1, k * f, 1);p.n.position.y=p.yn*k*f*(i<2?1.4:1);p.c.position.y=p.yc*k*f; p.l.intensity = Math.min(4,3*k); }); }
   function auraVis(on){ if(!S.auraFx) return; S.auraFx.aura.visible = on; S.auraFx.choques.forEach(c => c.visible = on); }
-  function animaAura(){ if(!S.aura || !S.auraFx) return; S.auraFx.aura.material.opacity = .14 + .08 * Math.sin(S.t * 6); S.auraFx.choques.forEach((c, k) => { if(Math.random() < .35){ const pts = []; let x = (Math.random() - .5) * 2, y = .5 + Math.random() * 4, z = (Math.random() - .5) * 2; for(let q = 0; q < 4; q++){ pts.push(new Vector3(x, y, z)); x += (Math.random() - .5) * .8; y += (Math.random() - .5) * .8; z += (Math.random() - .5) * .8; } c.geometry.dispose(); c.geometry = new TubeGeometry(new CatmullRomCurve3(pts), 8, .03, 4, false); } c.material.opacity = Math.random() < .5 ? 1 : .2; void k; }); }
+  function animaAura(on=S.aura){if(!on||!S.auraFx)return;S.auraFx.aura.material.opacity=.14+.06*Math.sin(S.t*6);S.auraFx.choques.forEach((c,k)=>{c.rotation.y=S.t*.8+k;c.rotation.z=Math.sin(S.t*2+k)*.12;c.material.opacity=.45+.5*Math.abs(Math.sin(S.t*17+k*2.3));});}
+
 
   /* ---------- pose em voo (roda depois da pose de caminhada) ---------- */
   function pose(dt){ const A = rig(); if(!A) return; const J = J0(); if(!S.jatos || S.jatos.av !== A.av) criaJatos(A);
-    if(!voando()){ if(S.pitch !== 0){ S.pitch = 0; A.av.rotation.x = 0; } jatosVis(0); auraVis(false); return; }
-    const turbo = !!(J && J.turboVoo), mov = !!(J && J.movVoo), alvo = turbo ? 1.52 : mov ? 1.12 : 0;
-    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch; A.av.position.y += Math.sin(S.pitch) * 2.2;
+    const espaco=!!M.H?.andarMod?.teclas?.has("Space");S.chamaEspaco=espaco;
+    if(!voando()){ if(S.pitch !== 0){ S.pitch = 0; A.av.rotation.x = 0; } jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
+    const turbo = !!(J && J.turboVoo), mov = Math.abs(J?.vel||0)>.5,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo = descendo?(mov?2.1:2.7):turbo ? 1.52 : mov ? 1.12 : 0;
+    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.y=(J?.yaw||0)+(P.mobilidade.S.corpoYaw||0); A.av.position.y += Math.sin(S.pitch) * 2.2;
     const k = S.pitch / 1.52;
     for(const q of A.pernasA.quadril){ q.rotation.x = -.15 * (1 - k); q.rotation.z = 0; } for(const j of A.pernasA.joelho) j.rotation.x = .25 * (1 - k);
     if(turbo){ A.bD.pv.rotation.set(.15, 0, -.18); A.bE.pv.rotation.set(.15, 0, .18); A.bD.co.rotation.set(0, 0, 0); A.bE.co.rotation.set(0, 0, 0); }
     else if(mov){ A.bD.pv.rotation.set(.35, 0, -.35); A.bE.pv.rotation.set(.35, 0, .35); A.bD.co.rotation.set(-.2, 0, 0); A.bE.co.rotation.set(-.2, 0, 0); }
     else { A.bD.pv.rotation.set(-.15, 0, -.55); A.bE.pv.rotation.set(-.15, 0, .55); A.bD.co.rotation.set(-.3, 0, 0); A.bE.co.rotation.set(-.3, 0, 0); }
-    jatosVis(turbo ? 1 : mov ? .35 : .15); auraVis(S.aura); animaAura(); }
+    const kmh=Math.abs(J?.vel||0)/U*3.6;S.kmh=kmh;S.chama=(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500);jatosVis(S.chama); auraVis(S.aura||turbo); animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J?.yaw||0); }
 
-  /* ---------- A: enxame de 50 microdrones-mosca explosivos ---------- */
+  /* ---------- Q: enxame de 50 microdrones-mosca explosivos ---------- */
   const corpoMosca = new SphereGeometry(.12 * U, 6, 4), matMosca = new MeshStandardMaterial({ color: 0x1a1d22, metalness: .7, roughness: .4, emissive: 0x2a60ff, emissiveIntensity: .6 }), asaMosca = new PlaneGeometry(.22 * U, .1 * U), matAsa = new MeshBasicMaterial({ color: 0x9ec8ff, transparent: true, opacity: .5, side: DoubleSide, depthWrite: false });
-  function enxame(J){ const Jm = mira(J), alvos = alvosEmCone(X.S.alvos, Jm, 70 * U, 45, ["inimigo", "guardiao"]), f = [Math.sin(Jm.yaw), Math.cos(Jm.yaw)];
-    for(let i = 0; i < 50; i++){ const g = new Group(), c = new Mesh(corpoMosca, matMosca); g.add(c); for(const s of [-1, 1]){ const a = new Mesh(asaMosca, matAsa); a.position.x = s * .14 * U; g.add(a); }
-      g.position.set(J.x + (Math.random() - .5) * 3 * U, J.y + (2 + Math.random() * 3) * U, J.z + (Math.random() - .5) * 3 * U); add(g);
-      S.enxame.push({ g, alvo: alvos.length ? alvos[i % alvos.length] : null, t: 0, v: (22 + Math.random() * 10) * U, f, fase: Math.random() * 6, dest: { x: J.x + f[0] * (40 + Math.random() * 20) * U, z: J.z + f[1] * (40 + Math.random() * 20) * U } }); }
-    X.msg("sobrenatural", "Enxame! 50 microdrones-mosca saem zunindo do CardPuter" + (alvos.length ? " atrás de " + alvos.length + " alvo(s)." : ".")); M.ctx?.mostraAviso("Enxame de 50 microdrones"); return true; }
-  function tickEnxame(dt){ S.enxame = S.enxame.filter(m => { m.t += dt; const p = m.g.position, a = m.alvo && !m.alvo.morto ? alvoY(m.alvo) : { x: m.dest.x, y: X.chao(m.dest.x, m.dest.z) + .5 * U, z: m.dest.z };
-      const dx = a.x - p.x, dy = a.y - p.y, dz = a.z - p.z, d = Math.hypot(dx, dy, dz), st = Math.min(d, m.v * dt); p.x += dx / d * st + Math.sin(m.t * 17 + m.fase) * .15 * U; p.y += dy / d * st + Math.cos(m.t * 13 + m.fase) * .15 * U; p.z += dz / d * st; m.g.lookAt(a.x, a.y, a.z); m.g.children[1].rotation.y = m.g.children[2].rotation.y = Math.sin(m.t * 80) * .8;
-      if(d < 1.2 * U || m.t > 6){ explosao(p.x, p.y, p.z, 2.2); G.remove(m.g); return false; } return true; }); }
+  const MAX_ENXAME_MS=200/3.6,ALCANCE_MIRA=500,raioMira=new Ray(),origemMira=new Vector3(),dirMira=new Vector3(),caixaAlvo=new Box3(),pontoMira=new Vector3(),matrizMosca=new Matrix4(),matrizAsa=new Matrix4();
+  const moscas=new InstancedMesh(corpoMosca,matMosca,50),asas=new InstancedMesh(asaMosca,matAsa,100);moscas.count=asas.count=0;moscas.frustumCulled=asas.frustumCulled=false;G.add(moscas,asas);
+  S.enxameEstado='inativo';S.mira={ponto:new Vector3(),alvo:null,distanciaM:ALCANCE_MIRA};let miraHud=null,proximaMira=0;
+  const alturaPit=J=>(rig()?.av.position.y??(J.y+(M.transformacao?.S.alt||0)))+1.5*U;
+  function atualizaMira(){
+    const J=J0();if(!J)return;M.cam.getWorldPosition(origemMira);M.cam.getWorldDirection(dirMira);raioMira.set(origemMira,dirMira);
+    const max=ALCANCE_MIRA*U;let melhor=null,custo=Infinity;
+    for(const a of hostis()){if(a.g?.visible===false)continue;const p=alvoY(a),v=new Vector3(p.x,p.y,p.z).sub(origemMira),d=v.length(),ang=v.normalize().dot(dirMira);if(d<=max&&ang>.65){const c=(1-ang)*900+d/max;if(c<custo){melhor=a;custo=c;}}}
+    let destino;
+    if(melhor){const p=alvoY(melhor);destino=new Vector3(p.x,p.y,p.z);}
+    else{
+      destino=raioMira.at(max,new Vector3());let dist=max;
+      // Terreno por marcha limitada, com refinamento na primeira interseção.
+      let anterior=0;for(let i=1;i<=64;i++){const t=max*i/64,p=raioMira.at(t,pontoMira);if(p.y<=X.chao(p.x,p.z)){let lo=anterior,hi=t;for(let j=0;j<12;j++){const mid=(lo+hi)/2,q=raioMira.at(mid,pontoMira);if(q.y<=X.chao(q.x,q.z))hi=mid;else lo=mid;}dist=hi;destino=raioMira.at(dist,new Vector3());break;}anterior=t;}
+      for(const c of M.cen.colisores||[]){if(c.ativo&&!c.ativo())continue;const h=X.chao((c.x0+c.x1)/2,(c.z0+c.z1)/2);caixaAlvo.min.set(c.x0,c.y0??h,c.z0);caixaAlvo.max.set(c.x1,c.y1??h+6*U,c.z1);const q=raioMira.intersectBox(caixaAlvo,pontoMira);if(q&&q.distanceTo(origemMira)<dist){dist=q.distanceTo(origemMira);destino=q.clone();}}
+    }
+    const posPit=new Vector3(J.x,alturaPit(J),J.z),alcance=destino.clone().sub(posPit);if(alcance.length()>max){destino.copy(posPit).add(alcance.setLength(max));melhor=null;}
+    S.mira.alvo=melhor;S.mira.ponto.copy(destino);S.mira.distanciaM=Math.min(ALCANCE_MIRA,posPit.distanceTo(destino)/U);
+    if(M.ui){if(!miraHud){miraHud=document.createElement('div');miraHud.dataset.hud='mira-enxame';miraHud.style.cssText='position:absolute;z-index:49;pointer-events:none;transform:translate(-50%,-50%);color:#b5e9ff;text-align:center;font:700 12px system-ui;text-shadow:0 1px 4px #000';M.ui.append(miraHud);}const q=destino.clone().project(M.cam);miraHud.style.left=(50+q.x*50)+'%';miraHud.style.top=(50-q.y*50)+'%';miraHud.innerHTML='<span style="font-size:32px">⊕</span><br>'+Math.round(S.mira.distanciaM)+' m · Q lançar';miraHud.style.color=melhor?'#ffcf68':'#b5e9ff';miraHud.style.display='block';}
+  }
+  function enxame(J){
+    if(S.enxameEstado==='formacao'){atualizaMira();for(const m of S.enxame){m.alvo=S.mira.alvo;m.dest=S.mira.ponto.clone();m.vida=m.g.position.distanceTo(m.dest)/(MAX_ENXAME_MS*U)+6;m.t=0;}S.enxameEstado='ataque';if(miraHud)miraHud.style.display='none';X.msg('sobrenatural','Enxame lançado · até 200 km/h · alcance de mira 500 m');return true;}
+    if(S.enxameEstado==='ataque'){M.ctx?.mostraAviso('O enxame está a caminho do alvo');return false;}
+    const y=alturaPit(J);for(let i=0;i<50;i++){const g=new Group(),a=i*2.39996,r=(1+Math.sqrt(i/50)*3)*U;g.position.set(J.x+Math.sin(a)*r,y,J.z+Math.cos(a)*r);S.enxame.push({g,t:0,fase:a,raio:r,alvo:null,dest:null});}
+    S.enxameEstado='formacao';atualizaMira();M.ctx?.mostraAviso('Enxame em formação na altura de Pit · Q lança no alvo da mira');return true;
+  }
+  function tickEnxame(dt){
+    const J=J0();if(!J)return;
+    if(!voando()){S.enxame=[];S.enxameEstado='inativo';moscas.count=asas.count=0;if(miraHud)miraHud.style.display='none';return;}
+    if(S.enxameEstado==='formacao'&&S.t>=proximaMira){proximaMira=S.t+.1;atualizaMira();}
+    const impactos=[];S.enxame=S.enxame.filter(m=>{
+      m.t+=dt;const p=m.g.position;let a;
+      if(S.enxameEstado==='formacao')a={x:J.x+Math.sin(m.fase+S.t*.5)*m.raio,y:alturaPit(J),z:J.z+Math.cos(m.fase+S.t*.5)*m.raio};
+      else{if(m.alvo&&!m.alvo.morto){const q=alvoY(m.alvo);m.dest.set(q.x,q.y,q.z);}a=m.dest;}
+      const dx=a.x-p.x,dy=a.y-p.y,dz=a.z-p.z,d=Math.hypot(dx,dy,dz),passo=MAX_ENXAME_MS*U*dt;
+      if(S.enxameEstado==='formacao'){
+        const sy=Math.max(-passo,Math.min(passo,dy)),l=Math.hypot(dx,dz),horizontal=Math.sqrt(Math.max(0,passo*passo-sy*sy)),k=l>0?Math.min(1,horizontal/l):0;p.x+=dx*k;p.z+=dz*k;p.y+=sy;
+      }else if(d>0){const k=Math.min(1,passo/d);p.x+=dx*k;p.y+=dy*k;p.z+=dz*k;}
+      m.g.lookAt(a.x,a.y,a.z);m.g.updateMatrix();
+      if(S.enxameEstado==='ataque'&&m.t>Math.min(180,m.vida||12))return false;
+      if(S.enxameEstado==='ataque'&&d<=passo+U){if(impactos.length<4&&impactos.every(q=>q.distanceTo(p)>2*U))impactos.push(p.clone());return false;}return true;
+    });
+    impactos.forEach(p=>explosao(p.x,p.y,p.z,2.5));
+    S.enxame.forEach((m,i)=>{moscas.setMatrixAt(i,m.g.matrix);for(const [j,lado]of [[0,-1],[1,1]]){matrizAsa.makeRotationZ(Math.sin(S.t*65+m.fase)*.6*lado);matrizAsa.setPosition(lado*.14*U,0,0);matrizMosca.multiplyMatrices(m.g.matrix,matrizAsa);asas.setMatrixAt(i*2+j,matrizMosca);}});
+    moscas.count=S.enxame.length;asas.count=S.enxame.length*2;moscas.instanceMatrix.needsUpdate=asas.instanceMatrix.needsUpdate=true;
+    if(!S.enxame.length)S.enxameEstado='inativo';
+  }
 
-  /* ---------- S: holograma do avião monomotor com .50 de verdade ---------- */
+  /* ---------- holograma do avião monomotor com .50 de verdade ---------- */
   function corpoAviao(){ const g = new Group(), m = new MeshBasicMaterial({ color: 0x5ad8ff, transparent: true, opacity: .55, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
     const fus = new Mesh(new CylinderGeometry(.55, .35, 11.4, 12), m); fus.rotation.x = Math.PI / 2; g.add(fus); const nariz = new Mesh(new ConeGeometry(.55, 1.4, 12), m); nariz.rotation.x = Math.PI / 2; nariz.position.z = 6.4; g.add(nariz);
     const asa = new Mesh(new BoxGeometry(11.1, .16, 2.0), m); asa.position.set(0, -.3, .8); g.add(asa); const est = new Mesh(new BoxGeometry(4.4, .12, 1.2), m); est.position.set(0, .1, -5.2); g.add(est); const der = new Mesh(new BoxGeometry(.12, 2.2, 1.6), m); der.position.set(0, 1.2, -5.1); g.add(der);
@@ -79,7 +122,7 @@ export function criarPitVoo(M, X, P){
     A.cd -= dt; const a = maisPerto(x, z, 120 * U); if(a && A.cd <= 0){ A.cd = .12; const o = A.g.position; rajada({ x: o.x, y: o.y - 1 * U, z: o.z }, a, 0xffe08a); }
     if(A.t > A.vida){ G.remove(A.g); S.aviao = null; X.msg("info", "O avião holográfico se desfaz no ar."); } }
 
-  /* ---------- D: drones reais com metralhadora ---------- */
+  /* ---------- drones reais com metralhadora ---------- */
   function drone(){ const g = new Group(), m = new MeshStandardMaterial({ color: 0x2a2e33, metalness: .6, roughness: .4 }), h = new MeshBasicMaterial({ color: 0x8ab0c8, transparent: true, opacity: .35, side: DoubleSide, depthWrite: false });
     const c = new Mesh(new BoxGeometry(.9, .3, .9), m); g.add(c); const hel = []; for(const [x, z] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]]){ const b = new Mesh(new BoxGeometry(.85, .08, .1), m); b.position.set(x / 2, 0, z / 2); b.rotation.y = Math.atan2(x, z); g.add(b); const d = new Mesh(new CylinderGeometry(.42, .42, .02, 14), h); d.position.set(x, .12, z); g.add(d); hel.push(d); }
     const mg = new Mesh(new CylinderGeometry(.05, .05, .9, 6), m); mg.rotation.x = Math.PI / 2; mg.position.set(0, -.3, .4); g.add(mg); const led = new Mesh(new SphereGeometry(.07, 6, 4), new MeshBasicMaterial({ color: 0xff3030 })); led.position.set(0, .18, .45); g.add(led);
@@ -110,16 +153,14 @@ export function criarPitVoo(M, X, P){
       ((M.fauna && M.fauna.animais) || []).forEach(an => { if(!an._pingT || S.t - an._pingT > 3){ if(Math.abs(Math.hypot(an.x - s.x, an.z - s.z) - R) < 3 * U){ an._pingT = S.t; M.mapa?.ping?.(an.x, an.z, "#9fe0ff"); } } });
       if(k >= 1){ G.remove(s.pts); s.geo.dispose(); s.pts.material.dispose(); if(s.achou.size) X.msg("info", "Scan: " + s.achou.size + " sinal(is) de volta no mapa."); return false; } return true; }); }
 
-  /* ---------- G: aura (Espaço 3× mais rápido) ---------- */
-  function alternaAura(){ S.aura = !S.aura; M.ctx?.mostraAviso(S.aura ? "Aura azul: velocidade do Espaço 3× maior" : "Aura desligada"); X.msg("sobrenatural", S.aura ? "Uma aura azul envolve o Pit, com choquinhos violeta estalando pela armadura." : "A aura se apaga."); return true; }
+  /* ---------- G: aura manual (E turbo) ---------- */
+  function alternaAura(){ S.aura = !S.aura; M.ctx?.mostraAviso(S.aura ? "Aura azul ativada · E acelera 3×" : "Aura desligada"); X.msg("sobrenatural", S.aura ? "Uma aura azul envolve o Pit, com choquinhos violeta estalando pela armadura." : "A aura se apaga."); return true; }
 
   function tecla(e){ if(!voando()) return false; const J = J0(); if(!J) return false;
     /* G no ar (pedido do Lucas): UM toque liga/desliga a aura · DOIS toques rápidos desligam a aura e o Pit POUSA */
     if(e.code === "KeyG"){ e.preventDefault(); const ag = performance.now(); if(ag - (S.ultG || 0) < 420){ S.ultG = 0; S.aura = false; auraVis(false); P.mobilidade.voo(false); M.ctx?.mostraAviso("Aura desligada · pousando"); return true; } S.ultG = ag; alternaAura(); return true; }
     if(e.code === "KeyL"){ e.preventDefault(); P.mobilidade.voo(false); S.aura = false; return true; }
-    if(e.code === "KeyS"){ e.preventDefault(); aviao(J); return true; }
-    if(e.code === "KeyD"){ e.preventDefault(); drones(J); return true; }
-    if(e.code === "KeyF"){ e.preventDefault(); caes(J); return true; }
+
     return false; }
   /* VELOCÍMETRO DO VOO (pedido do Lucas): pequenino, ao lado do minimapa, números neon violeta; só aparece com o Pit voando */
   let vel = null, ultP = null, kmh = 0;
@@ -130,9 +171,9 @@ export function criarPitVoo(M, X, P){
       M.ui.appendChild(vel); }
     if(!vel) return; vel.style.display = on ? "block" : "none"; if(!on){ ultP = null; return; }
     const col = M.ui.querySelector('[data-hud="mapa"]'); vel.style.right = ((col ? col.offsetWidth : 120) + 16) + "px";
-    const J = J0(); if(J){ if(ultP && dt > 0){ const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], (J.y - ultP[2]) * .5) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y]; }
+    const J = J0(); if(J){ if(ultP && dt > 0){ const alt=J.y+(M.transformacao?.S.alt||0); const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], alt-ultP[2]) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y+(M.transformacao?.S.alt||0)]; }
     vel.querySelector("[data-n]").textContent = Math.round(kmh); vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 20) + "%"; }
   function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
-  function dispose(){ G.removeFromParent(); vel?.remove(); vel = null; }
-  return { S, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
+  function dispose(){rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
+  return { S,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
 }

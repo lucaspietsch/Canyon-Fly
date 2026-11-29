@@ -61,12 +61,12 @@ export function criarPit(M, X){
         const b = new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 12, .05, 4, false), new MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 1, blending: AdditiveBlending, depthWrite: false })); c.root.add(b); raios.push({ b, t: .18 }); }
       for(let i = raios.length - 1; i >= 0; i--){ const r = raios[i]; r.t -= dt; r.b.material.opacity = Math.max(0, r.t / .18); if(r.t <= 0){ c.root.remove(r.b); r.b.geometry.dispose(); r.b.material.dispose(); raios.splice(i, 1); } } return 0; };
     return { ...c, anima, tupa: true }; }
-  const TIPOS = ["clones", "lobo", "assombracao", "tupa"], NOME_TIPO = { clones: "3 clones do Pit", lobo: "lobo-guará", assombracao: "assombração (água-viva)", tupa: "Tupã holográfico" };
+  const TIPOS = ["enxame", "clones", "lobo", "assombracao", "tupa", "aviao", "drones", "caes"], NOME_TIPO = { enxame:"enxame de 50 microdrones",aviao:"avião holográfico",drones:"drones armados",caes:"cães-robô",clones: "3 clones do Pit", lobo: "lobo-guará", assombracao: "assombração (água-viva)", tupa: "Tupã holográfico" };
   const EMAX = 1100;                                                        // energia do CardPuter +1000% (pedido do Lucas)
   /* ---- hologramas ---- */
   function cria(c, x, z, J, extra){ c.root.position.set(x, X.chao(x, z), z); c.root.rotation.y = J.yaw; S.g.add(c.root); const cor = c.mat.color.getHex(), luz = new PointLight(cor, 3, 8 * U); luz.position.set(0, 2 * U, 0); c.root.add(luz);
     const h = { ...c, luz, t: 0, vida: d().holoSeg, cdAtaque: 0, fase: Math.random() * 6, alvo: null, ...extra }; S.holos.push(h); X.luzFx(x, X.chao(x, z) + 2 * U, z, cor, 8, 12 * U, .4); return h; }
-  function projeta(J, dd){ if(!ativo())return false; if(mobilidade.voando()) return VOO.enxame(J); const tipo = S.tipo, custo = dd.holoCusto * (tipo === "clones" ? 3 : tipo === "lobo" ? 1 : 1.5);
+  function projeta(J, dd){ if(!ativo())return false; if(['enxame','aviao','drones','caes'].includes(S.tipo)){if(!mobilidade.voando()){M.ctx?.mostraAviso('Decole para usar este poder aéreo');return false;}return VOO[S.tipo](J);} const tipo = S.tipo, custo = dd.holoCusto * (tipo === "clones" ? 3 : tipo === "lobo" ? 1 : 1.5);
     const foco=X.naMira(J,{cone:dd.cone,alcanceM:dd.focoM},["inimigo"]); if(foco){S.foco=foco;S.focoT=dd.focoSeg;const p=foco.pos();X.pulso(p.x,p.z,0xb44cff,2);}
     if(S.energia < custo){ M.ctx?.mostraAviso("Energia do CardPuter insuficiente (" + Math.round(S.energia) + "/" + EMAX + ")"); return false; }
     S.energia -= custo; const f = [Math.sin(J.yaw), Math.cos(J.yaw)], n = S.holos.length;
@@ -95,7 +95,7 @@ export function criarPit(M, X){
         if(h.tipo === "clone"){ h.cdAtaque = .9; feixe(h, alvo, h.clone.raio); if(alvo.dano) alvo.dano(dd.holoDano.humano * bonus); if(h.clone.poder === "veneno") alvo.encantado = Math.max(alvo.encantado || 0, .8); }
         else if(h.tipo === "tupa"){ h.cdAtaque = 1.4; const p = alvo.pos(); M.poderes?.relampago?.(p.x, p.z); if(alvo.dano) alvo.dano(dd.holoDano.assombracao * bonus); }
         else { h.cdAtaque = .8; if(alvo.dano) alvo.dano(dd.holoDano[h.tipo] * bonus); X.luzFx(alvo.pos().x, alvo.pos().y + 2 * U, alvo.pos().z, h.tipo === "lobo" ? 0x4fd8ff : 0xb44cff, 5, 8 * U, .2); } }
-      pos.y = X.chao(pos.x, pos.z) + .15 * U + (alt ? alt * U : Math.sin(h.t * 3 + h.fase) * .08 * U);
+      pos.y = (mobilidade.voando()?J.y+(M.transformacao?.S.alt||0):X.chao(pos.x, pos.z)) + .15 * U + (alt ? alt * U : Math.sin(h.t * 3 + h.fase) * .08 * U);
       return true; }); }
   /* ---- hackear ---- */
   // Missões podem cadastrar portões/máquinas sem acoplar o poder ao módulo da missão.
@@ -136,10 +136,11 @@ export function criarPit(M, X){
   const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="tupa"?corpoTupa():tipo==="clone"?corpoClone(0):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
   function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else { mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
   function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;
-    if(VOO.tecla(e)) return true;
+    if(mobilidade.tecla(e)||VOO.tecla(e)) return true;
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}
-    if([k.tipo,"KeyY"].includes(e.code)){ e.preventDefault(); S.tipo = TIPOS[(TIPOS.indexOf(S.tipo) + 1) % TIPOS.length]; M.ctx?.mostraAviso("Holograma escolhido: " + NOME_TIPO[S.tipo] + " (A projeta)"); return true; }
-    if([k.hack,"KeyU"].includes(e.code)){ if(!alvoHack(J))return false;e.preventDefault(); hackeia(J); return true; } if([k.tempo,"KeyI"].includes(e.code)){ e.preventDefault(); paraTempo(); return true; } return false; }
+    if(e.code==="KeyQ"){e.preventDefault();if(VOO.S.enxameEstado==='formacao')VOO.enxame(J);else projeta(J,d());return true;}
+    if([k.tipo,"KeyY","Digit1"].includes(e.code)){ e.preventDefault(); S.tipo = TIPOS[(TIPOS.indexOf(S.tipo) + 1) % TIPOS.length]; M.ctx?.mostraAviso("Holograma escolhido: " + NOME_TIPO[S.tipo] + " (Q projeta)"); return true; }
+    if(["KeyR","KeyU"].includes(e.code)){ e.preventDefault();if(alvoHack(J))hackeia(J);else M.ctx?.mostraAviso("Nenhum sistema na mira para hackear");return true; } if(["KeyT","KeyI"].includes(e.code)){ e.preventDefault(); paraTempo(); return true; } return false; }
   function tick(dt){ S.t += dt; S.cdHack=Math.max(0,S.cdHack-dt);S.focoT=Math.max(0,S.focoT-dt);if(S.focoT===0||S.foco?.morto)S.foco=null; S.cdTempo = Math.max(0, S.cdTempo - dt); if(S.parado > 0){ S.parado -= dt; const e = el(); if(e) e.style.transform = Math.random() < .12 ? "translateX(" + ((Math.random() - .5) * 4).toFixed(1) + "px)" : ""; if(S.parado <= 0) liberaTempo(); }
     S.hacks = S.hacks.filter(h => { h.t -= M.congelado ? 0 : dt; if(h.t <= 0){ h.luzes.forEach(([n, v, em]) => { if(em) n.emissiveIntensity = v; else n.intensity = v; }); if(h.g) h.g.userData.hack = false; h.restaura?.(); X.msg("info", "Os sistemas hackeados voltam a funcionar."); return false; } return true; });
     controle();
@@ -150,13 +151,13 @@ export function criarPit(M, X){
 
   }
 
-  const info = () => (ativo() ? "Pit: G voo rápido · A holograma (" + NOME_TIPO[S.tipo] + ") " + S.holos.length + " ativos" + (S.foco?" · foco "+S.foco.nome:"") + " · energia " + Math.round(S.energia) + "/" + EMAX + " · " + d().teclas.tipo.replace("Key", "") + " tipo · " + d().teclas.hack.replace("Key", "") + " hackear · " + d().teclas.tempo.replace("Key", "") + " parar tempo" + (S.parado > 0 ? " (PARADO " + S.parado.toFixed(1) + ")" : S.cdTempo > 0 ? " (" + Math.ceil(S.cdTempo) + ")" : "") : "");
-  function podeControlar(){return ativo() && (!M.andando || M.andando()) && !M.personagens?.S?.tela && !M.gente?.dialogoAberto?.() && !M.ctx?.construindo?.() && !M.H?.andarMod?.emCinema?.() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");}
+  const info = () => (ativo() ? "Pit: G voo · Q holograma (" + NOME_TIPO[S.tipo] + ") " + S.holos.length + " ativos" + (S.foco?" · foco "+S.foco.nome:"") + " · energia " + Math.round(S.energia) + "/" + EMAX + " · " + d().teclas.tipo.replace(/^(Key|Digit)/, "") + " tipo · " + d().teclas.hack.replace(/^(Key|Digit)/, "") + " hackear · " + d().teclas.tempo.replace(/^(Key|Digit)/, "") + " parar tempo" + (S.parado > 0 ? " (PARADO " + S.parado.toFixed(1) + ")" : S.cdTempo > 0 ? " (" + Math.ceil(S.cdTempo) + ")" : "") : "");
+  function podeControlar(){return ativo() && (!M.andando || M.andando()) && !M.personagens?.S?.tela && !M.missoes?.S.painel && !M.missoes?.S.aberta && !M.gente?.dialogoAberto?.() && !M.ctx?.construindo?.() && !M.H?.andarMod?.emCinema?.() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");}
   let inicio=null, botoes=[];
   const down=e=>{if(e.button===0&&e.pointerType!=="touch"&&podeControlar())inicio={x:e.clientX,y:e.clientY,t:performance.now()};};
   const up=e=>{const p=inicio;inicio=null;if(p&&e.button===0&&podeControlar()&&performance.now()-p.t<500&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)M.poderes?.usa();};
   const canvas=el();canvas?.addEventListener("pointerdown",down);canvas?.addEventListener("pointerup",up);
   function controle(){const pad=typeof navigator!=="undefined"?navigator.getGamepads?.()?.find(p=>p?.connected && p.mapping==="standard"):null;const novos=pad?pad.buttons.map(b=>b.pressed):[];if(podeControlar()&&pad){const J=M.jogador();if(novos[7]&&!botoes[7])M.poderes?.usa();for(const [i,code]of [[5,d().teclas.tipo],[4,d().teclas.hack],[3,d().teclas.tempo]])if(novos[i]&&!botoes[i])tecla({code,preventDefault(){}});}botoes=novos;}
-  function dispose(){aoTransformar("pit",false);canvas?.removeEventListener("pointerdown",down);canvas?.removeEventListener("pointerup",up);S.hacks.forEach(h=>{h.luzes.forEach(([n,v,em])=>{if(em)n.emissiveIntensity=v;else n.intensity=v;});if(h.g)h.g.userData.hack=false;h.restaura?.();});S.hacks=[];S.hackeaveis.clear();scan.dispose();}
-  return { vooAura: () => VOO.aura(), vooPoderes: VOO, mobilidade,voo:mobilidade.voo,voando:mobilidade.voando,projeta, hackeia, alvoHack, registraHackeavel, paraTempo, liberaTempo, tecla, tick, aoTransformar, info, S, vesteEm, despeEm, corpo, controle, dispose };
+  function dispose(){mobilidade.dispose();VOO.dispose();aoTransformar("pit",false);canvas?.removeEventListener("pointerdown",down);canvas?.removeEventListener("pointerup",up);S.hacks.forEach(h=>{h.luzes.forEach(([n,v,em])=>{if(em)n.emissiveIntensity=v;else n.intensity=v;});if(h.g)h.g.userData.hack=false;h.restaura?.();});S.hacks=[];S.hackeaveis.clear();scan.dispose();}
+  return { controlavel:podeControlar,vooAura: () => VOO.aura(), vooPoderes: VOO, mobilidade,voo:mobilidade.voo,voando:mobilidade.voando,projeta, hackeia, alvoHack, registraHackeavel, paraTempo, liberaTempo, tecla, tick, aoTransformar, info, S, vesteEm, despeEm, corpo, controle, dispose };
 }

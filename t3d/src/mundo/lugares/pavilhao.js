@@ -94,7 +94,7 @@ export function criarPavilhao(M, fab){
   seg(-sO * W / 2, -L / 2, -sO * W / 2, L / 2); seg(-W / 2, L / 2, W / 2, L / 2); seg(-W / 2, -L / 2, W / 2, -L / 2); seg(sO * W / 2, -L / 2, sO * W / 2, zp - vao / 2 - 1.2 * U); seg(sO * W / 2, zp + vao / 2 + 1.2 * U, sO * W / 2, L / 2);
   colisores.forEach(k => cen.colisores.push(k));
   const dentro = (x, z) => { const dx = x - cx, dz = z - cz, lz = dx * fx + dz * fz, lx = dx * rx + dz * rz; return Math.abs(lz) < L / 2 && Math.abs(lx) < W / 2; };
-  const EX = cen.extraChao, sup = (x, z) => dentro(x, z) ? y0 + .05 * U : null; if(EX && EX.superficies) EX.superficies.push(sup);
+  const EX = cen.extraChao, sup = (x, z) => dentro(x, z) ? y0 + .05 * U : null; sup.pisoFixo=true;if(EX && EX.superficies) EX.superficies.push(sup);
   const S = { t: 0, avisou: false };
   function tick(dt, J){
     S.t += dt; const h = M.ciclo ? M.ciclo.hora() : 12, em1950 = M.lugares && M.lugares.epoca && M.lugares.epoca() === "1950", noite = (h >= 19 || h < 5) && !em1950;   // em 1950 quem aparece é o Capa Preta do Codex (lenda/capa-preta.js), no pátio

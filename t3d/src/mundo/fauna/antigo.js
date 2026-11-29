@@ -8,7 +8,7 @@ import { DEF } from "./especies.js";
    Ajuste ANTIGO.alvo. Os bichos usam os mesmos modelos e o mesmo comportamento do parque (fogem de quem chega perto), mas só vivem dentro dos polígonos do passado.
    (Leão-baio e lontra não entram: dependem do arroio do parque.)
    ============================================================================================================ */
-export const ANTIGO = { alvo: { lobo: 3, graxaim: 5, veado: 4, quati: 8, gamba: 3 }, raioAtivoU: 170, raioSpawnU: [20, 140], intervaloS: 1.2 };
+export const ANTIGO = { alvo: { lobo: 3, graxaim: 6, veado: 6, quati: 10, gamba: 4 }, raioAtivoU: 170, raioSpawnU: [24, 90], intervaloS: 1.2 };
 
 export function criarFaunaAntigo(M, ctxParque){
   const S = { poligonos: null, lista: [], t: 0, relogio: 0, pts: [],alvos:ANTIGO.alvo,sagrado:false }, grupo = M.cen.grupo;
@@ -20,6 +20,7 @@ export function criarFaunaAntigo(M, ctxParque){
 
   function liga(polis,opts={}){
     desliga();S.sagrado=!!opts.ancestral;S.alvos=opts.ancestral?{lobo:3,graxaim:7,veado:9,quati:14,gamba:5,lontra:2,puma:1}:ANTIGO.alvo;if(opts.ancestral&&qualidade().aves<.7)S.alvos={lobo:2,graxaim:5,veado:6,quati:9,gamba:3,lontra:1,puma:1};zona.eixo=opts.agua;
+    if(!opts.ancestral&&qualidade().aves<.7)S.alvos={lobo:2,graxaim:4,veado:5,quati:7,gamba:3};
     S.poligonos = polis; S.pts = [];
     for(const P of polis){ let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; P.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); });
       for(let k = 0; k < 60 && S.pts.length < 40; k++){ const x = x0 + Math.random() * (x1 - x0), z = z0 + Math.random() * (z1 - z0); if(dentro(P, x, z)) S.pts.push([x, z]); } }

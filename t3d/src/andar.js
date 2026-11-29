@@ -1,3 +1,4 @@
+import {apoiaPes} from './mundo/superficie.js';
 import {PIT_MOBILIDADE} from './mundo/poderes/pit-mobilidade.js';
 import {criarAjustesJogador} from './ajustes-jogador.js';
 import {criarMenuMobile} from './mobile-menu.js';
@@ -71,7 +72,7 @@ export function criarAndar(c){
   const C = cen.colisores;
   const bate = (x, z, y) => C.some(k => (!k.ativo || k.ativo()) && (k.y1 === undefined || y < k.y1 - .05) && x > k.x0 - R && x < k.x1 + R && z > k.z0 - R && z < k.z1 + R);
   const naCasa = () => cen.dentro(W.x, W.z, -.3);
-  const chaoY = cen.chao;
+  const chaoY = (x,z,y)=>cen.chao(x,z,y);
 
   /* ---- modo CONSTRUIR: o Pit vai até a peça, pega, carrega e solta onde quer; a loja cria itens novos ---- */
   const NOCARRY = new Set(["deck", "portico", "pit"]);
@@ -258,9 +259,9 @@ export function criarAndar(c){
       padSig = sig; pad.textContent = ""; bPrincipal = recarga = null;
       const ox = 300 - 104, oy = 250 - 104;                                                // canto do botão principal (100px) dentro do painel
       if(d){
-        const rotP = d.nome.replace(/ d[eo] .*$| do .*$/, ""); bPrincipal = botaoTecla(rotP, "KeyA", `left:${ox}px;top:${oy}px;width:100px;height:100px;font-size:${rotP.length > 8 ? 11 : 13}px;`, "A");
+        const rotP = d.nome.replace(/ d[eo] .*$| do .*$/, ""); bPrincipal = botaoTecla(rotP, nomeP==="Pit"?"KeyQ":"KeyA", `left:${ox}px;top:${oy}px;width:100px;height:100px;font-size:${rotP.length > 8 ? 11 : 13}px;`, nomeP==="Pit"?"Q":"A");
         recarga = mk("", undefined, bPrincipal); recarga.className = "cd";
-        esp.forEach(([nome, code], i) => { const [dx, dy] = ARCO[i]; botaoTecla(NOME_ESPECIAL[nome] || nome, code, `left:${ox + 20 + dx}px;top:${oy + 20 - dy}px;width:62px;height:62px;`, code.slice(3)); });
+        esp.forEach(([nome, code], i) => { const [dx, dy] = ARCO[i]; botaoTecla(NOME_ESPECIAL[nome] || nome, code, `left:${ox + 20 + dx}px;top:${oy + 20 - dy}px;width:62px;height:62px;`, code.replace(/^(Key|Digit)/,"")); });
         const [jx, jy] = ARCO[esp.length] || [-60, 190];                                      // pular: próxima vaga livre do arco (nunca em cima do joystick)
         botaoTecla("Pular", "Space", `left:${ox + 22 + jx}px;top:${oy + 22 - jy}px;width:56px;height:56px;font-size:10px;opacity:.88;`, "␣");
       } else botaoTecla("Pular", "Space", `left:${ox + 14}px;top:${oy + 14}px;width:76px;height:76px;font-size:12px;`, "␣");
@@ -363,7 +364,7 @@ export function criarAndar(c){
   /* ---- movimento ---- */
   function emVoo(){return !!(H.mundo?.poderes?.krig.voando()||H.mundo?.poderes?.pit.voando());}
   function pular(){ if(W.noChao && !emVoo() && !(H.mundo?.transformacao?.ativa() && H.mundo.transformacao.S.id === "diully")){ W.vy = 15.5; W.noChao = false; } }
-  function soltaControles(){H.mundo?.poderes?.carlao.cancela();for(const b of pad?.querySelectorAll('[data-pid]')||[])b.dispatchEvent(new PointerEvent('pointercancel',{pointerId:Number(b.dataset.pid)}));W.keys.clear();W.joy.x=W.joy.y=0;W.vel=0;W.joyCorre=false;arrasta=null;if(joyKnob)joyKnob.style.transform='';}
+  function soltaControles(){H.mundo?.poderes?.pit.mobilidade.limpa();H.mundo?.poderes?.carlao.cancela();for(const b of pad?.querySelectorAll('[data-pid]')||[])b.dispatchEvent(new PointerEvent('pointercancel',{pointerId:Number(b.dataset.pid)}));W.keys.clear();W.joy.x=W.joy.y=0;W.vel=0;W.joyCorre=false;arrasta=null;if(joyKnob)joyKnob.style.transform='';}
   function ocultaDocumento(){if(document.hidden)soltaControles();}
   function entrada(){
     if(menuMobile?.aberto)return {ix:0,iy:0,mag:0,corre:false};const k = W.keys; let ix = 0, iy = 0;
@@ -385,14 +386,16 @@ export function criarAndar(c){
     const fa = cen.extraChao && cen.extraChao.fatorAgua ? cen.extraChao.fatorAgua(W.x, W.z, W.y) : 1;                         // água rasa: lento (canela/joelho)
     const fm = cen.extraChao && cen.extraChao.velMult ? cen.extraChao.velMult() : 1;                                           // transformação do operador (ex.: Krig 2×)
     const vooPit=!!H.mundo?.poderes?.pit.voando();
-    /* voo do Pit (pedido do Lucas): Espaço andando = dobra a velocidade máxima; Espaço parado = sobe; Ctrl desce */
-    const espaco=W.keys.has("Space"), movendoVoo=Math.abs(iy)>.1;
-    W.turboVoo=vooPit&&espaco&&movendoVoo; W.movVoo=vooPit&&movendoVoo;
-    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt,(espaco&&!movendoVoo?1:0)-(W.keys.has("ControlLeft")||W.keys.has("ControlRight")?1:0));
+    const espaco=W.keys.has("Space"),movendoVoo=Math.abs(iy)>.1;
+    W.turboVoo=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();W.movVoo=vooPit&&movendoVoo;
+    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt);
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
-    const alvoV = vooPit ? Math.sign(iy)*Math.abs(iy)*H.mundo.poderes.pit.mobilidade.velocidade(corre)*(espaco&&movendoVoo?2*(H.mundo.poderes.pit.vooAura?.()?3:1):1) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
-    W.vel += (alvoV - W.vel) * Math.min(1, dt * 9);
+    const alvoV = vooPit ? Math.sign(iy)*Math.abs(iy)*H.mundo.poderes.pit.mobilidade.velocidade(corre)*(W.turboVoo?3:1) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
+    // No ar, mantém embalo ao soltar o acelerador. Setas continuam controlando a direção.
+    const resposta=vooPit&&Math.abs(alvoV)<Math.abs(W.vel)&&Math.sign(alvoV||W.vel)===Math.sign(W.vel)?1.05:9;
+    W.vel += (alvoV - W.vel) * (1-Math.exp(-dt*resposta));if(Math.abs(W.vel)<.05)W.vel=0;
+    const antesVoo=vooPit?{x:W.x,y:H.mundo.poderes.pit.mobilidade.S.absolutaY,z:W.z}:null;
     if(Math.abs(W.vel) > .05){
       const mx = Math.sin(W.yaw), mz = Math.cos(W.yaw);
       /* relevo: sobe mais devagar e desce um pouco mais rápido; acima de ~40° é parede (não sobe, desliza para trás) */
@@ -409,6 +412,7 @@ export function criarAndar(c){
       if(preso || (!obstaculo(W.x,W.z + dz) && sobeOk(W.x, W.z + dz) && !fundo(W.x, W.z + dz))){ W.z += dz; moveu++; }
       if(!moveu && noTerreno && !sobeOk(W.x + dx, W.z + dz)){ W.x -= dx * .35; W.z -= dz * .35; W.vel *= .6; }          // parede íngreme: escorrega um pouco para trás
     }
+    if(vooPit){const mob=H.mundo.poderes.pit.mobilidade,hit=mob.deslocamento(antesVoo,{x:W.x,y:mob.S.absolutaY,z:W.z},W.vel);if(hit){W.x=hit.x;W.z=hit.z;W.vel=0;}mob.altura(0);}
     if(vooPit){W.x=clamp(W.x,-200000,200000);W.z=clamp(W.z,-200000,200000);}else if(cen.extraChao && cen.extraChao.limite){ const q = cen.extraChao.limite(W.x, W.z); W.x = q[0]; W.z = q[1]; } else { W.x = clamp(W.x, -1450, 3350); W.z = clamp(W.z, -960, 3750); }       // limites do mundo (a estrada para a cidade amplia o mapa ao longo do corredor)
     const chao = (vooPit?cen.chao:chaoY)(W.x, W.z, voando ? 1e9 : W.y);
     if(voando){W.y=chao;W.noChao=true;W.vy=0;}
@@ -430,7 +434,7 @@ export function criarAndar(c){
     if(B.carga){ AV.bD.pv.rotation.set(-1.45, 0, -.12); AV.bE.pv.rotation.set(-1.45, 0, .12); AV.bD.co.rotation.set(-.2, 0, 0); AV.bE.co.rotation.set(-.2, 0, 0); }
     AV.tronco.rotation.x = .02 + a * .2; AV.tronco.rotation.y = noAr ? 0 : -Math.sin(f) * amp * .25;
     const bob = noAr || Math.abs(W.vel) < .3 ? 0 : Math.abs(Math.cos(f)) * (.1 + a * .12);
-    av.position.set(W.x, W.y + bob + (cen.extraChao?.alturaExtra?.()||0), W.z); av.rotation.y = W.yaw;
+    av.position.set(W.x, W.y + bob + (cen.extraChao?.alturaExtra?.()||0), W.z); av.rotation.y = W.yaw;if(!noAr)apoiaPes(AV,chaoY);
     H.mundo?.poderes?.carlao.pose();
     if(AV.nome) AV.nome.rotation.y = W.camYaw - W.yaw;                  // o nome sempre de frente para a câmera
   }

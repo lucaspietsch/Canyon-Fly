@@ -1,5 +1,5 @@
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ShaderMaterial, Vector4, Group, Mesh, IcosahedronGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, PlaneGeometry, InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, FogExp2, BackSide, DoubleSide, Object3D, RepeatWrapping, Vector3 } from "three";
+import { ShaderMaterial, Vector4, LOD, Group, Mesh, IcosahedronGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, PlaneGeometry, InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, FogExp2, BackSide, DoubleSide, Object3D, RepeatWrapping, Vector3 } from "three";
 import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna, barra, grupo } from "./lib.js";
 import { criarPlataforma, guardaCorpo, DECK } from "./plataforma.js";
 import { criarCasinha, CASA } from "./casinha.js";
@@ -218,7 +218,7 @@ export function criarCenario({ ag, cena, M, luzes }){
     const furo = new Path(); [[TERR.x0, -330], [506, -330], [506, 1020], [TERR.x0, 1020]].forEach(([x, z], i) => (i ? furo.lineTo(x, -z) : furo.moveTo(x, -z))); furo.closePath(); sh.holes.push(furo);
     const fg = new ExtrudeGeometry(sh, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fg.rotateX(-Math.PI / 2);
     const topo = texCampoAlt(); topo.repeat.set(1 / 9, 1 / 9); const latTx = texCamadas(); latTx.wrapS = latTx.wrapT = RepeatWrapping; latTx.repeat.set(1 / 140, 1 / 2650); latTx.offset.y = (2650 - MID) / 2650;
-    const terra = new Mesh(fg, [new MeshStandardMaterial({ map: topo, roughness: 1 }), new MeshStandardMaterial({ map: latTx, roughness: 1 })]); terra.position.y = chao - .02 - MID; terra.material[1].visible = false; g.add(terra);                 // só o topo: a parede lateral agora é a malha natural (paredoes.js)
+    const terra = new Mesh(fg, [new MeshStandardMaterial({ map: topo, roughness: 1 }), new MeshStandardMaterial({ map: latTx, roughness: 1 })]); terra.userData.pisoCaminhavel=true; terra.position.y = chao - .02 - MID; terra.material[1].visible = false; g.add(terra);                 // só o topo: a parede lateral agora é a malha natural (paredoes.js)
     /* friso de rocha ao longo do lábio (faixa vertical voltada para o vão); sgn = lado do vão em relação ao sentido do contorno */
     const rochaLabio = new MeshStandardMaterial({ map: texRochaAzul([1, 1]), color: 0xd8dde2, roughness: .95, side: DoubleSide });
     const dentroDe = (ply, x, z) => { let c = false; for(let i = 0, j = ply.length - 1; i < ply.length; j = i++){ const [xi, zi] = ply[i], [xj, zj] = ply[j]; if((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
@@ -236,7 +236,7 @@ export function criarCenario({ ag, cena, M, luzes }){
       const nz = [...NORTE_PTS, [12000, -12000], [-13000, -12000], [-13000, 300]];                         // a terra fica ao norte da linha (a linha vai ao vértice e volta pelo outro lado)
       const shn = new Shape(); shn.moveTo(nz[0][0], -nz[0][1]); nz.slice(1).forEach(([x, z]) => shn.lineTo(x, -z)); shn.closePath();
       const fgn = new ExtrudeGeometry(shn, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fgn.rotateX(-Math.PI / 2);
-      const terraN = new Mesh(fgn, [new MeshStandardMaterial({ map: topo, roughness: 1 }), new MeshStandardMaterial({ map: latTx, roughness: 1 })]); terraN.position.y = chao - .02 - MID; terraN.material[1].visible = false; g.add(terraN);
+      const terraN = new Mesh(fgn, [new MeshStandardMaterial({ map: topo, roughness: 1 }), new MeshStandardMaterial({ map: latTx, roughness: 1 })]); terraN.userData.pisoCaminhavel=true; terraN.position.y = chao - .02 - MID; terraN.material[1].visible = false; g.add(terraN);
       NORTE_POLI.push(...nz); NORTE_RIM.push(...NORTE_PTS); }
     /* parede invisível ao longo do lábio (só onde o Pit pode chegar): ele não cai no vão */
     const rc = densa(BORDA_PTS, 5);
@@ -261,9 +261,9 @@ export function criarCenario({ ag, cena, M, luzes }){
     const matV = new MeshStandardMaterial({ map: mataV, color: 0x607b61, roughness: 1 });
     const malha = (x0, x1, z0, z1, cel) => { const nx = Math.ceil((x1 - x0) / cel), nz = Math.ceil((z1 - z0) / cel), pos = [], uv = [], terra_ = [], idx = [];
       for(let j = 0; j <= nz; j++) for(let i = 0; i <= nx; i++){ const x = x0 + i * cel, z = z0 + j * cel; terra_.push(!noVazio(x, z)); pos.push(x, chao + Hvale(x, z), z); uv.push(x / 110, z / 110); }
-      for(let j = 0; j < nz; j++) for(let i = 0; i < nx; i++){ const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if(terra_[a] && terra_[b] && terra_[c] && terra_[d]) continue; idx.push(a, c, b, b, c, d); }
-      const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); g.add(new Mesh(ge, matV)); };
-    malha(-3600, 4600, -5300, 2100, 100); malha(-9000, -6000, -3500, -200, 70); malha(-12600, -9000, -4200, -1900, 80);                          // janela principal em volta do recebimento e do lançamento + trecho da cascata do Tigre Preto
+      for(let j = 0; j < nz; j++) for(let i = 0; i < nx; i++){ const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if(cel===100&&x0+i*cel>=-11200&&x0+(i+1)*cel<=-9000&&z0+j*cel>=-3500&&z0+(j+1)*cel<=-2500)continue; if(terra_[a] && terra_[b] && terra_[c] && terra_[d]) continue; idx.push(a, c, b, b, c, d); }
+      const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const pisoVale=new Mesh(ge,matV);pisoVale.name="fortaleza-solo-vale";pisoVale.userData.pisoCaminhavel=true;g.add(pisoVale); };
+    malha(-12600,11000,-5300,2100,100); malha(-12600,11000,-11000,-5300,100); malha(-11200,-9000,-3500,-2500,25);                          // janela principal em volta do recebimento e do lançamento + trecho da cascata do Tigre Preto
     /* faixa de água (o rio) apoiada numa função de altura */
     const fita = (pts, larg, yFn) => { const cv = new CatmullRomCurve3(pts.map(q => new Vector3(q[0], 0, q[1])), false, "centripetal"), d = cv.getSpacedPoints(Math.max(2, Math.round(cv.getLength() / 30))).map(v => [v.x, v.z]), pos = [], uv = [], idx = []; let ac = 0;
       d.forEach((pt, i) => { const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl; if(i) ac += Math.hypot(pt[0] - d[i - 1][0], pt[1] - d[i - 1][1]);
@@ -296,8 +296,8 @@ export function criarCenario({ ag, cena, M, luzes }){
     /* máscara de atenuação em volta do Recebimento: as elevações perto dele ficam 60 % mais baixas, caindo suavemente para 30 % a 900 u e a 0 % a 1500 u (vista do cânion aberta, sem editar monte por monte) */
     const sS = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
     const reducao = (x, z) => { const d = Math.hypot(x - 30, z - 18); return d <= 900 ? .6 - .3 * sS(d / 900) : .3 * (1 - sS((d - 900) / 700)); };
-    COLINAS.push(...[[-60, -150, 190, 38, 70], [-230, 560, 140, 28, 50], [-330, 60, 150, 32, 55], [90, -260, 280, 60, 120], [-470, 830, 170, 40, 70], [150, -140, 150, 30, 55]].map(([x, z, rx, ry, rz]) => [x, z, rx, ry * (1 - reducao(x, z)), rz]));
-    COLINAS.forEach(([x, z, rx, ry, rz]) => { const h = new Mesh(new SphereGeometry(1, 64, 28), seco); h.scale.set(rx, ry, rz); h.position.set(x, chao - ry * .25, z); g.add(h); }); }
+    COLINAS.push(...[[-60, -150, 190, 38, 70], [-230, 560, 140, 28, 50], [-330, 60, 150, 32, 55], [90, -260, 280, 60, 120], [-470, 830, 170, 40, 70], [150, -140, 150, 30, 55]].map(([x, z, rx, ry, rz]) => [x, z, rx*1.15, ry * .45 * (1 - reducao(x, z)), rz*1.15]));
+    COLINAS.forEach(([x, z, rx, ry, rz]) => { const h = new Mesh(new SphereGeometry(1, 64, 28), seco); h.userData.pisoCaminhavel=true; h.scale.set(rx, ry, rz); h.position.set(x, chao - ry * .25, z); g.add(h); }); }
   /* altura do relevo das colinas (a mesma superfície do desenho: elipsoide enterrado 25 %): vale para o Pit, a câmera, as trilhas, as árvores, os NPCs e os animais */
   const colinaAltura = (x, z) => { let h = 0; for(let i = 0; i < COLINAS.length; i++){ const [cx, cz, rx, ry, rz] = COLINAS[i], dx = (x - cx) / rx, dz = (z - cz) / rz, s2 = dx * dx + dz * dz; if(s2 < 1){ const v = ry * (Math.sqrt(1 - s2) - .25); if(v > h) h = v; } } return h; };
 
@@ -324,11 +324,22 @@ export function criarCenario({ ag, cena, M, luzes }){
       const nb = new Mesh(new PlaneGeometry(40 + i * 10, 40 + i * 10), new MeshBasicMaterial({ map: texNeblinaQueda(), transparent: true, depthWrite: false, opacity: .7 - i * .08, side: DoubleSide })); nb.rotation.x = -Math.PI / 2; nb.position.set(q.x + 12, q.y1 + 2, ZQ); g.add(nb); });
     /* floresta na base e nas encostas do cânion: copas esféricas (instâncias) */
     const copaVale=mergeGeometries([[0,0,0,1],[-.45,-.10,.15,.73],[.38,.18,-.14,.70]].map(([x,y,z,r])=>new IcosahedronGeometry(r,1).scale(1,.85,1).translate(x,y,z)));
-    const NA = 6000, arv = new InstancedMesh(copaVale, new MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), NA), dm = new Object3D(); const rd = rng(91); let ni = 0;
-    const cores = [0x204f32, 0x2d633e, 0x1c432c, 0x386c42, 0x285b39];
-    for(let i = 0; i < 11000 && ni < NA; i++){ const x = -3600 + rd() * 8200, z = -5300 + rd() * 7400; if(!noVazio(x, z)) continue; if(x < QUEDAS[2].x + 50 && Math.abs(z - ZQ) < 50) continue; const e = 18 + rd() * 22, yv = chao + Hvale(x, z) + e * .45;
-      dm.position.set(x, yv, z); dm.scale.set(e, e * .9, e); dm.updateMatrix(); arv.setMatrixAt(ni, dm.matrix); arv.setColorAt(ni, new Color(cores[i % 5])); ni++; }
-    arv.name="fortaleza-mata-encostas";arv.count = ni; g.add(arv); }
+    const NA=9200,dm=new Object3D(),rd=rng(91),blocos=new Map(),cores=[0x204f32,0x2d633e,0x1c432c,0x386c42,0x285b39];let ni=0;
+    for(let i=0;i<38000&&ni<NA;i++){const vertice=i<1800,oeste=i>=12800&&i<25800,norte=i>=25800,x=vertice?-11200+rd()*2200:oeste?-12600+rd()*9000:norte?-3600+rd()*14600:-3600+rd()*8200,z=vertice?-3500+rd()*1000:norte?-11000+rd()*5700:-5300+rd()*7400;
+      if(!noVazio(x,z)||x<QUEDAS[2].x+50&&Math.abs(z-ZQ)<50)continue;const e=18+rd()*22,y=chao+Hvale(x,z)+e*.45,k=Math.floor(x/1800)+','+Math.floor(z/1800);
+      if(!blocos.has(k))blocos.set(k,[]);blocos.get(k).push({x,y,z,e,cor:cores[i%5]});ni++;}
+    const mataEncostas=new Group();mataEncostas.name='fortaleza-mata-encostas';g.add(mataEncostas);
+    const copaMedia=mergeGeometries([[0,0,0,1],[-.45,-.1,.15,.73],[.38,.18,-.14,.7]].map(([x,y,z,r])=>new IcosahedronGeometry(r,0).scale(1,.85,1).translate(x,y,z))),copaLonge=new IcosahedronGeometry(1,0).scale(1.25,.9,1.1),matCopa=new MeshStandardMaterial({color:0xffffff,roughness:1});
+    const pontosParede=NORTE_RIM.filter(p=>p[0]>=-11200&&p[0]<=-9000&&p[1]>=-3500&&p[1]<=-2500),folhas=new InstancedMesh(copaMedia,matCopa,pontosParede.length*7);let nf=0;
+    pontosParede.forEach((p,i)=>{const a=NORTE_RIM[Math.max(0,NORTE_RIM.indexOf(p)-1)],b=NORTE_RIM[Math.min(NORTE_RIM.length-1,NORTE_RIM.indexOf(p)+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;let ox=-dz/l,oz=dx/l;if(!noVazio(p[0]+ox*12,p[1]+oz*12)){ox=-ox;oz=-oz;}
+      for(let j=0;j<7;j++){dm.position.set(p[0]+ox*4,chao-(.08+j*.13)*MID,p[1]+oz*4);dm.rotation.y=Math.atan2(ox,oz);dm.scale.set(22+(i%3)*7,18+(j%2)*9,8);dm.updateMatrix();folhas.setMatrixAt(nf,dm.matrix);folhas.setColorAt(nf,new Color(cores[(i+j)%5]));nf++;}});folhas.count=nf;folhas.name='fortaleza-mata-vertice-paredoes';folhas.computeBoundingSphere();mataEncostas.add(folhas);dm.rotation.set(0,0,0);
+
+    for(const [k,lista]of blocos){const [bx,bz]=k.split(',').map(Number),cx=(bx+.5)*1800,cz=(bz+.5)*1800,cy=lista.reduce((s,p)=>s+p.y,0)/lista.length,lod=new LOD();lod.position.set(cx,cy,cz);
+      for(const [geo,dist]of [[copaVale,0],[copaMedia,2200],[copaLonge,6500]]){const arv=new InstancedMesh(geo,matCopa,lista.length);lista.forEach((p,i)=>{dm.position.set(p.x-cx,p.y-cy,p.z-cz);dm.scale.set(p.e,p.e*.9,p.e);dm.updateMatrix();arv.setMatrixAt(i,dm.matrix);arv.setColorAt(i,new Color(p.cor));});arv.computeBoundingSphere();lod.addLevel(arv,dist);}
+      mataEncostas.add(lod);
+    }
+  }
+
   /* capões de araucária: pequenos grupos unidos, fora da faixa da tirolesa (z de -40 a 12) e longe do cercado e do riacho */
   /* as árvores agora vivem só dentro das áreas de mata do KML (mundo/veg/arvores.js); os antigos capões fixos foram removidos */
 
@@ -649,9 +660,17 @@ export function criarCenario({ ag, cena, M, luzes }){
     return r;
   };
   const EXTRA = { delta: null, rel: null, limite: null, superficies: [casaLan.sup], fatorVel: null };                                       // ganchos de outros sistemas (turfeira, passarelas)
+  const pisoEstrutural=(x,z,y=1e9)=>{
+    let h=null;const aceita=v=>{if(v!==null&&v!==undefined&&v<=y+SOBE&&(h===null||v>h))h=v;};
+    if(x>=LAN.x0&&x<=LAN.x1&&z>=LAN.z0&&z<=LAN.z1)aceita(chao+.35);
+    for(const [id,piso]of [['deck',plat.chao],['casinha',casa.chao]]){if(!porId.get(id)?.obj.visible)continue;const T=tf(id),q=T.inv(x,z),v=piso(q[0],q[1]);if(v!==null&&v!==undefined)aceita(v+T.dy);}
+    const dx=x-PONTE.xc,dz=z-PONTE.zc,cs=Math.cos(PONTE.ang),sn=Math.sin(PONTE.ang);if(Math.abs(dx*cs+dz*sn)<=PONTE.L/2&&Math.abs(-dx*sn+dz*cs)<=PONTE.W/2)aceita(PONTE.y);
+    for(const id of ['escada-aluminio','escada-verde'])superficiesEscada(id,x,z).forEach(aceita);aceita(casaLan.sup(x,z,y));return h;
+  };
   const chaoY = (x, z, y = 1e9) => {
     if(x >= LAN.x0 && x <= LAN.x1 && z >= LAN.z0 && z <= LAN.z1) return chao + .35;
     let base; { const T = tf("deck"), q = T.inv(x, z), pp = plat.chao(q[0], q[1]); base = pp !== null ? pp + T.dy : (x > TERR.x0 ? chao + terr.altura(x, z) : chao) + colinaAltura(x, z); }
+    if(x>=-12600&&x<=11000&&z>=-11000&&z<=2100&&noVazio(x,z))base=chao+Hvale(x,z);
     { const Tc = tf("casinha"), qc = Tc.inv(x, z), pc = casa.chao(qc[0], qc[1]); if(pc !== null && porId.get("casinha").obj.visible) base = Math.max(base, pc + Tc.dy); }
     { const dx = x - PONTE.xc, dz = z - PONTE.zc, cs = Math.cos(PONTE.ang), sn = Math.sin(PONTE.ang), u = dx * cs + dz * sn, v = -dx * sn + dz * cs; if(Math.abs(u) <= PONTE.L / 2 && Math.abs(v) <= PONTE.W / 2 && PONTE.y <= y + SOBE + 4) base = Math.max(base, PONTE.y); }
     if(EXTRA.rel) base += EXTRA.rel(x, z);                                                              // corredor da estrada (ondulação, valetas): só fora do platô
@@ -686,5 +705,5 @@ export function criarCenario({ ag, cena, M, luzes }){
   };
   terr.troncos.forEach(([x, z]) => colisores.push({ x0: x - .95, x1: x + .95, z0: z - .95, z1: z + .95 }));          // tronco das araucárias dos capões
   const tickAmb = tick;
-  return { cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: chao - MID + 2 }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, AXIS }, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: FUNDO_H, chao, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };
+  return { cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: chao - MID + 2 }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, AXIS }, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: FUNDO_H, chao, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, pisoEstrutural,chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };
 }

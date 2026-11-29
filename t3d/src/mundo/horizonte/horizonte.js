@@ -3,16 +3,9 @@ import { Mesh, BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, Sh
 import { texRuido } from "../ruido.js";
 import { HORIZONTE } from "../config.js";
 
-/* ============================================================================================================
-   HORIZONTE DE MONTANHAS ATÉ 90 KM
-   Uma malha polar (anéis geométricos: bem densos perto, grossos longe) gerada UMA vez, com semente fixa: terra firme continua como campo de altitude e depois serras; o vão
-   continua como vale descendo para as montanhas. Picos cônicos distintos (cones com raio/altura/forma sortados) + cristas (ridged fBm) + relevo suave (fBm).
-   Cores pintadas por inclinação/altura no shader (íngreme = rocha com faixas de derrame, suave = mata, alto e plano = campo) e perspectiva atmosférica por distância.
-   Distâncias de 90 km cabem no plano de corte por compressão da distância no vertex shader (preserva a direção exata e a ordem de profundidade):
-   nada de logarithmicDepthBuffer, e a névoa atmosférica só age nestes objetos (não afeta a névoa do cânion).
-   ============================================================================================================ */
+/* Fundo distante só no setor norte/nordeste do Fortaleza, à cota do vale.
+   A geometria do cânion e seus paredões permanecem independentes desta paisagem. */
 
-const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function rng(seed){ let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
 const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); return (hash(xi, yi) * (1 - u) + hash(xi + 1, yi) * u) * (1 - v) + (hash(xi, yi + 1) * (1 - u) + hash(xi + 1, yi + 1) * u) * v; };
@@ -60,10 +53,7 @@ void main(){
 
 export function criarHorizonte(M, luzes){
   const { cen, ciclo } = M, C = HORIZONTE, chao = cen.campo.chao, centro = [1200, 0];
-  const { terraPoli, BORDA_PTS, norte, norteRim, emPoli } = cen.campo;
-  const decima = (L, k) => L.filter((p, i) => i % k === 0 || i === L.length - 1);                // a borda deformada é densa: a paisagem distante usa uma versão rala
-  const RIMS = [decima(BORDA_PTS, Math.max(1, Math.round(BORDA_PTS.length / 140))), decima(norteRim, Math.max(1, Math.round(norteRim.length / 140)))];
-  const dRim = (x, z) => { let d = 1e9; for(let q = 0; q < RIMS.length; q++){ const L = RIMS[q]; for(let i = 0; i < L.length - 1; i++){ const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if(e < d) d = e; } } return d; };
+  const { terraPoli, norte, emPoli } = cen.campo;
   /* a paisagem distante usa versões ralas dos polígonos (a borda deformada é densa e o teste de pertinência rodaria ~100 mil vezes) */
   const rala = (P, n) => { const k = Math.max(1, Math.round(P.length / n)); return P.filter((p, i) => i % k === 0 || i === P.length - 1); }, terraR = rala(terraPoli, 160), norteR = rala(norte, 160);
   const terra = (x, z) => emPoli(terraR, x, z) || emPoli(norteR, x, z);
@@ -75,34 +65,26 @@ export function criarHorizonte(M, luzes){
   const cones = (x, z) => { let m = 0; for(let i = 0; i < picos.length; i++){ const p = picos[i], dx = x - p.x, dz = z - p.z, u = (dx * p.c + dz * p.s) / (p.r * p.el), v = (-dx * p.s + dz * p.c) / p.r, d = Math.sqrt(u * u + v * v); if(d < 1){ const hh = p.h * Math.pow(1 - d, p.ex); if(hh > m) m = hh; } } return m; };
 
   /* altura em (x, z) */
-  let dEstrada = () => 1e9, hEstrada = 0;                                                                           // distância à estrada/cidade (preenchida por recalcula): o chão perto dela é plano e baixo, abaixo do corredor
-  const altura = (x, z, dr) => {
-    const dE = dEstrada(x, z), fE = 1 - sstep(900, 3200, dE); if(fE > 0){ const o = alturaBase(x, z, dr); return o * (1 - fE) + (chao - 26 + hEstrada + (fbm(x / 1200, z / 1200, 3) - .5) * 14) * fE; } return alturaBase(x, z, dr);
-  };
-  const alturaBase = (x, z, dr) => {
-    const prof = 1323 + 1327 * sstep(0, 1400, dr), sobe = sstep(2500, 15000, dr);
-    let base = (chao - prof) * (1 - sobe) + (chao + 250) * sobe;
-    const amp = sstep(2200, 9000, dr), ruido = fbm(x / 6000 + 11, z / 6000 + 3, 5), cr = ridged(x / 9500 + 5, z / 9500 + 9, 5);
-    const serras = amp * (cones(x, z) + cr * 2600 + (ruido - .5) * 1400);
-    const escarpa = (fbm(x / 400, z / 400, 3) - .5) * 220 * sstep(0, 900, dr) * (1 - sobe);                      // bordas irregulares (quebra a linha reta dos paredões)
-    return base + serras + escarpa + (fbm(x / 700, z / 700, 4) - .5) * 60;
-  };
+  // Fundo apenas ao norte/nordeste geográfico do Fortaleza. A linha mais alta
+  // fica à cota do fundo do cânion; esta malha não altera os paredões existentes.
+  const altura=(x,z)=>Math.min(chao-2650,chao-3050+cones(x,z)*.035+ridged(x/9500+5,z/9500+9,4)*300+(fbm(x/6000,z/6000,4)-.5)*140);
+  const setorFundo=(x,z)=>{const dx=x-centro[0],dz=z-centro[1],r=Math.hypot(dx,dz);return r>0&&(dx*.726-dz*.688)/r>.84;};
 
   /* malha polar */
   const K = C.aneis, S = C.setores, r0 = C.distMinU, r1 = C.distMaxKm * 2940, ratio = Math.pow(r1 / r0, 1 / (K - 1));
   const pos = new Float32Array((K * S) * 3), nor = new Float32Array((K * S) * 3), land = new Uint8Array(K * S);
-  for(let k = 0; k < K; k++){ const r = r0 * Math.pow(ratio, k); for(let j = 0; j < S; j++){ const a = j / S * Math.PI * 2, x = centro[0] + Math.cos(a) * r, z = centro[1] + Math.sin(a) * r, i = k * S + j, dr = dRim(x, z), L = terra(x, z);
-      land[i] = L ? 1 : 0; pos[i * 3] = x; pos[i * 3 + 2] = z; pos[i * 3 + 1] = L ? chao - 3 : altura(x, z, dr); } }
+  for(let k = 0; k < K; k++){ const r = r0 * Math.pow(ratio, k); for(let j = 0; j < S; j++){ const a = j / S * Math.PI * 2, x = centro[0] + Math.cos(a) * r, z = centro[1] + Math.sin(a) * r, i = k * S + j, escolhido=setorFundo(x,z),L=escolhido?terra(x,z):true;
+      land[i] = L ? 1 : 0; pos[i * 3] = x; pos[i * 3 + 2] = z; pos[i * 3 + 1] = escolhido?altura(x,z):chao-3050; } }
   const H = (k, j) => pos[((k + K) % K * S + (j + S) % S) * 3 + 1];
   for(let k = 0; k < K; k++) for(let j = 0; j < S; j++){ const i = k * S + j, r = r0 * Math.pow(ratio, k), dr_ = r * (ratio - 1), da = r * 2 * Math.PI / S; const kk = Math.min(K - 1, k + 1), k0 = Math.max(0, k - 1);
     const hx = (H(kk, j) - H(k0, j)) / (dr_ * (kk - k0 + 0.0001)), hz = (H(k, j + 1) - H(k, j - 1)) / (2 * da); const a = j / S * Math.PI * 2; const dx = Math.cos(a), dz = Math.sin(a), tx = -Math.sin(a), tz = Math.cos(a);
     const gx = hx * dx + hz * tx, gz = hx * dz + hz * tz; const l = Math.hypot(gx, 1, gz); nor[i * 3] = -gx / l; nor[i * 3 + 1] = 1 / l; nor[i * 3 + 2] = -gz / l; }
-  const idx = []; for(let k = 0; k < K - 1; k++) for(let j = 0; j < S; j++){ const a = k * S + j, b = k * S + (j + 1) % S, c = (k + 1) * S + j, d = (k + 1) * S + (j + 1) % S; if(land[a] && land[b] && land[c] && land[d]) continue; idx.push(a, c, b, b, c, d); }
+  const idx = []; for(let k = 0; k < K - 1; k++) for(let j = 0; j < S; j++){ const a = k * S + j, b = k * S + (j + 1) % S, c = (k + 1) * S + j, d = (k + 1) * S + (j + 1) % S; if((land[a] && land[b] && land[c] && land[d])||!setorFundo((pos[a*3]+pos[d*3])/2,(pos[a*3+2]+pos[d*3+2])/2)) continue; idx.push(a, c, b, b, c, d); }
   const geo = new BufferGeometry(); geo.setAttribute("position", new Float32BufferAttribute(pos, 3)); geo.setAttribute("normal2", new Float32BufferAttribute(nor, 3)); geo.setIndex(new Uint32BufferAttribute(new Uint32Array(idx), 1));
   const U = { uCam: { value: new Vector3() }, uN: { value: texRuido() }, uAmb: { value: new Vector3(.4, .4, .4) }, uSun: { value: new Vector3() }, uSunDir: { value: new Vector3(0, 1, 0) }, uMoon: { value: new Vector3() }, uMoonDir: { value: new Vector3(0, 1, 0) }, uHaze: { value: new Vector3(.7, .8, .9) }, uMist: { value: new Vector3(.95, .95, .95) },
     uCRocha: { value: new Vector3(...C.cores.rocha) }, uCMata: { value: new Vector3(...C.cores.mata) }, uCCampo: { value: new Vector3(...C.cores.campo) }, uFade0: { value: C.entradaU }, uTopo: { value: -1e5 }, uMistK: { value: 0 }, uAtmos: { value: 1 }, uNoite: { value: 0 }, uTime: { value: 0 }, uChao: { value: chao }, uHazeD: { value: C.hazeKm * 2940 }, uLum: { value: 1 }, uWind: { value: new Vector2(.004, .002) } };
   U.cfSepia = SEPIA; const mt = new ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, fog: false });
-  const malha = new Mesh(geo, mt); malha.frustumCulled = false; malha.renderOrder = -50; cen.grupo.add(malha);
+  const malha = new Mesh(geo, mt); malha.name="fortaleza-fundo-norte-nordeste"; malha.frustumCulled = false; malha.renderOrder = -50; cen.grupo.add(malha);
   cen.ceu.renderOrder = -300; cen.ceu.traverse(o => { o.renderOrder = -300; });                 // o céu desenha antes das montanhas
   M.cam.near = .5; M.cam.far = 12000; M.cam.updateProjectionMatrix();
 
@@ -123,18 +105,8 @@ export function criarHorizonte(M, luzes){
     const n = M.nevoa.estado.n; U.uTopo.value = M.nevoa.estado.topo + 20; U.uMistK.value = Math.min(1, n * 1.4);
     U.uWind.value.set(E.vento[0] * .6, E.vento[1] * .6); void v3;
   }
-  /* recalcula as alturas perto da estrada e da cidade (chamada quando a rota muda): só mexe nos vértices que estão a menos de 3,2 mil u delas */
-  function recalcula(){
-    const E = M.estrada, P = E ? E.pts.map((p, i) => [p[0], p[1], E.S.hcEf ? E.S.hcEf[i] : 0]).filter((p, i) => i % 5 === 0 || i === E.pts.length - 1) : [], extra = (M.cidade && M.cidade.pontosHorizonte) ? M.cidade.pontosHorizonte() : [];
-    const L = [...P, ...extra]; if(!L.length){ dEstrada = () => 1e9; return; }
-    const cel = 600, g = new Map(); L.forEach(p => { const k = Math.floor(p[0] / cel) * 100003 + Math.floor(p[1] / cel); (g.get(k) || g.set(k, []).get(k)).push(p); });
-    dEstrada = (x, z) => { let d = 1e9, h = 0; const cx = Math.floor(x / cel), cz = Math.floor(z / cel); for(let i = -6; i <= 6; i++) for(let j = -6; j <= 6; j++){ const l = g.get((cx + i) * 100003 + cz + j); if(!l) continue; for(const p of l){ const q = Math.hypot(p[0] - x, p[1] - z); if(q < d){ d = q; h = p[2] || 0; } } } hEstrada = h; return d; };
-    for(let k = 0; k < K; k++){ const r = r0 * Math.pow(ratio, k); for(let j = 0; j < S; j++){ const i = k * S + j; if(land[i]) continue; const a = j / S * Math.PI * 2, x = centro[0] + Math.cos(a) * r, z = centro[1] + Math.sin(a) * r;
-      if(Math.hypot(x - L[0][0], z - L[0][1]) > 1e9) continue; const d = dEstrada(x, z), antes = pos[i * 3 + 1]; if(d < 3200 || antes < chao - 20) pos[i * 3 + 1] = altura(x, z, dRim(x, z)); } }
-    for(let k = 0; k < K; k++) for(let j = 0; j < S; j++){ const i = k * S + j, r = r0 * Math.pow(ratio, k), dr_ = r * (ratio - 1), da = r * 2 * Math.PI / S; const kk = Math.min(K - 1, k + 1), k0 = Math.max(0, k - 1);
-      const hx = (H(kk, j) - H(k0, j)) / (dr_ * (kk - k0 + 0.0001)), hz = (H(k, j + 1) - H(k, j - 1)) / (2 * da); const a = j / S * Math.PI * 2; const dx = Math.cos(a), dz = Math.sin(a), tx = -Math.sin(a), tz = Math.cos(a);
-      const gx = hx * dx + hz * tx, gz = hx * dz + hz * tz; const l = Math.hypot(gx, 1, gz); nor[i * 3] = -gx / l; nor[i * 3 + 1] = 1 / l; nor[i * 3 + 2] = -gz / l; }
-    geo.attributes.position.array.set(pos); geo.attributes.normal2.array.set(nor); geo.attributes.position.needsUpdate = true; geo.attributes.normal2.needsUpdate = true;
-  }
+  // O fundo é estático e separado das alturas da cidade e da estrada.
+  const recalcula=()=>{};
+
   return { tick, malha, recalcula, uniforms: U, alternaAtmos(){ U.uAtmos.value = U.uAtmos.value > .5 ? 0 : 1; return U.uAtmos.value > .5; }, info: () => "Horizonte: " + (idx.length / 3 / 1000).toFixed(0) + "k triângulos" };
 }

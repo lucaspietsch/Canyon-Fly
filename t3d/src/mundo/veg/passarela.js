@@ -44,7 +44,7 @@ export function criarPassarelas(M, base, turf){
   /* largura útil (lat máxima, u) na posição s da trilha `nome`: dentro da passarela as pessoas ficam no centro */
   function latMax(nome, s){ for(const r of S.runs){ if(r.path === nome && s >= r.s0 - 1 && s <= r.s1 + 1) return P.largura / 2 - .7; } return 3.4; }
   function alimentaBase(){ base.excluir.push(() => false); }
-  cen.extraChao.superficies.push(superficie);
+  superficie.pisoFixo=true;cen.extraChao.superficies.push(superficie);
   gera();
   return { S, gera, superficie, latMax, runs: () => S.runs, forca(nome, s0, s1){ const path = G.PATHS.find(p => p.nome === nome); if(!path) return null; const r = constroi({ path, s0, s1 }); return r; } };
 }

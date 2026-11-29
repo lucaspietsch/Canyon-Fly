@@ -1,3 +1,4 @@
+import {criarApoio} from './superficie.js';
 import { tickSepia } from "./sepia.js";
 import {criarCapaPreta} from './lenda/capa-preta.js';
 import {criarExtracao1950} from './historico/extracao.js';
@@ -73,6 +74,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   const ciclo = criarCiclo({ cena, luzes, ceu: cen.ceu, cen, renderer });
   const nevoa = criarNevoa({ pai: cen.grupo, chao: cen.campo.chao, fundoH: cen.campo.fundoH, ciclo });
   const M = { ciclo, nevoa, cen, cam, renderer, cena, el, H, opts, partes: [], ui: null, andando: () => !!(H.andarMod && H.andarMod.ativo()), jogador: () => (H.andarMod ? H.andarMod.estado() : null) };
+  M.apoio=criarApoio(M);M.partes.push({tick:dt=>M.apoio.tick(dt)});
   const vcam = new Vector3();
 
   /* ---- sombras: só perto do Pit (caixa de ±100 u em volta dele, mapa moderado) ---- */
@@ -261,6 +263,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     avisa(false);
   }
   function tecla(e){
+    if(M.poderes?.pit.controlavel?.()&&M.poderes.pit.voando()&&M.poderes.pit.mobilidade.tecla(e))return true;
     if(M.lendas?.tecla(e)) return true;
     if(M.gente && M.gente.dialogoAberto()){ if(e.code === "Escape" || e.code === "KeyE"){ M.gente.fechaDialogo(); } e.preventDefault(); return true; }
     if(pr && e.code === "Escape"){ e.preventDefault(); fechaRelogio(); return true; }

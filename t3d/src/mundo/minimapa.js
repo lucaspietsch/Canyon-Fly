@@ -14,7 +14,7 @@ const NORTE = [Math.cos(-TH), Math.sin(-TH)];                          // direç
 
 export function criarMinimapa(M){
   const { cen, ciclo } = M;
-  const S = { zoom: MAPA.zoomInicial, norteFixo: false, tAcc: 0, grande: false, destino: null, el: null, cv: null, ctx: null, big: null, bigCv: null, tam: MAPA.tamanho, J: null, ui: null, escala: 1, bigInfo: null, chegou: false };
+  const S = { zoom: MAPA.zoomInicial,zoomVel:1, norteFixo: false, tAcc: 0, grande: false, destino: null, el: null, cv: null, ctx: null, big: null, bigCv: null, tam: MAPA.tamanho, J: null, ui: null, escala: 1, bigInfo: null, chegou: false };
   const ROTA = criarRota(M);                                              // caminho a pé até o destino (trilhas, estrada, ruas)
   const PX = [.1, .17, .28, .45, .75];                                    // px por unidade (zoom)
   const FONTE = "font:700 11px ui-monospace,Consolas,'Courier New',monospace;";
@@ -256,12 +256,13 @@ export function criarMinimapa(M){
   function limpaDestino(){ S.destino = null; S.rota = null; mundoDest.visible = false; seta.visible = false; marcas.visible = false; }
 
   function tick(dt, J){
+    const alvoZoom=1/(1+Math.min(6,Math.abs(J?.vel||0)/(18*U)));S.zoomVel+=(alvoZoom-S.zoomVel)*(1-Math.exp(-dt*2.2));
     S.J = J; if(S.destino && J){ const d = Math.hypot(S.destino.x - J.x, S.destino.z - J.z);
       if(d < 12 * U * .5 && !S.chegou){ S.chegou = true; if(M.ctx) M.ctx.mostraAviso("Você chegou ao destino"); limpaDestino(); }
       else if(S.destino){ S.rotaT = (S.rotaT || 0) + dt; if(!S.rota || (S.rotaT > 1.5 && Math.hypot(J.x - S.rotaDe[0], J.z - S.rotaDe[1]) > 4 * U)) refazRota(J); poeMarcas(J);
         const alvoR = proximoPonto(J) || [S.destino.x, S.destino.z]; const a = Math.atan2(alvoR[0] - J.x, alvoR[1] - J.z); seta.visible = true; seta.position.set(J.x + Math.sin(a) * 9, J.y + 1.6, J.z + Math.cos(a) * 9); seta.rotation.set(Math.PI / 2, 0, -a + Math.PI); seta.rotation.order = "YXZ"; seta.rotation.y = a; seta.rotation.x = Math.PI / 2; anel.scale.setScalar(1 + Math.sin(performance.now() / 300) * .12); } }
     S.tAcc += dt; if(S.tAcc < 1 / MAPA.hz || !S.cv) return; S.tAcc = 0;
-    const c = S.ctx, W = S.cv.width; const esc = PX[S.zoom] * (W / MAPA.tamanho);
+    const c = S.ctx, W = S.cv.width; const esc = PX[S.zoom] * S.zoomVel * (W / MAPA.tamanho);
     if(!J){ c.clearRect(0, 0, W, W); return; }
     c.save(); desenha(c, W, W, esc, J.x, J.z, false); letraN(c, W, W); c.restore();
     S.relogio.textContent = (ciclo.estado.alt > -2 ? (ciclo.estado.alt > 4 ? "☀ " : "🌅 ") : "🌙 ") + ciclo.horaTexto();
