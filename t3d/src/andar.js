@@ -388,6 +388,7 @@ export function criarAndar(c){
     const vooPit=!!H.mundo?.poderes?.pit.voando();
     const espaco=W.keys.has("Space"),movendoVoo=Math.abs(iy)>.1;
     W.turboVoo=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();W.movVoo=vooPit&&movendoVoo;
+    const yAnteriorVoo=vooPit?H.mundo.poderes.pit.mobilidade.S.absolutaY:0;
     if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt);
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
@@ -395,7 +396,7 @@ export function criarAndar(c){
     // No ar, mantém embalo ao soltar o acelerador. Setas continuam controlando a direção.
     const resposta=vooPit&&Math.abs(alvoV)<Math.abs(W.vel)&&Math.sign(alvoV||W.vel)===Math.sign(W.vel)?1.05:9;
     W.vel += (alvoV - W.vel) * (1-Math.exp(-dt*resposta));if(Math.abs(W.vel)<.05)W.vel=0;
-    const antesVoo=vooPit?{x:W.x,y:H.mundo.poderes.pit.mobilidade.S.absolutaY,z:W.z}:null;
+    const antesVoo=vooPit?{x:W.x,y:yAnteriorVoo,z:W.z}:null;
     if(Math.abs(W.vel) > .05){
       const mx = Math.sin(W.yaw), mz = Math.cos(W.yaw);
       /* relevo: sobe mais devagar e desce um pouco mais rápido; acima de ~40° é parede (não sobe, desliza para trás) */
@@ -412,7 +413,7 @@ export function criarAndar(c){
       if(preso || (!obstaculo(W.x,W.z + dz) && sobeOk(W.x, W.z + dz) && !fundo(W.x, W.z + dz))){ W.z += dz; moveu++; }
       if(!moveu && noTerreno && !sobeOk(W.x + dx, W.z + dz)){ W.x -= dx * .35; W.z -= dz * .35; W.vel *= .6; }          // parede íngreme: escorrega um pouco para trás
     }
-    if(vooPit){const mob=H.mundo.poderes.pit.mobilidade,hit=mob.deslocamento(antesVoo,{x:W.x,y:mob.S.absolutaY,z:W.z},W.vel);if(hit){W.x=hit.x;W.z=hit.z;W.vel=0;}mob.altura(0);}
+    if(vooPit){const mob=H.mundo.poderes.pit.mobilidade,hit=mob.deslocamento(antesVoo,{x:W.x,y:mob.S.absolutaY,z:W.z},Math.hypot(W.vel,(mob.S.absolutaY-antesVoo.y)/Math.max(.001,dt)));if(hit){W.x=hit.x;W.z=hit.z;W.vel=0;}mob.altura(0);}
     if(vooPit){W.x=clamp(W.x,-200000,200000);W.z=clamp(W.z,-200000,200000);}else if(cen.extraChao && cen.extraChao.limite){ const q = cen.extraChao.limite(W.x, W.z); W.x = q[0]; W.z = q[1]; } else { W.x = clamp(W.x, -1450, 3350); W.z = clamp(W.z, -960, 3750); }       // limites do mundo (a estrada para a cidade amplia o mapa ao longo do corredor)
     const chao = (vooPit?cen.chao:chaoY)(W.x, W.z, voando ? 1e9 : W.y);
     if(voando){W.y=chao;W.noChao=true;W.vy=0;}
