@@ -1,3 +1,4 @@
+import {indicePoligono,indicePontos} from './indices-espaciais.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ShaderMaterial, Vector4, LOD, Group, Mesh, IcosahedronGeometry, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, PlaneGeometry, InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, FogExp2, BackSide, DoubleSide, Object3D, RepeatWrapping, Vector3 } from "three";
 import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna, barra, grupo } from "./lib.js";
@@ -203,7 +204,7 @@ export function criarCenario({ ag, cena, M, luzes }){
      fora dele é o vão (mata lá embaixo). O trecho de fechamento a sudoeste ainda não foi desenhado (fica fora de vista). O vale do riacho é uma malha separada, encaixada num furo do polígono. ---- */
   const BORDA_PTS_RETA = [...PARQUE_REAL.bordaCanion, ...PARQUE_REAL.bordaContinuidade].map(q => q.slice());
   const NORTE_POLI = [], NORTE_RIM = [], MID = m(450);                                                // paredões verticais até 450 m; abaixo, encosta de vale até o rio
-  const emPoli = (ply, x, z) => { let c = false; for(let i = 0, j = ply.length - 1; i < ply.length; j = i++){ const [xi, zi] = ply[i], [xj, zj] = ply[j]; if((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+  const indicesPoli=new WeakMap();const emPoli=(ply,x,z)=>{let p=indicesPoli.get(ply);if(!p||p.n!==ply.length){p={n:ply.length,i:indicePoligono(ply)};indicesPoli.set(ply,p);}return p.i.contem(x,z);};
   const FECHA_PTS = [[962.5, 4097], [-900, 4350], [-2600, 4000], [-2800, 300]];
   /* a borda do KML é reta em vários trechos: suaviza e DEFORMA com ruído em várias escalas (reentrâncias, pontas sobre o vão). Protege o trecho do arroio/cascata (o vale encaixa nele)
      e, perto de trilhas, a borda só avança para o vão. Tudo que usa a borda (polígono do platô, colisão do lábio, fauna, vale, paredão) usa esta MESMA linha. */
@@ -248,9 +249,10 @@ export function criarCenario({ ag, cena, M, luzes }){
   const TIGRE = PARQUE_REAL.tigrePreto.map(q => q.slice());                                                                    // 0-3: o rio corre sobre o planalto norte; cruza o lábio entre 3 e 4 (cascata do Tigre Preto); 4-8: desce a encosta e faz a curva; 8-…: segue a coluna do cânion
   const FORT = PARQUE_REAL.arroioFortaleza.map(q => q.slice());                                                                  // arroio Fortaleza: 0-2 sobre o planalto, cai no vértice principal e segue até a confluência com o Tigre Preto
   const AXIS = TIGRE.slice(8), AXIS_W = [...FORT.slice(3), TIGRE[8]], axDens = [...densa(AXIS, 25), ...densa(AXIS_W, 25)], rimDens = [...densa(BORDA_PTS, 25), ...densa(NORTE_RIM, 25)];
-  const minDist = (arr, x, z) => { let d = 1e18; for(let i = 0; i < arr.length; i++){ const dx = arr[i][0] - x, dz = arr[i][1] - z, q = dx * dx + dz * dz; if(q < d) d = q; } return Math.sqrt(d); };
+  const indiceRim=indicePontos(rimDens),indiceEixo=indicePontos(axDens);
+
   const noVazio = (x, z) => !emPoli(terraPoli, x, z) && !emPoli(NORTE_POLI, x, z);
-  const Hvale = (x, z) => { if(!noVazio(x, z)) return -MID; const dw = minDist(rimDens, x, z), dr = minDist(axDens, x, z), t = dw / (dw + dr + .001), sv = t * t * (3 - 2 * t) * .35 + t * .65; return -(MID + (FUNDO_H - MID) * sv); };
+  const Hvale = (x, z) => { if(!noVazio(x, z)) return -MID; const dw = indiceRim.distancia(x,z), dr = indiceEixo.distancia(x,z), t = dw / (dw + dr + .001), sv = t * t * (3 - 2 * t) * .35 + t * .65; return -(MID + (FUNDO_H - MID) * sv); };
   /* paredões naturais (camadas de basalto, saliências, balanços, tálus, liquens e umidade): malha única gerada no carregamento */
   const mapaParede = texCamadas(); mapaParede.wrapS = RepeatWrapping; const rochaM = materialRocha(mapaParede);
   { const p1 = criaParedao(BORDA_PTS, { dentro: (x, z) => emPoli(terraPoli, x, z), Hvale, chao, MID, seed: 3, material: rochaM.mat }); p1.mesh.name="fortaleza-paredao-sul";g.add(p1.mesh);

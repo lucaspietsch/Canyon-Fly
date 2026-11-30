@@ -1,3 +1,4 @@
+import {encaixaLote,loteNaRua} from '../cidade/ruas.js';
 import {idaEVolta,giraPara} from '../historico/percursos.js';
 import {apoiaPes} from '../superficie.js';
 import { Group, Mesh, BoxGeometry, CylinderGeometry, ConeGeometry, PlaneGeometry, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, Matrix4, Quaternion, Euler, Vector3, RepeatWrapping } from "three";
@@ -77,7 +78,7 @@ export function criarVilaSantana(M, { poli, raia }){
   function bx(cor, cx, cz, yaw, y0, lx, ly, lz, w, h, d, comTab = false, rx = 0){ const g = new BoxGeometry(w, h, d); if(comTab) uvTab(g, Math.max(w, d), h); e.set(rx, yaw, 0); q.setFromEuler(e); const sx = Math.cos(yaw), sz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
     v.set(cx + sx * lx + fx * lz, y0 + ly + h / 2, cz + sz * lx + fz * lz); m4.compose(v, q, sc); g.applyMatrix4(m4); add(cor, g, comTab); }
   function cil(cor, x, y, z, r, h, seg = 8){ const g = new CylinderGeometry(r, r, h, seg); g.translate(x, y + h / 2, z); add(cor, g); }
-  const colisores = [], ocup = [], placas = [], marcos = {};
+  const colisores = [], ocup = [], placas = [], marcos = {},ruasL=[...ruas.map(r=>r.pts),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];
   const livre = (x, z, r) => dentroPoli(P, x, z) && longeRaia(x, z, 28) && !ocup.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + r);
   const livreReal = (x, z, r) => longeRaia(x, z, 28) && !ocup.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + r);   // ruas reais podem sair do contorno
   const distRua = (x, z) => { let m = 1e18; for(const r of ruas) for(let i = 1; i < r.pts.length; i++){ const [ax, az] = r.pts[i - 1], [bx2, bz] = r.pts[i], vx = bx2 - ax, vz = bz - az, l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / l2)); m = Math.min(m, Math.hypot(ax + vx * t - x, az + vz * t - z)); } return m; };
@@ -85,6 +86,7 @@ export function criarVilaSantana(M, { poli, raia }){
   function colide(cx, cz, w, d){ const r = Math.max(w, d) * .5; colisores.push({ x0: cx - r * .8, x1: cx + r * .8, z0: cz - r * .8, z1: cz + r * .8, peca: "Vila Santana" }); }
   /* prédio de faroeste: corpo de tábuas, telhado de duas águas, FACHADA FALSA na frente, varanda com calçada de tábuas e palanque */
   function faroeste(cx, cz, yaw, w, d, h, nome){
+    const lote=encaixaLote(ruasL,{x:cx,z:cz,w:w+U,d:d+6*U,yaw},meia+1.5*U,{passo:U,max:30*U,livre:q=>livreReal(q.x,q.z,Math.max(w,d)*.45)});if(!lote)return false;cx=lote.x;cz=lote.z;yaw=lote.yaw;
     const cor = pick(MADEIRAS), y0 = baseY(cx, cz, yaw, w, d + 5 * U) + .05;
     bx(0x6b6258, cx, cz, yaw, y0 - 1.2 * U, 0, 0, 0, w + .3 * U, 1.2 * U, d + .3 * U);                            // base de pedra
     bx(cor, cx, cz, yaw, y0, 0, 0, 0, w, h, d, true);
@@ -104,6 +106,7 @@ export function criarVilaSantana(M, { poli, raia }){
   }
   /* casinha de tábuas com chaminé (travessas) */
   function casinha(cx, cz, yaw, w, d){
+    const lote=encaixaLote(ruasL,{x:cx,z:cz,w:w+U,d:d+U,yaw},meia+1.5*U,{passo:U,max:30*U,livre:q=>livre(q.x,q.z,Math.max(w,d)*.45)});if(!lote)return false;cx=lote.x;cz=lote.z;yaw=lote.yaw;
     const cor = pick(MADEIRAS), y0 = baseY(cx, cz, yaw, w, d) + .05, h = 3.2 * U;
     bx(0x6b6258, cx, cz, yaw, y0 - 1 * U, 0, 0, 0, w + .2 * U, 1 * U, d + .2 * U); bx(cor, cx, cz, yaw, y0, 0, 0, 0, w, h, d, true);
     const ang = .55, lado2 = w / 2 / Math.cos(ang) + .3 * U; for(const s of [-1, 1]){ const g = new BoxGeometry(lado2, .15 * U, d + .7 * U); g.rotateZ(s * -ang); g.translate(s * w / 4, y0 + h + Math.tan(ang) * w / 4, 0); e.set(0, yaw, 0); q.setFromEuler(e); m4.compose(v.set(cx, 0, cz), q, sc); g.applyMatrix4(m4); add(pick([0x8a3a2a, 0x5c5a56, 0x6a4a30]), g); }
@@ -265,5 +268,5 @@ export function criarVilaSantana(M, { poli, raia }){
 
   colisores.forEach(k => cen.colisores.push(k));
   const dispose = () => { hots.forEach(h => { const i = cen.hotspots.indexOf(h); if(i >= 0) cen.hotspots.splice(i, 1); }); pessoas.forEach(o => o.p.dispose && o.p.dispose()); colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); if(VB && VB.excluir){ const i = VB.excluir.indexOf(semMato); if(i >= 0) VB.excluir.splice(i, 1); } G.traverse(o => { if(o.geometry) o.geometry.dispose(); }); };
-  return { g: G, dispose, tick, ruas, marcos, ruasReais: ruas.filter(r => r.nome).map(r => ({ nome: r.nome, n: r.pts.length, pts: r.pts })), pessoas, tropa,percurso, info: () => "Vila Santana: " + ruas.length + " ruas, " + ocup.length + " construções", centro: meio };
+  return { g: G, dispose, tick, ruas, marcos, ruasReais: ruas.filter(r => r.nome).map(r => ({ nome: r.nome, n: r.pts.length, pts: r.pts })), pessoas, tropa,percurso, comercios:placas.filter(p=>!p.porteira).map(p=>({...p,x:p.x+Math.sin(p.yaw)*3.2*U,z:p.z+Math.cos(p.yaw)*3.2*U})), info: () => "Vila Santana: " + ruas.length + " ruas, " + ocup.length + " construções", centro: meio };
 }

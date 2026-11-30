@@ -1,3 +1,4 @@
+import {noCorredorHistorico} from '../historico/corredor.js';
 import { aplicaSepia } from "../sepia.js";
 import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, SphereGeometry, MeshStandardMaterial, Matrix4, Vector3, Quaternion, Euler } from "three";
 import { placaLegivel, texPlacaHD } from "../../lib.js";
@@ -62,7 +63,7 @@ export function criarSantana(M, { poli }){
     const ok = await pedeSenha(M.ui, ID_SENHA, { titulo: "Portão da Raia", texto: "Digite a senha para abrir o portão." });
     if(ok) abre();
   }
-  function abre(){ S.aberta = true; S.anim = 0; try{ localStorage.setItem(CHAVE, "1"); }catch(_){ /* sem armazenamento */ } if(M.terminal) M.terminal.msg("sobrenatural", "O portão da Raia se abre. O ar ao redor parece vir de outro tempo."); M.ctx.mostraAviso("Portão aberto"); if(M.missoes && M.missoes.emite) M.missoes.emite("santana:aberto", {}); }
+  function abre(){ S.aberta = true; S.anim = 0; S.ultDentro=false; try{ localStorage.setItem(CHAVE, "1"); }catch(_){ /* sem armazenamento */ } if(M.terminal) M.terminal.msg("sobrenatural", "O portão da Raia se abre. O ar ao redor parece vir de outro tempo."); M.ctx.mostraAviso("Portão aberto"); if(M.missoes && M.missoes.emite) M.missoes.emite("santana:aberto", {}); }
   const tranca = () => { S.aberta = false; try{ localStorage.removeItem(CHAVE); }catch(_){ /* sem armazenamento */ } };
 
   /* transição de época: cortina escura + tom sépia */
@@ -71,7 +72,7 @@ export function criarSantana(M, { poli }){
     if(M.terminal) M.terminal.msg("sobrenatural", e === "1950" ? "Você cruza o pórtico: Raia, 1950 — dia de corrida na hípica." : "Você volta ao presente."); if(M.missoes && M.missoes.emite) M.missoes.emite("epoca", { epoca: e }); }
 
   /* polígonos do tempo antigo (KML): a época 1950 vale em todos eles, depois do pórtico (ou com operador logado) */
-  function dentroAntigo(x, z){ const K = M.kml && M.kml.S; if(!K) return false; return K.poligonos.some(e => (e.tipo === "olaria" || e.tipo === "industrial" || e.tipo === "fabrica" || (e.tipo === "vila" && /ouro|oswaldo/i.test(e.nome))) && dentroPoli(e.mundoPts || e.pts, x, z)); }
+  function dentroAntigo(x, z){ const K = M.kml && M.kml.S; if(!K) return false; return noCorredorHistorico(M,x,z)||K.poligonos.some(e => (e.tipo === "olaria" || e.tipo === "industrial" || e.tipo === "fabrica" || (e.tipo === "vila" && /ouro|oswaldo/i.test(e.nome))) && dentroPoli(e.mundoPts || e.pts, x, z)); }
   function tick(dt, J){
     S.t += dt; if(S.anim < 1 && S.aberta){ S.anim = Math.min(1, S.anim + dt / 1.6); } const k = S.aberta ? S.anim : 0; folhas.forEach(({ f, sx }) => { f.rotation.y = sx * k * 1.45; });
     if(S.lampadas){ const h = M.ciclo.hora(), noite = h < 5.8 || h >= 18 || S.epoca === "1950" && h < 6.2; S.lampadas.forEach(m => { m.emissiveIntensity += ((noite ? 2 : .1) - m.emissiveIntensity) * Math.min(1, dt * 1.5); }); }

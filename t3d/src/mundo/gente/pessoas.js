@@ -1,4 +1,4 @@
-import { InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Color, DataTexture, RGBAFormat, RepeatWrapping, DynamicDrawUsage } from "three";
+import { InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Color, DataTexture, RGBAFormat, RepeatWrapping, DynamicDrawUsage, CylinderGeometry, BoxGeometry, Vector3 } from "three";
 import {perfilCorpo, criarGeometriasPessoas } from "./geometrias.js";
 import { texLogo, LOGO_ASPECTO } from "../icmbio/logo.js";
 import { texTag } from "../resgate/tags.js";
@@ -17,7 +17,9 @@ const LOGO_PEITO_W = .52, LOGO_COSTAS_W = 1.2;
 const tagMat = (t, l) => new MeshBasicMaterial({ map: texTag(t, l), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 
 export function criarPessoas(pai, MAX,opcoes={}){
-  const proprio=[];const geo={...GEO};if(opcoes.pilcha){geo.perna=perfilCorpo([[-1.2,0,0],[-1.12,.23,.23],[-.8,.39,.37],[-.4,.43,.40],[0,.28,.29],[.08,0,0]],16);proprio.push(geo.perna);}
+  const proprio=[];const geo={...GEO};
+  if(opcoes.pilcha){geo.lenco=new BoxGeometry(.18,.58,.08).translate(0,3.85,.49);geo.guaiaca=new CylinderGeometry(.78,.78,.22,12).scale(1,1,.7).translate(0,2.45,0);proprio.push(geo.lenco,geo.guaiaca);}
+  if(opcoes.fumo){geo.cigarro=new CylinderGeometry(.025,.025,.30,6);geo.cigarro.rotateX(Math.PI/2);proprio.push(geo.cigarro);}if(opcoes.pilcha){geo.perna=perfilCorpo([[-1.2,0,0],[-1.12,.23,.23],[-.8,.39,.37],[-.4,.43,.40],[0,.28,.29],[.08,0,0]],16);proprio.push(geo.perna);}
 
   const mk = (geo, { material = std(), sombra = false, n = MAX } = {}) => { const im = new InstancedMesh(geo, material, n); im.instanceMatrix.setUsage(DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = sombra; im.setColorAt(0, new Color(1, 1, 1)); im.instanceColor.setUsage(DynamicDrawUsage); pai.add(im); return im; };
   const dados=new Uint8Array(64*64*4);for(let i=0;i<64*64;i++){const v=240+((i*37+(i>>6)*17)%15);dados.set([v,v,v,255],i*4);}const trama=new DataTexture(dados,64,64,RGBAFormat);trama.wrapS=trama.wrapT=RepeatWrapping;trama.repeat.set(3,3);trama.needsUpdate=true;const tecido=()=>std({map:trama,bumpMap:trama,bumpScale:.003});
@@ -35,6 +37,8 @@ export function criarPessoas(pai, MAX,opcoes={}){
     logoPeito: mk(geo.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) })
   };
   if(opcoes.pilcha)for(const k of ['tronco','perna','canela','braco','antebraco','colete'])IM[k].material.userData.semSepia=true;
+  if(opcoes.pilcha){IM.lenco=mk(geo.lenco);IM.guaiaca=mk(geo.guaiaca);}
+  if(opcoes.fumo)IM.cigarro=mk(geo.cigarro);
   const CAB = new Color(); const n = {}; Object.keys(IM).forEach(k => { n[k] = 0; IM[k].name = "npc-" + k; });
   const raiz = new Matrix4(), alto = new Matrix4(), t1 = new Matrix4(), t2 = new Matrix4(), t3 = new Matrix4(), out = new Matrix4(), cabM = new Matrix4(), braM = new Matrix4(), joelhoM = new Matrix4(), cotoveloM = new Matrix4();
   const pr = (m, x, y, z) => m.makeTranslation(x, y, z);
@@ -47,6 +51,7 @@ export function criarPessoas(pai, MAX,opcoes={}){
     raiz.makeTranslation(P.x, P.y, P.z).multiply(t1.makeRotationY(P.yaw));
     if(po.lie > .01) raiz.multiply(t1.makeTranslation(0, .55 * e * po.lie, 0)).multiply(t2.makeRotationX(-Math.PI / 2 * po.lie));        // deitado de costas (na maca)
     raiz.multiply(t2.makeScale(e, e, e));
+    if(opcoes.pilcha){put("lenco",raiz,c.lenco||0xded6c1);put("guaiaca",raiz,0x4c3426);}
     const hipY = 2.35 - po.sit * 1.85 + po.bob;
     /* pernas e botas (quadril em hipY) */
     for(let s = -1; s <= 1; s += 2){
@@ -81,11 +86,12 @@ export function criarPessoas(pai, MAX,opcoes={}){
       const esquerdo = s > 0, rx = esquerdo ? po.armL : po.armR, rz = (esquerdo ? po.armLz : po.armRz);
       braM.copy(alto).multiply(pr(t1, s * .84, 1.78, 0)).multiply(t2.makeRotationZ(-s * rz)).multiply(t3.makeRotationX(rx));
       put("braco", braM, c.manga || c.camisa);
-      const flexao = -(.10 + Math.min(1, Math.abs(rx)) * .32);
+      const flexao = (esquerdo?po.cotoveloL:po.cotoveloR) ?? -(.10 + Math.min(1, Math.abs(rx)) * .32);
       cotoveloM.copy(braM).multiply(pr(t1, 0, -.88, 0)).multiply(t2.makeRotationX(flexao));
       put("antebraco", cotoveloM, c.manga || c.camisa);
       if(o.faixas) put("faixa", cotoveloM.clone().multiply(t2.makeTranslation(0, -.25, 0)).multiply(t3.makeScale(.36, .17, .40)), 0xc9ccd0);
       t1.makeTranslation(0, -.88, .02); out.copy(cotoveloM).multiply(t1); put("mao", out.clone().multiply(t2.makeRotationY(s < 0 ? Math.PI : 0)), c.luva !== undefined ? c.luva : c.pele);
+      if(!esquerdo && opcoes.fumo && o.cigarro){const ponta=out.clone().multiply(t2.makeTranslation(0,.08,.23));put("cigarro",ponta,0xdfd6bd);if(!P.fumaca)P.fumaca=new Vector3();P.fumaca.setFromMatrixPosition(ponta);}
       /* itens na mão */
       if(!esquerdo){ if(po.celular) put(o.camera?"camera":"celular", out.clone().multiply(t2.makeTranslation(0, .1, .2)).multiply(t3.makeRotationX(.2)), 0xffffff); if(o.bastao) put("bastao", out.clone().multiply(t2.makeTranslation(0, -.3, .1)).multiply(t3.makeRotationX(-rx)), c.bastao || 0x6a4a2a); }
       else { if(o.garrafa && !po.prancheta) put("garrafa", out.clone().multiply(t2.makeTranslation(0, .15, .15)), c.garrafa || 0x2f7fb0); if(po.prancheta) put("prancheta", out.clone().multiply(t2.makeTranslation(.1, .45, .35)).multiply(t3.makeRotationX(-.2)), 0xb59a6a); }

@@ -38,7 +38,8 @@ export function criarPersonagens(M){
     try{ const r = id === "gauderio" ? constroiGauderio(H,d) : id === "carlao" ? constroiCarlao(H,d) : id === "kauling" ? constroiKauling(H,d) : id === "diully" ? constroiDiully(H,d) : id === "mary" ? constroiMary(H,d) : id === "mohr" ? constroiMohr(H,d) : id === "krig" ? constroiKrig(H,d) : id === "jackao" ? constroiJackao(H,d) : id === "sepe" ? constroiSepe(H, d) : id === "tupa" ? constroiTupa(H, d) : id === "atiara" ? constroiAtiara(H, d) : d.operador ? (d.modelo && d.modelo.feminina ? constroiOperadora(H, d) : constroiOperador(H, d)) : null; if(r){ S.rigs[id] = r; } return r; }catch(e){ console.warn("personagem", id, e); return null; }
   }
   /* o modo andar pergunta quem existe (ver trolley3d.js → H.personagens): os desbloqueados com boneco entram na lista */
-  H.extraPersonagens = () => PERSONAGENS.filter(p => !p.hub && desbloqueado(p.id)).map(p => rig(p.id)).filter(Boolean).map(r => ({ id: r.id, nome: r.nome, p: r.p }));
+  H.extraPersonagens = () => PERSONAGENS.filter(p => !p.hub && desbloqueado(p.id) && S.rigs[p.id]).map(p => S.rigs[p.id]).filter(Boolean).map(r => ({ id: r.id, nome: r.nome, p: r.p }));
+  H.preparaPersonagem = id => desbloqueado(id) && rig(id);
   H.abreTrocaPersonagem = () => { abreTela(); return true; };
 
   function desbloqueia(id, motivo){
@@ -48,23 +49,24 @@ export function criarPersonagens(M){
   function escolhe(id){
     const d = def(id); if(!d || !desbloqueado(id)) return false; const am = H.andarMod; if(!am) return false;
     const ok = id === "pit" ? am.escolhePersonagem(id) : (rig(id) ? am.escolhePersonagem(id) : false);
-    if(ok || S.ativo === id){ S.ativo = id; salva(); if(M.terminal) M.terminal.msg("info", "Personagem: " + d.nome); if(ok && M.portal) M.portal.aoEscolher(d); if(M.transformacao) M.transformacao.aoEpoca(M.lugares && M.lugares.epoca ? M.lugares.epoca() : "2026"); } return ok;
+    if(ok || S.ativo === id){ S.ativo = id; salva(); if(M.terminal) M.terminal.msg("info", "Personagem: " + d.nome); if(ok && M.portal) M.portal.aoEscolher(d); if(M.transformacao) M.transformacao.aoEpoca(M.lugares && M.lugares.epoca ? M.lugares.epoca() : "2026"); } return ok || S.ativo === id;
   }
   const pertenceAoOutroTempo = () => { const d = def(S.ativo); return !!d && d.tempo === "outro"; };
 
   /* ---------- tela de escolha ---------- */
   function abreTela(opc = {}){
-    if(S.tela || !M.ui) return; if(M.ctx && M.ctx.soltaTeclas) M.ctx.soltaTeclas();
+    if(S.tela || !M.ui) return; S.inicial=!!opc.inicial; if(S.inicial)M.selecionandoInicial=true; if(M.ctx && M.ctx.soltaTeclas) M.ctx.soltaTeclas();
     const el = document.createElement("div"); el.style.cssText = "position:absolute;inset:0;z-index:70;background:rgba(5,6,12,.86);display:flex;align-items:center;justify-content:center;pointer-events:auto;font:600 13px ui-monospace,Consolas,monospace;color:#e9efc0;";
+    el.dataset.escolhaPersonagem=""; if(S.inicial)el.style.background="#090e0c";
     const cx = document.createElement("div"); cx.style.cssText = "width:min(94%,920px);max-height:92%;overflow:auto;background:rgba(18,19,14,.96);border:2px solid #8a9a3b;border-radius:16px;padding:16px 18px;";
     const t = document.createElement("div"); t.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"; t.innerHTML = "<span style='font-size:18px;color:#ffd36a'>" + (opc.titulo || "Escolha o personagem") + "</span>"; const x = document.createElement("span"); x.textContent = "✕ Esc";
-    if(sessao.logado()){ const sa = document.createElement("button"); sa.type = "button"; const dl = def(sessao.operador()); sa.textContent = "Sair (" + (dl ? dl.nome : sessao.operador()) + ")"; sa.style.cssText = "margin-left:auto;margin-right:12px;padding:6px 12px;border-radius:8px;border:1.5px solid #a55;background:#2a1414;color:#f5dada;font:700 12px system-ui,sans-serif;cursor:pointer;"; sa.onclick = () => { sai(); fechaTela(); }; t.appendChild(sa); } x.style.cssText = "cursor:pointer;border:1px solid #8a9a3b;border-radius:8px;padding:4px 10px;"; x.onclick = () => fechaTela(); t.appendChild(x); cx.appendChild(t);
+    if(sessao.logado()){ const sa = document.createElement("button"); sa.type = "button"; const dl = def(sessao.operador()); sa.textContent = "Sair (" + (dl ? dl.nome : sessao.operador()) + ")"; sa.style.cssText = "margin-left:auto;margin-right:12px;padding:6px 12px;border-radius:8px;border:1.5px solid #a55;background:#2a1414;color:#f5dada;font:700 12px system-ui,sans-serif;cursor:pointer;"; sa.onclick = () => { sai(); fechaTela(); }; t.appendChild(sa); } x.style.cssText = "cursor:pointer;border:1px solid #8a9a3b;border-radius:8px;padding:4px 10px;"; x.onclick = () => fechaTela(); if(!S.inicial)t.appendChild(x); cx.appendChild(t);
     const grade = document.createElement("div"); grade.style.cssText = "display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;"; cx.appendChild(grade);
-    lista().forEach(p => { const c = document.createElement("div"); const novo = opc.destaque === p.id;
-      c.style.cssText = "border:2px solid " + (p.ativo ? "#ffd36a" : p.desbloqueado ? "#5a6a2b" : "#3a3a3a") + ";border-radius:12px;padding:10px 12px;opacity:" + (p.desbloqueado ? 1 : .6) + ";" + (novo ? "box-shadow:0 0 18px #9fc8ff;" : "") + (p.desbloqueado ? "cursor:pointer;" : "");
+    lista().forEach(p => { const c = document.createElement("button"); c.type="button"; c.dataset.personagem=p.id; c.style.textAlign="left"; const novo = opc.destaque === p.id;
+      c.style.cssText = "text-align:left;font:inherit;color:inherit;background:#141c17;border:2px solid " + (p.ativo ? "#ffd36a" : p.desbloqueado ? "#5a6a2b" : "#3a3a3a") + ";border-radius:12px;padding:10px 12px;opacity:" + (p.desbloqueado ? 1 : .6) + ";" + (novo ? "box-shadow:0 0 18px #9fc8ff;" : "") + (p.desbloqueado ? "cursor:pointer;" : "");
       c.innerHTML = "<div style='font-size:15px;color:" + (p.desbloqueado ? "#e9efc0" : "#9a9a8a") + "'>" + (p.desbloqueado ? "" : "🔒 ") + p.nome + (p.ativo ? "  · em uso" : "") + "</div><div style='opacity:.75;margin:3px 0'>" + p.epoca + "</div><div style='opacity:.85;font-size:12px;line-height:1.45'>" + (p.desbloqueado ? p.aparencia : (p.emBreve ? "Em breve." : (p.desbloqueio ? p.desbloqueio.texto : "Bloqueado."))) + "</div>" + (PODERES[p.id] ? "<div style='color:#ffd36a;font-size:12px;line-height:1.45;margin-top:6px'><b>" + PODERES[p.id].nome + "</b><br>" + PODERES[p.id].texto + "</div>" : "");
-      if(p.desbloqueado) c.onclick = () => { fechaTela(); escolhe(p.id); };
-      else if(p.operador && !p.emBreve) c.onclick = async () => { c.style.cursor = "wait"; if(M.ctx && M.ctx.soltaTeclas) M.ctx.soltaTeclas(); const id = await pedeLogin(M.ui, { titulo: "Login do operador — " + p.nome, texto: "Entre com seu nome de login e a senha. A sessão vale até fechar a aba." }); c.style.cursor = ""; if(id){ fechaTela(); if(M.terminal) M.terminal.msg("info", "Operador logado: " + (def(id) || {}).nome); escolhe(id); } };
+      if(p.desbloqueado) c.onclick = () => { if(escolhe(p.id))fechaTela(true); };
+      else if(p.operador && !p.emBreve) c.onclick = async () => { c.style.cursor = "wait"; if(M.ctx && M.ctx.soltaTeclas) M.ctx.soltaTeclas(); const id = await pedeLogin(M.ui, { titulo: "Login do operador — " + p.nome, texto: "Entre com seu nome de login e a senha. A sessão vale até fechar a aba." }); c.style.cursor = ""; if(id){ fechaTela(true); if(M.terminal) M.terminal.msg("info", "Operador logado: " + (def(id) || {}).nome); escolhe(id); } };
       grade.appendChild(c); });
     el.appendChild(cx); M.ui.appendChild(el); S.tela = el; el.addEventListener("pointerdown", e => e.stopPropagation());
   }
@@ -90,7 +92,7 @@ export function criarPersonagens(M){
     if(pitVisual){pitVisual.forma(pitArmado);if(posePit){r.p.bE.pv.rotation.copy(posePit[0]);r.p.bE.co.rotation.copy(posePit[1]);}}
     cena.remove(av); if(pai) pai.add(av); av.position.copy(pos); av.rotation.y = rot; av.visible = vis; if(esc !== 1 || comparacao) av.scale.setScalar(esc0);comparacaoMats.forEach(m=>m.dispose());return url;
   }
-  function fechaTela(){ if(S.tela){ S.tela.remove(); S.tela = null; } }
+  function fechaTela(escolheu=false){ if(S.inicial&&!escolheu)return; if(S.tela){ S.tela.remove(); S.tela = null; } if(S.inicial){S.inicial=false;M.selecionandoInicial=false;M.H.andarMod?.parar();} }
   function tecla(e){ if(S.tela){ if(e.code === "Escape"){ fechaTela(); } e.preventDefault(); return true; } return false; }
   function tick(dt){ const r = S.rigs[S.ativo]; if(r && r.tick) r.tick(dt); }
   /* encerra a sessão do operador: volta ao Pit (ou ao primeiro desbloqueado) e desfaz a transformação */

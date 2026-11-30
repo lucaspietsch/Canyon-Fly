@@ -1,3 +1,6 @@
+import {criarVidaVilas} from './historico/vida-vilas.js';
+import {criarTransporteVilas} from './historico/transporte-vilas.js';
+import {criarTransito} from './cidade/transito.js';
 import {criarApoio} from './superficie.js';
 import { tickSepia } from "./sepia.js";
 import {criarCapaPreta} from './lenda/capa-preta.js';
@@ -80,7 +83,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   /* ---- sombras: só perto do Pit (caixa de ±100 u em volta dele, mapa moderado) ---- */
   const sol = luzes.sol;
   const SH = { ligado: false, alvo: new Vector3() };
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = H.desempenho?.sombras!==false;
   const toqueSombra = ehToque();
   sol.shadow.mapSize.set(toqueSombra ? 1024 : 1536, toqueSombra ? 1024 : 1536);          // celular: mapa menor (mais leve), mesma área de sombra
   { const c = sol.shadow.camera; c.left = -105; c.right = 105; c.top = 105; c.bottom = -105; c.near = 20; c.far = 620; c.updateProjectionMatrix(); }
@@ -94,7 +97,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     (H.npcs || []).forEach(p => p.av && p.av.traverse(o => { if(o.isMesh) o.castShadow = true; }));
   };
   function sombras(on, J){
-    const E = ciclo.estado, deve = on && ciclo.ativo() && E.alt > 3 && !!J;
+    const E = ciclo.estado, deve = renderer.shadowMap.enabled && on && ciclo.ativo() && E.alt > 3 && !!J;
     if(deve !== SH.ligado){ SH.ligado = deve; sol.castShadow = deve; if(deve) marcaSombras(); }
     if(!deve) return;
     const e = 6, tx = Math.round(J.x / e) * e, tz = Math.round(J.z / e) * e;                // acompanha em passos (evita a sombra "tremer")
@@ -165,10 +168,10 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE]); }catch(e){ console.warn("KML padrão:", e); }
-  M.dem.carrega();                                                                                    // elevação real (data/terrain): chega em segundo plano e refaz a estrada/cidade
+  M.dadosProntos=M.dem.carrega();                                                                                    // elevação real (data/terrain): chega em segundo plano e refaz a estrada/cidade
   /* o arquivo data/kml/parque.kml (se o servidor entregar) tem prioridade sobre a cópia embutida: troque o arquivo e recarregue a página */
   try{ if(typeof fetch === "function" && /^https?:/.test(location.protocol)){ const ler = (u) => fetch(u, { cache: "no-cache" }).then(r => r.ok ? r.text() : null).catch(() => null);
-      Promise.all([ler(KMLCFG.arquivoPadrao), ler(KMLCFG.arquivoDetalhes)]).then(([a, b]) => { const ta = a && a.length > 200 ? a : KML_VEGETACAO, tb = b && b.length > 200 ? b : KML_DETALHES; if(ta.trim() !== KML_VEGETACAO.trim() || tb.trim() !== KML_DETALHES.trim()){ try{ M.kml.carrega([ta, tb, KML_CIDADE]); }catch(e){ console.warn("KML arquivo:", e); } } }); } }catch(_){ /* sem fetch */ }
+      M.kmlPronto=Promise.all([ler(KMLCFG.arquivoPadrao), ler(KMLCFG.arquivoDetalhes)]).then(([a, b]) => { const ta = a && a.length > 200 ? a : KML_VEGETACAO, tb = b && b.length > 200 ? b : KML_DETALHES; if(ta.trim() !== KML_VEGETACAO.trim() || tb.trim() !== KML_DETALHES.trim()){ try{ M.kml.carrega([ta, tb, KML_CIDADE]); }catch(e){ console.warn("KML arquivo:", e); } } }); } }catch(_){ /* sem fetch */ }
   M.vento = criarVento(M); M.registra({ tick: (dt, J, E) => M.vento.tick(dt, J, E), info: () => M.vento.info(), desliga: () => M.vento.parar() });
   M.cascata = criarCascata(M, M.vento); M.registra({ zona: "parque", tick: (dt, J, E) => M.cascata.tick(dt, J, E), info: () => M.cascata.info(), desliga: () => M.cascata.desliga() });
   M.vegetacao = criarVegetacao(M, M.vento); M.registra({ tick: (dt, J, E) => M.vegetacao.tick(dt, J, E), info: () => M.vegetacao.info(), tecla: (e) => M.vegetacao.placas.tecla(e), desliga: () => M.vegetacao.placas.desliga() }); M.kml.aoCarregar(() => M.vegetacao.regenera());
@@ -177,7 +180,10 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.fauna.aves = criarAves(M); M.registra({ tick: (dt, J, E) => {if(M.zonas.atual==="parque"||M.lugares.epoca()!=="2026"||M.fauna.aves.lista.some(b=>b.esp==="gralha"))M.fauna.aves.tick(dt,J,E);}, info: () => M.fauna.aves.info(), desliga: () => M.fauna.aves.desliga(), aoSalto: () => M.fauna.aves.desliga() });
   M.capaPreta=criarCapaPreta(M);M.registra({tick:(dt,J)=>M.capaPreta.tick(dt,J),desliga:()=>M.capaPreta.desliga()});
   M.extracao1950=criarExtracao1950(M);M.registra({tick:(dt,J)=>M.extracao1950.tick(dt,J),desliga:()=>M.extracao1950.desliga()});
+  M.transporteVilas=criarTransporteVilas(M);M.registra({tick:(dt,J)=>M.transporteVilas.tick(dt,J),desliga:()=>M.transporteVilas.desliga()});
+  M.vidaVilas=criarVidaVilas(M);M.registra({tick:(dt,J)=>M.vidaVilas.tick(dt,J),desliga:()=>M.vidaVilas.desliga()});
   M.moradores1950=criarMoradores1950(M);M.registra({tick:(dt,J)=>M.moradores1950.tick(dt,J),desliga:()=>M.moradores1950.desliga()});
+  M.transito=criarTransito(M);M.registra({tick:(dt,J)=>M.transito.tick(dt,J),desliga:()=>M.transito.desliga()});
   M.npcsCentro=criarNpcsCentro(M);M.registra({tick:(dt,J)=>M.npcsCentro.tick(dt,J),desliga:()=>M.npcsCentro.desliga()});
   M.ancestral=criarAncestral(M);M.registra({tick:(dt,J)=>M.ancestral.tick(dt,J),desliga:()=>M.ancestral.desliga()});
   M.futuro=criarEpilogo(M);M.registra({tick:(dt,J)=>M.futuro.tick(dt,J),desliga:()=>M.futuro.desliga()});
@@ -317,6 +323,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
 
   let ultT = performance.now();
   function tick(dt){
+    if(M.preparando || M.selecionandoInicial)return;
     const J = M.andando() ? M.jogador() : null;
     cam.getWorldPosition(vcam);
     const dtM = M.congelado ? 0 : dt;                                                                             // Pit parou o tempo: a simulação do mundo fica suspensa.

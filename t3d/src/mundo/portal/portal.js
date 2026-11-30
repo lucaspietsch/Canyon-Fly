@@ -123,7 +123,7 @@ export function criarPortal(M){
     const rc = M.ruaCoberta, px = rc.x - rc.dx * 24 * U, pz = rc.z - rc.dz * 24 * U;                        // na esquina da praça, 24 m antes do portal, olhando para ele
     S.inicioFeito = true; M.H.andarMod.colocar(px, pz, Math.atan2(rc.dx, rc.dz) + Math.PI); abreNaCoberta();   /* +π: o giro do andar é o da câmera atrás do personagem. inicioFeito ANTES, senão o início se repete a cada quadro e prende o personagem */
     msg("sobrenatural", "A Rua Coberta brilha em verde e dourado: a entrada virou um portal. Atravesse para chegar a 1950.");
-    S.escolhaPendente = true;                                                                              // pedido do Lucas: o jogo começa com a escolha do personagem
+    S.escolhaPendente = !M.opts.inicioDireto;                                                                              // pedido do Lucas: o jogo começa com a escolha do personagem
   }
   /* abre a tela de personagens assim que a abertura do Dia 1 (se houver) fechar */
   function escolhaInicial(){

@@ -26,3 +26,13 @@ export function idaEVolta(pontos, meiaLargura){
   for(let i=1;i<=16;i++){const a=i/16*Math.PI;pts.push([inicio.x+Math.cos(inicio.yaw)*meiaLargura*Math.cos(a)-Math.sin(inicio.yaw)*meiaLargura*Math.sin(a),inicio.z-Math.sin(inicio.yaw)*meiaLargura*Math.cos(a)-Math.cos(inicio.yaw)*meiaLargura*Math.sin(a)]);}
   return criarPercurso(pts);
 }
+
+// Vai ao comércio, espera na porta e retorna pelo mesmo caminho, sem saltos.
+export function rotinaIdaVolta(percurso,{vel=3,espera=8,inicio=0}={}){
+ const S={s:Math.max(0,Math.min(percurso.comprimento,inicio)),dir:1,pausa:0,visitas:0};
+ function tick(dt,parar=false){const d=Math.max(0,Math.min(.25,dt));let anda=false;
+  if(!parar){if(S.pausa>0)S.pausa=Math.max(0,S.pausa-d);else{S.s+=S.dir*vel*d;anda=true;if(S.s>=percurso.comprimento||S.s<=0){S.s=Math.max(0,Math.min(percurso.comprimento,S.s));S.dir*=-1;S.pausa=espera;S.visitas++;anda=false;}}}
+  const q=percurso.ponto(S.s);if(S.dir<0)q.yaw+=Math.PI;return{...q,anda};
+ }
+ return{S,tick,percurso};
+}

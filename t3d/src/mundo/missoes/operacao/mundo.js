@@ -1,3 +1,4 @@
+import {apoiaVeiculo} from '../../cidade/veiculos.js';
 import { Group, Mesh, BoxGeometry, CylinderGeometry, MeshStandardMaterial, TorusGeometry } from "three";
 import { texPlacaHD, placaLegivel } from "../../../lib.js";
 import { PORT } from "../../../portico.js";
@@ -45,14 +46,14 @@ export function criarMundoOperacao(M){
 
   /* ---------- carro da carona + motorista ---------- */
   function carro(x, z, yaw){
-    if(S.carro){ S.carro.position.set(x, y0(x, z), z); S.carro.rotation.y = yaw; S.carro.traverse(o => { if(o.isMesh && o.material && o.material.color && o.userData.cor === 1) o.material.color.set(M.dia1 && M.dia1.ativo() ? 0xf2f2ee : 0x2c5d8f); }); return S.carro; }
+    if(S.carro){ S.carro.position.set(x, y0(x, z), z); S.carro.rotation.y = yaw; apoiaVeiculo(S.carro,cen,{entreEixos:7.6,bitola:5.4}); S.carro.traverse(o => { if(o.isMesh && o.material && o.material.color && o.userData.cor === 1) o.material.color.set(M.dia1 && M.dia1.ativo() ? 0xf2f2ee : 0x2c5d8f); }); return S.carro; }
     const dia1 = !!(M.dia1 && M.dia1.ativo()), g = new Group(), azul = mate(dia1 ? 0xf2f2ee : 0x2c5d8f, { metalness: .4, roughness: .45 }), vidro = mate(0x9ccbe8, { roughness: .1, metalness: .6 }), pn = mate(0x16181b);
     const casco = new Mesh(new BoxGeometry(5.4, 1.5, 12), azul); casco.position.y = 2.3; g.add(casco);
     const cabine = new Mesh(new BoxGeometry(4.8, 1.5, 6), azul); cabine.position.set(0, 3.7, -.4); g.add(cabine);
     const jan = new Mesh(new BoxGeometry(4.9, .9, 5.4), vidro); jan.position.set(0, 3.8, -.4); g.add(jan);
     for(const sx of [-1, 1]) for(const sz of [-1, 1]){ const r = new Mesh(new CylinderGeometry(1.15, 1.15, .9, 14), pn); r.rotation.z = Math.PI / 2; r.position.set(sx * 2.7, 1.15, sz * 3.8); g.add(r); }
     for(const sx of [-1, 1]){ const f = new Mesh(new BoxGeometry(.9, .5, .15), mate(0xfff1c0, { emissive: 0xffe9a0, emissiveIntensity: .4 })); f.position.set(sx * 1.8, 2.6, 6.05); g.add(f); }
-    casco.userData.cor = 1; cabine.userData.cor = 1; g.position.set(x, y0(x, z), z); g.rotation.y = yaw; M.cena.add(g); S.carro = g; return g;
+    casco.userData.cor = 1; cabine.userData.cor = 1; g.position.set(x, y0(x, z), z); g.rotation.y = yaw; M.cena.add(g); S.carro = g; apoiaVeiculo(g,cen,{entreEixos:7.6,bitola:5.4}); return g;
   }
   function motorista(x, z, yaw){
     if(M.dia1 && M.dia1.ativo()){ const P = M.dia1.pit; P.fixa(x, z, yaw); S.motorista = P.rig(); return S.motorista; }
@@ -69,5 +70,5 @@ export function criarMundoOperacao(M){
   function mostraCarona(on){ const p = pontoCarona(); if(!p) return null; if(!on){ if(S.carro) S.carro.visible = false; if(S.motorista) S.motorista.av.visible = false; return p; }
     const k = carro(p.x, p.z, p.yaw); k.visible = true; const dia1 = !!(M.dia1 && M.dia1.ativo()); const sx = Math.cos(p.yaw), sz = -Math.sin(p.yaw), mo = motorista(p.x + sx * 5.2, p.z + sz * 5.2, p.yaw + Math.PI / 2); mo.av.visible = true; return p; }
 
-  return { posto, refeitorio, carro, motorista, pontoCarona, mostraCarona, S, placa };
+  return { posto, refeitorio, carro, motorista, pontoCarona, mostraCarona, S, placa, tick(){if(S.carro?.visible)apoiaVeiculo(S.carro,cen,{entreEixos:7.6,bitola:5.4});} };
 }

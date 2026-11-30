@@ -416,7 +416,7 @@ export function criarAndar(c){
       if(!moveu && noTerreno && !sobeOk(W.x + dx, W.z + dz)){ W.x -= dx * .35; W.z -= dz * .35; W.vel *= .6; }          // parede íngreme: escorrega um pouco para trás
     }
     if(vooPit){const mob=H.mundo.poderes.pit.mobilidade,hit=mob.deslocamento(antesVoo,{x:W.x,y:mob.S.absolutaY,z:W.z},Math.hypot(W.vel,(mob.S.absolutaY-antesVoo.y)/Math.max(.001,dt)));if(hit){W.x=hit.x;W.z=hit.z;W.vel=0;}mob.altura(0);}
-    if(vooPit){W.x=clamp(W.x,-200000,200000);W.z=clamp(W.z,-200000,200000);}else if(cen.extraChao && cen.extraChao.limite){ const q = cen.extraChao.limite(W.x, W.z); W.x = q[0]; W.z = q[1]; } else { W.x = clamp(W.x, -1450, 3350); W.z = clamp(W.z, -960, 3750); }       // limites do mundo (a estrada para a cidade amplia o mapa ao longo do corredor)
+    if(vooPit){W.x=clamp(W.x,-200000,200000);W.z=clamp(W.z,-200000,200000);}else if(cen.extraChao && cen.extraChao.limite){ const q = cen.extraChao.limite(W.x, W.z),desvio=Math.hypot(W.x-q[0],W.z-q[1]); W.x = q[0]; W.z = q[1]; if(desvio>.1&&W.noChao&&!voando){W.y=cen.chao(W.x,W.z,1e9);W.vy=0;} } else { W.x = clamp(W.x, -1450, 3350); W.z = clamp(W.z, -960, 3750); }       // limites do mundo (a estrada para a cidade amplia o mapa ao longo do corredor)
     const chao = (vooPit?cen.chao:chaoY)(W.x, W.z, voando ? 1e9 : W.y);
     if(voando){W.y=chao;W.noChao=true;W.vy=0;}
     if(!W.noChao){ W.vy -= 46 * dt; W.y += W.vy * dt; if(W.y <= chao){ W.y = chao; W.vy = 0; W.noChao = true; } }
@@ -506,7 +506,7 @@ export function criarAndar(c){
     idxP = (idxP + 1) % l.length; AV = l[idxP].p; nomeP = l[idxP].nome; prepara(AV); colocaNoLugar(); atualizaTitulo(); mostraAviso("Agora você é o " + nomeP);
   }
   /* escolhe um personagem pelo id (CanyonFly: personagens desbloqueados) */
-  function escolhePersonagem(id){ const l = quem(), k = l.findIndex(x => x.id === id); if(k < 0 || l[k].p === AV) return false; const velho = AV; restaura(velho); idxP = k; AV = l[k].p; nomeP = l[k].nome; prepara(AV); AV.av.position.set(W.x, W.y, W.z); AV.av.rotation.y = W.yaw; W.snap = true; afastaDoNovo(velho); atualizaTitulo(); mostraAviso("Agora você é " + nomeP); return true; }
+  function escolhePersonagem(id){ H.preparaPersonagem?.(id); const l = quem(), k = l.findIndex(x => x.id === id); if(k < 0 || l[k].p === AV) return false; const velho = AV; restaura(velho); idxP = k; AV = l[k].p; nomeP = l[k].nome; prepara(AV); AV.av.position.set(W.x, W.y, W.z); AV.av.rotation.y = W.yaw; W.snap = true; afastaDoNovo(velho); atualizaTitulo(); mostraAviso("Agora você é " + nomeP); return true; }
   /* o boneco que ficou para trás volta ao seu posto; se o posto é onde o jogador está, ele dá um passo para o lado (senão os dois ficam sobrepostos) */
   function afastaDoNovo(velho){ const p = velho.av.position; if(Math.hypot(p.x - W.x, p.z - W.z) > 4.5) return; const c = Math.cos(W.yaw), s = Math.sin(W.yaw), cand = [[p.x + c * 4.5, p.z - s * 4.5], [p.x - c * 4.5, p.z + s * 4.5]];
     cand.sort((a, b) => Math.abs(cen.chao(a[0], a[1]) - p.y) - Math.abs(cen.chao(b[0], b[1]) - p.y)); p.x = cand[0][0]; p.z = cand[0][1]; }       // mantém a posição (não volta ao recebimento)
@@ -562,6 +562,7 @@ export function criarAndar(c){
   }
   function tick(dt){
     if(!W.on) return;
+    if(H.mundo?.preparando || H.mundo?.selecionandoInicial){ pose(); camera(dt); return; }
     if(W.cinema){ if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); if(H.cinemaQuadro) H.cinemaQuadro(dt); return; }
     ajustesJogador?.tick();
     passo(dt); pose(); if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); camera(dt); mira(); constroiTick(dt); atualizaPad();

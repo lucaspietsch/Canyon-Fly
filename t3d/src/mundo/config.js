@@ -211,7 +211,7 @@ export const QUALIDADE = {
   alta: { capimRaio: 150, capimDens: 1.6, capimMax: 420000, samambaia: 1.5, arvores: 1.5, particulasCascata: 420, aves: 1.6, paredeFator: 1, xaxim: 1.5 }
 };
 export function qualidade(){
-  let n = "media"; try{ const q = new URLSearchParams(location.search).get("q") || localStorage.getItem("sgv:qualidade"); if(q && QUALIDADE[q]) n = q; }catch(_){ /* sem URL/armazenamento */ }
+  let n = "media"; try{ const q = new URLSearchParams(location.search).get("q") || localStorage.getItem("sgv:qualidade") || globalThis.CANYONFLY_DESEMPENHO?.qualidade; if(q && QUALIDADE[q]) n = q; }catch(_){ /* sem URL/armazenamento */ }
   return { nome: n, ...QUALIDADE[n] };
 }
 

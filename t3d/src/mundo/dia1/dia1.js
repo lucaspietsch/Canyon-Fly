@@ -62,7 +62,8 @@ export function criarDia1(M){
   function monta(ui){
     S.ui = ui; const b = document.createElement("div"); b.id = "d1-hud"; b.style.cssText = "position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:32;background:rgba(10,12,8,.82);border:1.5px solid #ff7a00;border-radius:999px;padding:6px 14px;color:#ffe9c8;font:700 12.5px system-ui,sans-serif;cursor:pointer;display:none;user-select:none;";
     b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if(S.alvoHora !== undefined){ M.ciclo.irParaHora(S.alvoHora); } }); ui.appendChild(b); S.hud = b;
-    if(!S.perfil && DIA1.jornada !== null) setTimeout(abreAbertura, 1200);
+    if(!S.perfil && DIA1.jornada !== null && !M.opts.inicioDireto) setTimeout(abreAbertura, 1200);
+    if(!S.perfil && M.opts.inicioDireto){ const inicio=document.createElement("button");inicio.type="button";inicio.textContent="Iniciar Dia 1";inicio.style.cssText="position:absolute;right:12px;top:100px;pointer-events:auto;z-index:32";inicio.onclick=()=>{abreAbertura();inicio.remove();};ui.appendChild(inicio); }
   }
   function atualizaHud(){
     if(!S.hud) return; let h = null, rot = "";

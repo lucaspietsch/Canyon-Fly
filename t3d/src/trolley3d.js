@@ -1,3 +1,4 @@
+import {perfilDesempenho} from './desempenho.js';
 import "./mundo/sepia.js";
 import {MODOS_RESOLUCAO,CHAVE_RESOLUCAO,perfilResolucao} from './resolucao.js';
 import {
@@ -81,12 +82,14 @@ export function montar(el, opts = {}){
   /* leveza: no celular, resolução de no máximo 1,5× e sem antialias (caros e pouco visíveis em tela pequena); em todos, GPU de alto desempenho
      e resolução adaptativa (ver RES em quadro(): cai em degraus abaixo de ~28 FPS e volta a subir quando sobra folga) */
   const TOQUE = ehToque();
-  try{ renderer = new WebGLRenderer({ antialias: !TOQUE, alpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance" }); }
+  let salvoRes='auto',qualidade=null;try{salvoRes=localStorage.getItem(CHAVE_RESOLUCAO)||'auto';qualidade=new URLSearchParams(location.search).get('q')||localStorage.getItem('sgv:qualidade');}catch(_){}
+  const desempenho=perfilDesempenho({resolucao:salvoRes,qualidade,memoria:navigator.deviceMemory||0,nucleos:navigator.hardwareConcurrency||0,toque:TOQUE});globalThis.CANYONFLY_DESEMPENHO=desempenho;
+
+  try{ renderer = new WebGLRenderer({ antialias: desempenho.antialias, alpha: true, preserveDrawingBuffer: false, powerPreference: "high-performance" }); }
   catch(e){ return null; }
-  const RES = { max: Math.min(TOQUE ? 1.5 : 2, window.devicePixelRatio || 1), min: .75, soma: 0, n: 0, t: 0, espera: 5, pular: false };
+  const RES = { max: Math.min(TOQUE ? 1.5 : 2, window.devicePixelRatio || 1), min: desempenho.leve?.5:.75, soma: 0, n: 0, t: 0, espera: 5, pular: false };
   document.addEventListener("visibilitychange", () => { RES.pular = true; });                  // a volta de uma aba escondida não é lentidão
-  let salvoRes='auto';try{salvoRes=localStorage.getItem(CHAVE_RESOLUCAO)||'auto';}catch(_){}
-  RES.modo=perfilResolucao(salvoRes,RES.max).modo;RES.pr=perfilResolucao(RES.modo,RES.max).pixelRatio;renderer.setPixelRatio(RES.pr);
+  RES.modo=perfilResolucao(salvoRes,RES.max).modo;RES.pr=perfilResolucao(RES.modo,RES.max).pixelRatio;if(RES.modo==="auto")RES.pr=Math.min(RES.pr,desempenho.pixelInicial);renderer.setPixelRatio(RES.pr);
   renderer.outputColorSpace = SRGBColorSpace;
   el.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none;outline:none";
@@ -98,7 +101,7 @@ export function montar(el, opts = {}){
   const mundo = new Group(); cena.add(mundo);            // gira junto: cabo + trolley (a inclinação do cabo muda durante a subida)
   const T = new Group(); mundo.add(T);
   const partes = {};                   // id -> Group
-  const H = {};                        // peças móveis (usadas pelo modo jogo)
+  const H = {desempenho};                        // peças móveis (usadas pelo modo jogo)
   const nova = (id) => { const g = new Group(); g.userData.id = id; partes[id] = g; T.add(g); return g; };
 
   /* corpo: casca oca + aro de borracha + placa frontal */
@@ -1006,7 +1009,7 @@ export function montar(el, opts = {}){
       if(H.jogo && !opts.jogo3d) H.jogo.rotulos();
       if(H.npcs && !H.mundo?.congelado){ H.tempoNpcs=(H.tempoNpcs||0)+dtq; const tn = H.tempoNpcs; H.npcs.forEach(p => { const s = Math.sin(tn * 1.3 + p.fase); p.tronco.scale.y = 1 + s * .008; p.cab.rotation.y = Math.sin(tn * .45 + p.fase) * .35; p.cab.rotation.x = Math.sin(tn * .7 + p.fase * 2) * .04; p.nome.rotation.y = Math.atan2(cam.position.x - p.av.position.x, cam.position.z - p.av.position.z) - p.av.rotation.y; }); }
     if(H.editor) H.editor.frame();
-    renderer.render(cena, cam);
+    renderer.render(cena, cam);if(andando())H.quadrosJogador=(H.quadrosJogador||0)+1;
     cam.getWorldPosition(cp);
     Object.entries(marcadores).forEach(([id, m]) => {
       if(andando()){ m.style.display = "none"; return; }
@@ -1020,12 +1023,12 @@ export function montar(el, opts = {}){
       m.style.left = ((v.x * .5 + .5) * el.clientWidth) + "px"; m.style.top = ((-v.y * .5 + .5) * el.clientHeight) + "px";
     });
   }
-  quadro();
+  if(opts.inicioDireto)requestAnimationFrame(quadro);else quadro();
 
   return {
     editar: (on) => (H.editor ? H.editor.editar(on !== false) : false), editando, editor: H.editor, _cena: cena, jogo3d: H.jogo, cena: (n) => { if(!H.jogo || !H.jogo.cenasTeste[n]) return false; H.jogo.cenasTeste[n](); return true; },
     camera: (p, a) => { tween = null; ctl.maxDistance = Math.max(70, Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) + 5); cam.position.set(...p); ctl.target.set(...a); ctl.update(); },
-    mundo: H.mundo, andar: (on) => (andarMod ? (on === false ? andarMod.desligar() : andarMod.ligar()) : false), andando, podeAndar: !!andarMod, andarDbg: () => andarMod && andarMod.estado(), andarMod,
+    mundo: H.mundo, andar: (on) => (andarMod ? (on === false ? andarMod.desligar() : andarMod.ligar()) : false), andando, podeAndar: !!andarMod, andarDbg: () => andarMod && andarMod.estado(), andarMod, get quadrosJogador(){return H.quadrosJogador||0;},
     foco, vista, selecionar, tampa: definirTampa, tampaOn: () => tampaOn, modulo: definirModulo, moduloAberto: () => modAberta,
     dbg: () => ({ pit: avatar && avatar.av.position.toArray(), krig: avatar2 && avatar2.av.position.toArray(), mundo: mundo.position.toArray(), tp: avatar2 && !!avatar2.tarefa }),
     jogo: J, destruir(){ vivo = false; try{ renderer.dispose(); renderer.domElement.remove(); }catch(_){ /* já liberado */ } }

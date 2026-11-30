@@ -1,3 +1,4 @@
+import {noCorredorHistorico} from '../historico/corredor.js';
 import { Group } from "three";
 import { U, LUGARES as C } from "../config.js";
 import { aberto, centroide, caixa, dentroPoli, descarta } from "./util.js";
@@ -61,7 +62,7 @@ export function criarLugares(M){
   function dentroAntigo(x, z){ const K = M.kml && M.kml.S; if(!K) return false; return K.poligonos.some(e => (e.tipo === "olaria" || e.tipo === "industrial" || e.tipo === "fabrica" || (e.tipo === "vila" && /ouro|oswaldo/i.test(e.nome))) && emPoli(e.mundoPts || e.pts, x, z)); }
   function tick(dt, J){
     if(!J) return; S.t += dt;
-    if(S.t > .5){ S.t = 0; const emAntigo = dentroAntigo(J.x, J.z); S.itens.forEach(it => { const d = (it.id === "vila-santana" && emAntigo) ? 0 : distBB(it, J), v = S.vivos.get(it.id);      // dentro da área antiga a Vila Santana fica sempre viva: é ela que controla a época 1950
+    if(S.t > .5){ S.t = 0; const emAntigo = dentroAntigo(J.x, J.z)||noCorredorHistorico(M,J.x,J.z); S.itens.forEach(it => { const d = (it.id === "vila-santana" && emAntigo) ? 0 : distBB(it, J), v = S.vivos.get(it.id);      // dentro da área antiga a Vila Santana fica sempre viva: é ela que controla a época 1950
       if(S.antigo && (it.tipo === "vila" || it.tipo === "fabrica")){ if(v){ v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); S.vivos.delete(it.id); } return; }                       // no passado a vila e a fábrica nem existem: é só mata
       if(!v && d < it.raio){ try{ const o = it.constroi(); grupo.add(o.g); S.vivos.set(it.id, { o, it }); if(M.terminal && it.id !== "praca-sequoia") console.info("Lugares: " + it.nome + " construído"); }catch(e){ console.warn("lugares:", it.id, e); } }
       else if(v && d > it.raio * C.descargaFator){ v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); S.vivos.delete(it.id); } }); }

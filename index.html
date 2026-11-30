@@ -15,7 +15,7 @@
 html,body{margin:0;height:100%;background:#0b0e08;overflow:hidden;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 #palco{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
 /* tela inicial: nada do jogo é baixado antes do clique em "CanyonFly" */
-#inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e9efc0;text-align:center;padding:24px;
+#inicio{z-index:2147483647;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e9efc0;text-align:center;padding:24px;
   background:radial-gradient(ellipse at 50% 70%,#1e2a16 0%,#0b0e08 70%)}
 #inicio h1{margin:0;font-size:clamp(28px,6vw,54px);letter-spacing:2px;color:#ffd166}
 #inicio p{margin:0;max-width:520px;opacity:.85;line-height:1.5}
@@ -50,7 +50,7 @@ html,body{margin:0;height:100%;background:#0b0e08;overflow:hidden;font-family:"S
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=93cf8726905e";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=186ae7bf62d8";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};
@@ -64,10 +64,30 @@ html,body{margin:0;height:100%;background:#0b0e08;overflow:hidden;font-family:"S
     const buf = new Uint8Array(lidos); let o = 0; partes.forEach(p => { buf.set(p, o); o += p.length; });
     return new TextDecoder().decode(buf);
   }
-  function inicia(){
-    const ctl = Trolley3D.montar($("palco"), { avatar: true });
-    window.ctl = ctl;                                                       // depuração: ctl.mundo (M), ctl.andarMod
-    let n = 0; const t = setInterval(() => { if(ctl.podeAndar || ++n > 40){ clearInterval(t); try{ ctl.andar(true); }catch(e){ console.warn(e); } } }, 250);
+  const quadroPronto = () => new Promise(resolve => requestAnimationFrame(resolve));
+  async function inicia(){
+    // O carregamento já está pintado antes de montar WebGL e o mundo.
+    await quadroPronto(); await new Promise(resolve => setTimeout(resolve, 0));
+    const ctl = Trolley3D.montar($("palco"), { avatar: true, inicioDireto: true });
+    if(!ctl || !ctl.podeAndar) throw new Error("Não foi possível preparar os controles");
+    window.ctl = ctl;
+    ctl.mundo.preparando = true;
+    ctl.andar(true);
+    await Promise.all([ctl.mundo.dadosProntos, ctl.mundo.kmlPronto]);
+    // Aquecer o cenário com o personagem, sem mostrar a câmera da plataforma.
+    ctl.mundo.preparando = false;
+    for(let etapa=0;etapa<3;etapa++){ ctl.mundo.tick(.65); await quadroPronto(); }
+    if(!ctl.mundo.portal.S.inicioFeito || !ctl.mundo.ruaCoberta)throw new Error("O cenário inicial ainda não está pronto");
+    ctl.mundo.apoio.atualiza();
+    const j = ctl.andarDbg();
+    ctl.andarMod.colocar(j.x, j.z, j.camYaw);
+    const inicial = ctl.quadrosJogador;
+    while(ctl.quadrosJogador < inicial + 2) await quadroPronto();
+    ctl.mundo.personagens.abreTela({ inicial: true });
+    if(!ctl.mundo.personagens.S.tela) throw new Error("Não foi possível abrir a escolha de personagem");
+    await quadroPronto();
+    $("inicio").remove();
+    return ctl;
   }
   /* tela cheia desde o início: o navegador só aceita o pedido logo após um toque/clique, então ele sai AQUI, no "▶ CanyonFly",
      antes do download (pedir depois, com o jogo pronto, é recusado). No celular trava em paisagem; se o sistema tirar a tela cheia
@@ -103,16 +123,16 @@ html,body{margin:0;height:100%;background:#0b0e08;overflow:hidden;font-family:"S
   btn.addEventListener("click", async () => {
     window.CANYONFLY_MODO = modo; $("aparelho").style.display = "none";
     telaCheia();
-    btn.disabled = true; barra.style.display = "block"; status.textContent = "Baixando o jogo…";
+    btn.disabled = true; btn.textContent = "CARREGANDO..."; resolucaoInicial.disabled = true; barra.style.display = "block"; status.textContent = "CARREGANDO...";
     const t0 = performance.now();
     try{
-      const js = await baixa(BUNDLE, (lidos, total) => { fill.style.width = Math.round(100 * lidos / total) + "%"; status.textContent = "Baixando o jogo… " + mb(lidos) + (total ? " de " + mb(total) : ""); });
-      status.textContent = "Montando o mundo…"; fill.style.width = "100%";
+      const js = await baixa(BUNDLE, (lidos, total) => { fill.style.width = Math.round(100 * lidos / total) + "%"; status.textContent = "CARREGANDO..."; });
+      status.textContent = "CARREGANDO..."; fill.style.width = "100%";
       const s = document.createElement("script"); s.textContent = js + "\n//# sourceURL=" + BUNDLE; document.head.appendChild(s);
       console.info("CanyonFly: pacote de " + mb(js.length) + " baixado e carregado em " + ((performance.now() - t0) / 1000).toFixed(1) + " s (mapa KML e elevação chegam em seguida, em segundo plano)");
-      inicia(); jogoAberto = true;
-      requestAnimationFrame(() => { $("inicio").remove(); console.info("CanyonFly: tela inicial fechada em " + ((performance.now() - t0) / 1000).toFixed(1) + " s"); });
-    }catch(e){ console.error(e); status.textContent = "Não foi possível carregar o jogo: " + e.message + " — abra por um servidor (Live Server / npx serve), não direto do arquivo."; btn.disabled = false; }
+      await inicia(); jogoAberto = true;
+      console.info("CanyonFly: pronto para escolher o personagem em " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
+    }catch(e){ console.error(e); status.textContent = "Não foi possível carregar o jogo: " + e.message + " — abra por um servidor (Live Server / npx serve), não direto do arquivo."; btn.textContent = "Tentar novamente"; btn.disabled = false; btn.onclick = () => location.reload(); }
   });
 </script>
 </body>

@@ -1,7 +1,10 @@
+import {amostraRuas,encaixaLote,ruaMaisProxima} from '../cidade/ruas.js';
 import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, ExtrudeGeometry, Shape, PlaneGeometry, MeshStandardMaterial, Matrix4, Vector3, Quaternion, Euler, Color } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
 import { U, LUGARES as C } from "../config.js";
+import {GETULIO} from "./ouro-verde-getulio.js";
+import {latLonParaMundo} from "../resgate/kml.js";
 import { criarRuaGetulio } from "./ouro-verde-getulio.js";
 import { aberto, centroide, quadro, inset, fitaReta, mat, semente, dentroPoli } from "./util.js";
 
@@ -31,8 +34,12 @@ export function criarVila(M, { poli, fabrica }){
   const matRua = mat(0x8a7d66, { roughness: 1 }), matGrama = mat(0x86b24a, { roughness: 1 }), matBranco = mat(0xf0eee6), matTelhaV = mat(0xa5442e, { roughness: .8 }), matTelhaC = mat(0x7d8488, { roughness: .6, metalness: .3 }), matMadeira = mat(0x6b4a2c), matFerro = mat(0x24282c, { roughness: .6, metalness: .4 });
   matRua.polygonOffset = matGrama.polygonOffset = true; matRua.polygonOffsetFactor = -3; matRua.polygonOffsetUnits = -3; matGrama.polygonOffsetFactor = -2; matGrama.polygonOffsetUnits = -2;
   const ruas = [[[-sa, tb], [sa, tb]], [[-sa, tb], [-sa, tfim]], [[sa, tb], [sa, tfim]]];
-  ruas.forEach(([a, b]) => G.add(fitaReta(Lc(...a), Lc(...b), 7 * U, Y, .3, matRua, 20)));
+  ruas.forEach(([a, b]) => G.add(fitaReta(Lc(...a), Lc(...b), 9 * U, Y, .3, matRua, 20)));
 
+  const viasMundo=ruas.map(L=>L.map(p=>Lc(...p))),Tv=M.zonas.urbano.find(v=>/ouro verde/i.test(v.nome))?.T||[0,0],ruaReal=GETULIO.rua.map(([la,lo])=>{const p=latLonParaMundo(la,lo);return[p[0]+Tv[0],p[1]+Tv[1]];}),viasLotes=[...viasMundo,ruaReal,...(M.estrada?.pts?.length?[M.estrada.pts]:[])];
+  let acesso=null,join=null;
+  for(const p of amostraRuas([ruaReal],3*U)[0]){const q=M.estrada?.proximo(...p);if(q&&(!join||q.d<join.q.d))join={p,q};}
+  if(join&&join.q.d>U&&join.q.d<500*U){acesso=[[join.q.x,join.q.z],join.p];viasLotes.push(acesso);const piso=fitaReta(...acesso,9*U,Y,.3,matRua,3*U);piso.userData.pisoCaminhavel=true;G.add(piso);}
   /* ---------- casas ---------- */
   const casas = [];
   const passo = 19;
@@ -40,7 +47,7 @@ export function criarVila(M, { poli, fabrica }){
   const colocaCasas = (s0, t0, s1, t1) => { const L = Math.hypot(s1 - s0, t1 - t0), n = Math.floor(L / passo), tx = (s1 - s0) / L, tz = (t1 - t0) / L;
     for(let i = 0; i < n; i++){ const k = (i + .5) / n, s = s0 + (s1 - s0) * k, t = t0 + (t1 - t0) * k;
       for(const sd of [-1, 1]){ const ls = s + (-tz) * 10.5 * sd, lt = t + tx * 10.5 * sd; if(!dentro(ls, lt, 10) || rnd() < .08) continue; const [x, z] = Lc(ls, lt), dxm = tz * sd, dzm = -tx * sd;       // vetor (local) da casa para a rua
-        const wx = px * dxm + ox * dzm, wz = pz * dxm + oz * dzm; casas.push({ x, z, yaw: Math.atan2(wx, wz) }); } } };
+        const wx = px * dxm + ox * dzm, wz = pz * dxm + oz * dzm; const lote=encaixaLote(viasLotes,{x,z,w:9.6*U,d:7.4*U,yaw:Math.atan2(wx,wz)},(4.5+2)*U,{passo:U,max:25*U,livre:q=>dentroPoli(P,q.x,q.z)&&!casas.some(c=>Math.hypot(c.x-q.x,c.z-q.z)<12*U)});if(lote)casas.push(lote); } } };
   ruas.forEach(([a, b]) => colocaCasas(a[0], a[1], b[0], b[1]));
   {
     const n = casas.length; if(n){
@@ -54,15 +61,22 @@ export function criarVila(M, { poli, fabrica }){
   }
   /* ---------- prédios: armazém, capela, escola ---------- */
   const predio = (s, t, w, d, h, corpoMat, telhaMat, cum = 3, yawL = 0) => {
-    const [x, z] = Lc(s, t), g = new Group(), yaw = Math.atan2(ox, oz) + yawL, corpo = new Mesh(new BoxGeometry(w * U, h * U, d * U), corpoMat); corpo.position.y = h * U / 2; corpo.castShadow = corpo.receiveShadow = true; g.add(corpo);
+    const p0=Lc(s,t),lote=encaixaLote(viasLotes,{x:p0[0],z:p0[1],w:(w+2)*U,d:(d+2)*U,yaw:Math.atan2(ox,oz)+yawL},6.5*U,{passo:U,max:150*U});if(!lote)throw Error("Sem lote livre para construção da vila");const x=lote.x,z=lote.z,g=new Group(),yaw=lote.yaw,corpo = new Mesh(new BoxGeometry(w * U, h * U, d * U), corpoMat); corpo.position.y = h * U / 2; corpo.castShadow = corpo.receiveShadow = true; g.add(corpo);
     const sh = new Shape(); sh.moveTo(-w * U / 2 - U, 0); sh.lineTo(w * U / 2 + U, 0); sh.lineTo(0, cum * U); sh.closePath(); const tg = new ExtrudeGeometry(sh, { depth: (d + 1.4) * U, bevelEnabled: false }); tg.translate(0, h * U, -(d + 1.4) * U / 2); const tel = new Mesh(tg, telhaMat); tel.castShadow = true; g.add(tel);
-    g.position.set(x, Y(x, z) - .3, z); g.rotation.y = yaw; G.add(g);
+    g.position.set(x, Y(x, z) - .3, z); const prox=ruaMaisProxima(viasMundo,x,z);g.rotation.y=yaw+(prox&&Math.sin(yaw)*(prox.x-x)+Math.cos(yaw)*(prox.z-z)<0?Math.PI:0); G.add(g);
     const R = Math.hypot(w, d) * U / 2 * .78; S.colisores.push({ x0: x - R, x1: x + R, z0: z - R, z1: z + R }); return g;
   };
   if(dentro(0, tb - 34, 8)) { const a = predio(0, tb - 34, 34, 15, 6.5, mat(0xc9bfa0), matTelhaC, 3.2); const porta = new Mesh(new BoxGeometry(9 * U, 5 * U, .3 * U), matFerro); porta.position.set(0, 2.5 * U, 7.6 * U); a.add(porta); }   // armazém
   { const g = predio(0, tb + 30, 8, 12, 5, matBranco, matTelhaV, 3.4); const tor = new Mesh(new BoxGeometry(3 * U, 7 * U, 3 * U), matBranco); tor.position.set(0, 8.5 * U, -4.5 * U); g.add(tor); const tp = new Mesh(new ConeGeometry(2.4 * U, 3 * U, 4), matTelhaV); tp.position.set(0, 13.5 * U, -4.5 * U); tp.rotation.y = pi / 4; g.add(tp);
     const cr1 = new Mesh(new BoxGeometry(.25 * U, 2.2 * U, .25 * U), matFerro), cr2 = new Mesh(new BoxGeometry(1.2 * U, .25 * U, .25 * U), matFerro); cr1.position.set(0, 16 * U, -4.5 * U); cr2.position.set(0, 16.4 * U, -4.5 * U); g.add(cr1, cr2); }   // capela
   if(dentro(sa + 40, .1 * D, 8)) predio(sa + 40, .1 * D, 30, 9, 4, mat(0xe8d089), matTelhaV, 2.6, pi / 2);                                                                                                // escola
+  const comercios=[];
+  for(const [i,nome]of ['BOLICHO','BODEGA'].entries()){
+    const a=predio((i?1:-1)*(sa+17),tb+Math.min(65,(tfim-tb)*.45),10,8,3.6,mat(i?0x92634e:0x687b69),matTelhaV,2.2);
+    const tex=texPlacaHD(384,128,(c,w,h)=>{c.fillStyle='#30281e';c.fillRect(0,0,w,h);c.fillStyle='#f2dfb0';c.textAlign='center';c.font='bold 58px Georgia';c.fillText(nome,w/2,h*.67);});
+    const pl=placaLegivel(tex,7*U,2*U,{cor:0x30281e});pl.position.set(0,3.3*U,4.1*U);a.add(pl);
+    const p=a.localToWorld(new Vector3(0,0,5.5*U));comercios.push({nome,x:p.x,z:p.z,yaw:a.rotation.y});
+  }
   /* ---------- campo de futebol ---------- */
   {
     const [fw, fh] = C.vila.campoM, [x, z] = Lc(0, tb + 85), tex = canvasTex(256, 160, (c, w, h) => { c.fillStyle = "#7fb04a"; c.fillRect(0, 0, w, h); for(let i = 0; i < 10; i++){ c.fillStyle = i % 2 ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.05)"; c.fillRect(i * w / 10, 0, w / 10, h); }
@@ -98,5 +112,5 @@ export function criarVila(M, { poli, fabrica }){
   /* Rua Getúlio Vargas pelos prints do Lucas (portaria, passarela, tubulação verde, casas de enxaimel, balança) */
   let getulio = null; try{ getulio = criarRuaGetulio(M, G, S.colisores); }catch(err){ console.warn("Rua Getúlio Vargas", err); }
   S.colisores.forEach(k => cen.colisores.push(k));
-  return { g: G, tick, dispose, S, centro: c0, casas: casas.length, getulio };
+  return { g: G, tick, dispose, S, centro: c0, casas: casas.length, getulio, comercios, ruas:[...viasMundo,...(getulio?[getulio.rua]:[]),...(acesso?[acesso]:[])] };
 }

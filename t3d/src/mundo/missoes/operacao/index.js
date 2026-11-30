@@ -24,5 +24,5 @@ export function criarOperacao(M){
     if(M.H.irPara) M.H.irPara("jogo"); } };
   Object.defineProperty(hot, "r", { get: () => (M.missoes.flag("operar") && !M.missoes.ativa ? 4.5 * U : 0) });
   M.cen.hotspots.push(hot);
-  return { ...O, diretor: D, tick: (dt) => D.tick(dt), desliga: () => { D.cinemaOff(); D.mundoDesliga(); D.setSetas([]); } };
+  return { ...O, diretor: D, tick: (dt) => { D.tick(dt); W.tick(); }, desliga: () => { D.cinemaOff(); D.mundoDesliga(); D.setSetas([]); } };
 }

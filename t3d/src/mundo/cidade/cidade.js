@@ -1,3 +1,4 @@
+import {amostraRuas} from './ruas.js';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, BoxGeometry, CylinderGeometry, ConeGeometry, Shape, ExtrudeGeometry } from "three";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
 import { U, CIDADE as C, DEM as CD } from "../config.js";
@@ -95,8 +96,9 @@ export function criarCidade(M){
         const cortadas = []; ruas.forEach(run => { let at = []; run.forEach(p => { if(L.naPraca(u, p[0], p[1])){ if(at.length > 2) cortadas.push(at); at = []; } else at.push(p); }); if(at.length > 2) cortadas.push(at); });
         ruas = [...cortadas, ...L.ruasEntorno(u)];
       }
+      ruas=amostraRuas(ruas,6*U);
       fitaRuas(ruas).forEach(m => g.add(m)); if(!u.pracaPoli && !vilaOK) g.add(praca(u)); u.ruas = ruas;
-      if(vilaOK){ try{ g.add(criarCentro(M, u, { predios: PREDIOS_OK, origem: ORIGEM_OK, extras: false, ruasMundo: ruas })); }catch(err){ console.warn("Vila Oswaldo Kroeff:", err); } }   // casas, igrejas, escola e comércios da vila
+      if(vilaOK){ try{ let comercio=0;const predios=PREDIOS_OK.map(p=>{if(comercio>=2||!/^Casa genérica/.test(p[0]))return p;const q=[...p];q[0]=["Bolicho · Oswaldo Kroeff","Bodega · Oswaldo Kroeff"][comercio++];q[6]="comercio";return q;});g.add(criarCentro(M, u, { predios, origem: ORIGEM_OK, extras: false, ruasMundo: ruas })); }catch(err){ console.warn("Vila Oswaldo Kroeff:", err); } }   // casas, igrejas, escola e comércios da vila
       if(u.tipo === "cidade"){ try{ g.add(criarCentro(M, u)); }catch(err){ console.warn("centro da cidade:", err); } }
       if(u.tipo === "cidade"){ try{ g.add(criarCarroPedra(M, u, ruas)); }catch(err){ console.warn("carro de pedra:", err); } }   // Carro de Pedra + capela de São Cristóvão, junto ao pórtico       // prédios do centro (blocos), igreja e Rua Coberta
     }

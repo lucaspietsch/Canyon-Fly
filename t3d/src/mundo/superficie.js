@@ -22,7 +22,7 @@ export function criarApoio(M){
  function atualiza(){lista=[];M.cen.grupo.traverse(o=>{if(!o.isMesh||!o.userData.pisoCaminhavel)return;lista.push(o);o.updateWorldMatrix(true,false);const versao=o.geometry.attributes.position.version,transformacao=o.matrixWorld.elements.join(','),ant=limites.get(o);if(!ant||ant.geo!==o.geometry||ant.versao!==versao||ant.transformacao!==transformacao){o.geometry.computeBoundingBox();limites.set(o,{geo:o.geometry,versao,transformacao,box:o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)});cache.delete(o);}});}
 
  function chao(x,z,y=1e9){let melhor=null;const base=original(x,z,y),teto=y>=1e8?Infinity:y+7;
-  for(const o of lista){if(!o.visible||!o.parent)continue;let visivel=true;for(let p=o.parent;p;p=p.parent)if(!p.visible){visivel=false;break;}if(!visivel)continue;
+  for(const o of lista){if(!o.visible||!o.parent)continue;let visivel=true,conectado=false;for(let p=o.parent;p;p=p.parent){if(p===M.cen.grupo)conectado=true;if(!p.visible){visivel=false;break;}}if(!visivel||!conectado)continue;
    const bb=limites.get(o).box;if(x<bb.min.x||x>bb.max.x||z<bb.min.z||z>bb.max.z)continue;
    let c=cache.get(o);const versao=o.geometry.attributes.position.version;
    if(!c||c.geo!==o.geometry||c.versao!==versao){c={geo:o.geometry,versao,indice:indicePiso(o)};cache.set(o,c);}
