@@ -1,3 +1,5 @@
+import {criarColisaoVoo} from './mundo/poderes/pit-colisao.js';
+import {U} from './mundo/config.js';
 import {apoiaPes} from './mundo/superficie.js';
 import {PIT_MOBILIDADE} from './mundo/poderes/pit-mobilidade.js';
 import {criarAjustesJogador} from './ajustes-jogador.js';
@@ -64,7 +66,7 @@ export function criarAndar(c){
     P.bD.mao.children[0].scale.copy(o.esc); P.tronco.rotation.set(o.tx, o.ty, 0); P.av.visible = true;
     P.av.position.set(o.x, o.y, o.z); P.av.rotation.y = o.yaw; if(P.nome) P.nome.rotation.y = o.nome; P._st = null;
   };
-  const W = { on: false, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), vy: 0, noChao: true, yaw: INI.yaw, camYaw: Math.PI, camOff: 0, manual: 0, camPitch: .34, dist: 15, fp: false, fpPitch: 0, correr: false, vel: 0, fase: 0, joy: { x: 0, y: 0 }, keys: new Set() };
+  const W = { on: false, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), vy: 0, noChao: true, yaw: INI.yaw, camYaw: Math.PI, camOff: 0, manual: 0, camPitch: .34, dist: 3*U, fp: false, fpPitch: 0, correr: false, vel: 0, fase: 0, joy: { x: 0, y: 0 }, keys: new Set() };
   const lookAt = new Vector3(), camPos = new Vector3(), tmp = new Vector3(), ray = new Raycaster();
   const toque = ehToque();                                                  // decidido na tela inicial pelo tamanho da tela (modo.js)
 
@@ -442,6 +444,7 @@ export function criarAndar(c){
     if(AV.nome) AV.nome.rotation.y = W.camYaw - W.yaw;                  // o nome sempre de frente para a câmera
   }
   function tremorKauling(){const K=H.mundo?.poderes?.kauling;if(!K||H.mundo.congelado||H.mundo.personagens?.ativo!=='kauling')return;const a=Math.min(.08,K.S.tremor*.10),t=performance.now()*.06;cam.position.x+=Math.sin(t)*a;cam.position.y+=Math.cos(t*1.3)*a;}
+  let colisaoCamera=null,tempoCamera=0;
   function camera(dt){
     if(W.camLivre) return;                                       // depuração/testes: a câmera fica por conta de quem chama
     /* a câmera volta sozinha para trás do Pit; o mouse/dedo ou Z X só a desviam por um tempo */
@@ -469,13 +472,16 @@ export function criarAndar(c){
       tmp.set(dx, dy, dz).normalize(); ray.set(lookAt, tmp); ray.far = dist;
       const h = ray.intersectObjects(cen.paredes, false)[0]; if(h) d = Math.max(3, h.distance - .5);
     }
-    /* piso da câmera: o nível do parque só vale onde o relevo não é mais baixo que ele (Vila Santana e outros vales ficam abaixo: lá o piso é o próprio relevo) */
-    { const cx = lookAt.x + dx * d, cz = lookAt.z + dz * d; tmp.set(cx, Math.max(Math.min(cen.chaoNivel, cen.relevo(cx, cz)) + .8, lookAt.y + dy * d), cz); }
-    /* a câmera não atravessa o relevo: se a linha até o Pit passa por dentro do terreno, ela se aproxima (e nunca fica abaixo do chão) */
-    { let fr = 1; for(let i = 1; i <= 10; i++){ const t = i / 10, px = lookAt.x + (tmp.x - lookAt.x) * t, pz = lookAt.z + (tmp.z - lookAt.z) * t, py = lookAt.y + (tmp.y - lookAt.y) * t; if(py < cen.relevo(px, pz) + 1.4){ fr = Math.max(.1, (i - 1) / 10); break; } }
-      if(fr < 1) tmp.set(lookAt.x + (tmp.x - lookAt.x) * fr, lookAt.y + (tmp.y - lookAt.y) * fr, lookAt.z + (tmp.z - lookAt.z) * fr);
-      tmp.y = Math.max(tmp.y, cen.relevo(tmp.x, tmp.z) + 1.4); }
-    if(W.snap){ cam.position.copy(tmp); W.snap = false; } else cam.position.lerp(tmp, Math.min(1, dt * 12));
+    // A câmera acompanha a altura real do personagem, inclusive abaixo da borda do cânion.
+    // Os sólidos desenhados encurtam a distância quando há obstáculo; o relevo analítico
+    // não deve empurrar a câmera de volta para o alto do platô.
+    tmp.set(lookAt.x+dx*d,lookAt.y+dy*d,lookAt.z+dz*d);
+    if(H.mundo){
+      if(!colisaoCamera)colisaoCamera=criarColisaoVoo(H.mundo);tempoCamera+=dt;
+      const hit=colisaoCamera.testa({x:lookAt.x,y:lookAt.y-U,z:lookAt.z},{x:tmp.x,y:tmp.y-U,z:tmp.z},tempoCamera);
+      if(hit)tmp.set(hit.x,hit.y+U,hit.z);
+    }
+    if(W.snap||emVoo()){cam.position.copy(tmp);W.snap=false;}else cam.position.lerp(tmp,Math.min(1,dt*12));
     cam.lookAt(lookAt);tremorKauling();
   }
   function mira(){
@@ -516,7 +522,7 @@ export function criarAndar(c){
   const salvo = { arm: null };
   function ligar(){
     if(W.on) return true;
-    Object.assign(W, { on: true, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), yaw: INI.yaw, vy: 0, noChao: true, vel: 0, fase: 0, fp: false, correr: false, camYaw: Math.PI + INI.yaw, camOff: 0, manual: 0, camPitch: .34, dist: 15, snap: true });
+    Object.assign(W, { on: true, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), yaw: INI.yaw, vy: 0, noChao: true, vel: 0, fase: 0, fp: false, correr: false, camYaw: Math.PI + INI.yaw, camOff: 0, manual: 0, camPitch: .34, dist: 3*U, snap: true });
     W.keys.clear(); W.joy.x = W.joy.y = 0;
     ctl.enabled = false;
     /* boneco: saem as pernas "paradas", entram as articuladas e os braços ficam soltos */

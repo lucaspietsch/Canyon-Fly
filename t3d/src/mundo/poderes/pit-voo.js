@@ -1,3 +1,4 @@
+import {inclinacaoVooPit} from './pit-pose.js';
 import {criarRastrosPit} from './pit-rastros.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedMesh, Matrix4, Ray, Box3, Group, Mesh, SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, PlaneGeometry, MeshBasicMaterial, MeshStandardMaterial, AdditiveBlending, DoubleSide, PointLight, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3 } from "three";
@@ -48,11 +49,12 @@ export function criarPitVoo(M, X, P){
   /* ---------- pose em voo (roda depois da pose de caminhada) ---------- */
   function pose(dt){ const A = rig(); if(!A) return; const J = J0(); if(!S.jatos || S.jatos.av !== A.av) criaJatos(A);
     const espaco=!!M.H?.andarMod?.teclas?.has("Space");S.chamaEspaco=espaco;
-    if(!voando()){ if(S.pitch !== 0){ S.pitch = 0; A.av.rotation.x = 0; } jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
-    const turbo = !!(J && J.turboVoo), mov = Math.abs(J?.vel||0)>.5,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo = descendo?(mov?2.1:2.7):turbo ? 1.52 : mov ? 1.12 : 0;
-    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;
+    if(!voando()){ S.ultimoYVoo=null; if(S.pitch !== 0){ S.pitch = 0; A.av.rotation.x = 0; } jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
+    const yVoo=P.mobilidade.S.absolutaY,vy=S.ultimoYVoo==null||dt<=0?0:(yVoo-S.ultimoYVoo)/dt;S.ultimoYVoo=yVoo;
+    const velocidadePose=Math.hypot(J?.vel||0,vy)/U*3.6,turbo=!!J?.turboVoo,mov=velocidadePose>40,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo=inclinacaoVooPit(velocidadePose,{turbo,descendo});
+    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;A.tronco.rotation.x=0;A.tronco.rotation.y=0;
     const k = S.pitch / 1.52;
-    for(const q of A.pernasA.quadril){ q.rotation.x = -.15 * (1 - k); q.rotation.z = 0; } for(const j of A.pernasA.joelho) j.rotation.x = .25 * (1 - k);
+    for(const q of A.pernasA.quadril){ q.rotation.x = -.03 * (1 - k); q.rotation.z = 0; } for(const j of A.pernasA.joelho) j.rotation.x = .06 * (1 - k);
     if(turbo){ A.bD.pv.rotation.set(.15, 0, -.18); A.bE.pv.rotation.set(.15, 0, .18); A.bD.co.rotation.set(0, 0, 0); A.bE.co.rotation.set(0, 0, 0); }
     else if(mov){ A.bD.pv.rotation.set(.35, 0, -.35); A.bE.pv.rotation.set(.35, 0, .35); A.bD.co.rotation.set(-.2, 0, 0); A.bE.co.rotation.set(-.2, 0, 0); }
     else { A.bD.pv.rotation.set(-.15, 0, -.55); A.bE.pv.rotation.set(-.15, 0, .55); A.bD.co.rotation.set(-.3, 0, 0); A.bE.co.rotation.set(-.3, 0, 0); }

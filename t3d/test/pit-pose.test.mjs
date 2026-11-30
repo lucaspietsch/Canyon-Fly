@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inclinacaoVooPit} from '../src/mundo/poderes/pit-pose.js';
+test('Pit paira vertical até 40 km/h, inclusive com turbo preparado',()=>{for(const v of [0,1,30,39.99,40])for(const turbo of [false,true])assert.equal(inclinacaoVooPit(v,{turbo}),0);});
+test('Transição após 40 km/h é contínua, sem salto para a pose horizontal',()=>{const perto=inclinacaoVooPit(40.001);assert.ok(perto>0&&perto<.001);assert.ok(inclinacaoVooPit(50)<inclinacaoVooPit(60));assert.equal(inclinacaoVooPit(80),inclinacaoVooPit(4000));});
+test('Voo veloz mantém turbo e mergulho com cabeça para baixo',()=>{assert.ok(inclinacaoVooPit(300,{turbo:true})>inclinacaoVooPit(300));assert.ok(inclinacaoVooPit(300,{descendo:true})>Math.PI/2);});
