@@ -4,8 +4,8 @@ import { InstancedMesh, Matrix4, Ray, Box3, Group, Mesh, SphereGeometry, Cylinde
 import { alvosEmCone } from "./combate.js";
 import { U } from "../config.js";
 
-/* Voo de Pit: W/S altitude · A/D rotação visual · E turbo 3×.
-   Q invoca/lança o enxame, 1 escolhe o poder. Espaço aumenta as chamas.
+/* Voo de Pit: W/S altitude · setas direcionam · E turbo 3×.
+   Q invoca/lança o enxame, 1 escolhe o poder. Espaço acelera até 4.000 km/h e aumenta as chamas.
    Efeito supersônico acima de 1.200 km/h; aura ramificada em geometria reutilizada. */
 export function criarPitVoo(M, X, P){
   const S = { pitch: 0, aura: false, enxame: [], aviao: null, drones: [], caes: [], scans: [], jatos: null, auraFx: null, t: 0 };
@@ -50,13 +50,13 @@ export function criarPitVoo(M, X, P){
     const espaco=!!M.H?.andarMod?.teclas?.has("Space");S.chamaEspaco=espaco;
     if(!voando()){ if(S.pitch !== 0){ S.pitch = 0; A.av.rotation.x = 0; } jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
     const turbo = !!(J && J.turboVoo), mov = Math.abs(J?.vel||0)>.5,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo = descendo?(mov?2.1:2.7):turbo ? 1.52 : mov ? 1.12 : 0;
-    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.y=(J?.yaw||0)+(P.mobilidade.S.corpoYaw||0); A.av.position.y += Math.sin(S.pitch) * 2.2;
+    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;
     const k = S.pitch / 1.52;
     for(const q of A.pernasA.quadril){ q.rotation.x = -.15 * (1 - k); q.rotation.z = 0; } for(const j of A.pernasA.joelho) j.rotation.x = .25 * (1 - k);
     if(turbo){ A.bD.pv.rotation.set(.15, 0, -.18); A.bE.pv.rotation.set(.15, 0, .18); A.bD.co.rotation.set(0, 0, 0); A.bE.co.rotation.set(0, 0, 0); }
     else if(mov){ A.bD.pv.rotation.set(.35, 0, -.35); A.bE.pv.rotation.set(.35, 0, .35); A.bD.co.rotation.set(-.2, 0, 0); A.bE.co.rotation.set(-.2, 0, 0); }
     else { A.bD.pv.rotation.set(-.15, 0, -.55); A.bE.pv.rotation.set(-.15, 0, .55); A.bD.co.rotation.set(-.3, 0, 0); A.bE.co.rotation.set(-.3, 0, 0); }
-    const kmh=Math.abs(J?.vel||0)/U*3.6;S.kmh=kmh;S.chama=(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500);jatosVis(S.chama); auraVis(S.aura||turbo); animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J?.yaw||0); }
+    const kmh=Math.abs(J?.vel||0)/U*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));jatosVis(S.chama); auraVis(S.aura||turbo); animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J?.yaw||0); }
 
   /* ---------- Q: enxame de 50 microdrones-mosca explosivos ---------- */
   const corpoMosca = new SphereGeometry(.12 * U, 6, 4), matMosca = new MeshStandardMaterial({ color: 0x1a1d22, metalness: .7, roughness: .4, emissive: 0x2a60ff, emissiveIntensity: .6 }), asaMosca = new PlaneGeometry(.22 * U, .1 * U), matAsa = new MeshBasicMaterial({ color: 0x9ec8ff, transparent: true, opacity: .5, side: DoubleSide, depthWrite: false });
@@ -172,7 +172,7 @@ export function criarPitVoo(M, X, P){
     if(!vel) return; vel.style.display = on ? "block" : "none"; if(!on){ ultP = null; return; }
     const col = M.ui.querySelector('[data-hud="mapa"]'); vel.style.right = ((col ? col.offsetWidth : 120) + 16) + "px";
     const J = J0(); if(J){ if(ultP && dt > 0){ const alt=J.y+(M.transformacao?.S.alt||0); const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], alt-ultP[2]) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y+(M.transformacao?.S.alt||0)]; }
-    vel.querySelector("[data-n]").textContent = Math.round(kmh); vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 20) + "%"; }
+    vel.querySelector("[data-n]").textContent = Math.round(kmh); vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 40) + "%"; }
   function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
   function dispose(){rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
   return { S,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };

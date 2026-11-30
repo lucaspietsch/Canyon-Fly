@@ -10,18 +10,20 @@ Base: `origin/main` em `d512f50`. Entrega isolada no branch `feat/pit-voo-vilas-
 | G G / L | Pousar |
 | W / S | Subir / descer enquanto segurar |
 | W W | Subida automática; S cancela |
-| A / D | Girar apenas o corpo, sem mudar o rumo do deslocamento |
+| A / D | Sem ação de giro durante o voo |
 | Setas | Deslocamento e direção do voo |
 | E | Multiplicar a velocidade do voo por 3 enquanto segurar |
 | Shift | Usar a velocidade de corrida; Shift + E ultrapassa 1.200 km/h |
-| Espaço | Aumentar as chamas nas mãos e nas botas enquanto transformado |
+| Espaço | Segurar para acelerar para a frente até 4.000 km/h; aumenta chamas e explosões visuais |
 | Q | Projetar o holograma selecionado; com enxame em formação, lançar o enxame |
 | 1 | Selecionar enxame, clones, lobo, assombração, Tupã, avião, drones ou cães-robô |
 | R / T | Hackear / parar o tempo |
 
 O voo conserva a altitude absoluta ao passar sobre o cânion. A subida é de 22 m/s, com limite superior de 180 m acima do planalto/terreno mais alto. O fundo profundo do vale não provoca queda automática da altitude. Ao soltar a aceleração, a velocidade diminui com resposta de 1,05/s, preservando o controle direcional. O mergulho inclina a cabeça para baixo.
 
-O efeito visual supersônico começa em 1.200 km/h. Chamas e rastros crescem com a velocidade; E também exibe a aura. Os raios têm ramificações progressivamente finas e reaproveitam a geometria. Rastros e ondas usam pools limitados, sem criar uma malha por quadro.
+Atualização: A/D não giram mais o corpo. Espaço inicia o avanço mesmo sem seta para cima, com aceleração gradual e teto de 4.000 km/h, inclusive junto de E e Shift. Ao soltar, continua a frenagem com embalo.
+
+O efeito visual supersônico começa em 1.200 km/h. Com Espaço surgem pulsos de explosão mais fortes e frequentes conforme a velocidade cresce; são efeitos visuais sem dano. Chamas e rastros crescem com a velocidade; E também exibe a aura. Os raios têm ramificações progressivamente finas e reaproveitam a geometria. Rastros e ondas usam pools limitados, sem criar uma malha por quadro.
 
 Enxame: 50 drones, dois desenhos instanciados para corpos/asas, velocidade total limitada a 200 km/h. A formação prioriza a altura de Pit. Pit pode se afastar horizontalmente ao ultrapassar a velocidade do enxame. Mira livre limitada a 500 m a partir de Pit, com interseção de terreno/colisores e alvo automático em inimigo visível à frente. O segundo Q lança o enxame, inclusive se o tipo selecionado tiver sido alterado. O tempo de viagem considera a posição efetiva dos drones.
 
@@ -58,7 +60,7 @@ node t3d/test/browser/voo-vilas-game.cjs
 # Acrescentar CAPTURE_VIDEO=1 para exportar sequências PNG dos vislumbres laterais.
 ```
 
-97 testes automatizados aprovados. O navegador registrou 1.620 km/h para Pit, 200 km/h para o enxame e renascimento com vida restaurada. A paisagem foi verificada separadamente no bundle real, incluindo três malhas de solo, 45 blocos de mata com LOD e o neon da Rua Coberta.
+99 testes automatizados aprovados. O navegador registrou 4.000 km/h com Espaço para Pit, 200 km/h para o enxame e renascimento com vida restaurada. A paisagem foi verificada separadamente no bundle real, incluindo três malhas de solo, 45 blocos de mata com LOD e o neon da Rua Coberta.
 
 Os testes automatizados cobrem entrada sustentada/automática, altitude sobre o vale, continuidade das rotas, chegada/retorno da corrida, apoio em triângulos/invalidação e colisão/renascimento. O teste de navegador usa o bundle real e registra velocidades, apoio, enxame, colisão e vila; as capturas dos três gaúchos usam os rigs reais em uma cena de apresentação.
 

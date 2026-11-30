@@ -387,15 +387,17 @@ export function criarAndar(c){
     const fm = cen.extraChao && cen.extraChao.velMult ? cen.extraChao.velMult() : 1;                                           // transformação do operador (ex.: Krig 2×)
     const vooPit=!!H.mundo?.poderes?.pit.voando();
     const espaco=W.keys.has("Space"),movendoVoo=Math.abs(iy)>.1;
-    W.turboVoo=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();W.movVoo=vooPit&&movendoVoo;
+    const turboE=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();
+    W.turboVoo=vooPit&&(turboE||espaco);W.movVoo=vooPit&&(movendoVoo||espaco);
+    const direcaoVoo=espaco?(iy<0?iy:1):iy;
     const yAnteriorVoo=vooPit?H.mundo.poderes.pit.mobilidade.S.absolutaY:0;
     if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt);
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
-    const alvoV = vooPit ? Math.sign(iy)*Math.abs(iy)*H.mundo.poderes.pit.mobilidade.velocidade(corre)*(W.turboVoo?3:1) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
+    const alvoV = vooPit ? direcaoVoo*H.mundo.poderes.pit.mobilidade.velocidade(corre,espaco,turboE) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
     // No ar, mantém embalo ao soltar o acelerador. Setas continuam controlando a direção.
-    const resposta=vooPit&&Math.abs(alvoV)<Math.abs(W.vel)&&Math.sign(alvoV||W.vel)===Math.sign(W.vel)?1.05:9;
-    W.vel += (alvoV - W.vel) * (1-Math.exp(-dt*resposta));if(Math.abs(W.vel)<.05)W.vel=0;
+    const resposta=vooPit&&Math.abs(alvoV)<Math.abs(W.vel)&&Math.sign(alvoV||W.vel)===Math.sign(W.vel)?1.05:vooPit&&espaco?2.6:9;
+    W.vel += (alvoV - W.vel) * (1-Math.exp(-dt*resposta));if(Math.abs(W.vel)<.05)W.vel=0;else if(vooPit&&Math.abs(alvoV-W.vel)<.02*2.94)W.vel=alvoV;
     const antesVoo=vooPit?{x:W.x,y:yAnteriorVoo,z:W.z}:null;
     if(Math.abs(W.vel) > .05){
       const mx = Math.sin(W.yaw), mz = Math.cos(W.yaw);

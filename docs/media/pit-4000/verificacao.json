@@ -1,0 +1,25 @@
+{
+  "info": {
+    "protocolo": "http:",
+    "mapa": true,
+    "relevo": true,
+    "erroRelevo": "",
+    "pitVoa": true,
+    "recursos": 20,
+    "sons": 10,
+    "audioLocal": true,
+    "duracaoAudio": 118.099563,
+    "bytes": 1369089,
+    "resolucao": "baixa",
+    "hiper": {
+      "kmh": 4000,
+      "explosoes": 2,
+      "forca": 3.3333333333333335,
+      "chama": 12
+    },
+    "embalo": 2628.1872792602308,
+    "adSemGiro": true
+  },
+  "errors": [],
+  "externos": []
+}
