@@ -220,6 +220,7 @@ export function qualidade(){
    Brisa leve na maior parte do tempo; de vez em quando a brisa sobe aos poucos até vento moderado, dura um tempo e volta; rajadas curtas dentro dos períodos de vento.
    ============================================================================================================ */
 export const VENTO = {
+  somAtivo: false,                   // aguardando os arquivos de áudio do usuário
   brisa: .22,                        // intensidade base (0–1)
   maximo: .78,                       // intensidade do vento moderado (0–1); rajadas passam disso até `rajadaMax`
   rajadaMax: 1,

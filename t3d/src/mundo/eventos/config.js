@@ -6,6 +6,7 @@
 
 export const EVENTOS = {
   monomotor: {
+    somAtivo: false,                                  // aguardando áudio real do usuário
     ativo: true, horarios: [10],                      // todo dia às 10:00
     chance: 1,                                        // chance de ocorrer no dia
     chanceBaixo: 1 / 3,                               // ≈ 1 a cada 3 dias de jogo faz o trecho baixo (conduta irregular dentro do jogo)
@@ -16,6 +17,7 @@ export const EVENTOS = {
     somVolume: .5
   },
   jato: {
+    somAtivo: false,                                  // aguardando áudio real do usuário
     ativo: true, horarios: [7, 9, 11, 13, 15, 17, 19, 21, 23, 1, 3, 5],     // a cada 2 h, começando às 7h
     chance: 1, altitude: 3000, velocidade: 240,       // m acima do jogador · m/s
     duracaoSeg: [40, 60],                             // s reais para atravessar o céu

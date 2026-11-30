@@ -64,6 +64,7 @@ export function criaJato(){
 let AC = null;
 const contexto = () => { if(AC) return AC; try{ AC = new (window.AudioContext || window.webkitAudioContext)(); const retoma = () => { if(AC && AC.state === "suspended") AC.resume(); }; ["pointerdown", "keydown", "touchstart"].forEach(e => window.addEventListener(e, retoma, { passive: true })); }catch(_){ AC = null; } return AC; };
 function criaSom(tipo){
+  if(EVENTOS[tipo].somAtivo === false) return null;
   const ac = contexto(); if(!ac) return null;
   const mestre = ac.createGain(); mestre.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = tipo === "jato" ? 320 : 1100; lp.connect(mestre);
   const seco = ac.createGain(), eco = ac.createGain(), atraso = ac.createDelay(1), fb = ac.createGain(); seco.gain.value = 1; eco.gain.value = 0; atraso.delayTime.value = .34; fb.gain.value = .38;

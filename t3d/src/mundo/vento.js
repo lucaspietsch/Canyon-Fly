@@ -6,7 +6,7 @@ import { VENTO } from "./config.js";
    Um único estado (direção, intensidade, tempo) vira um único uniform: `M.vento.U.uVento = (dirX, dirZ, intensidade, tempo)`. Nada é calculado por objeto na CPU:
    os shaders de capim, samambaias, copas, juncos e névoa leem esse uniform e deslocam o ruído no tempo (ondas que percorrem o campo na direção do vento).
    Estados: brisa → (sobe) → vento → (desce) → brisa, com rajadas curtas dentro do vento. A direção deriva devagar (mais a tarde).
-   Som: brisa constante + vento que cresce com a intensidade, assobio leve perto da borda do cânion, farfalhar perto das árvores (WebAudio, sintetizado).
+   Som sintetizado suspenso em VENTO.somAtivo enquanto aguardamos os arquivos do usuário.
    ============================================================================================================ */
 
 const rnd = (a, b) => a + Math.random() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -44,7 +44,7 @@ export function criarVento(M){
     U.uVento.value.set(Math.cos(S.dir), Math.sin(S.dir), cl(S.atual, 0, 1.1), S.tempo);
     S.local = local; S.mata = mata;
     /* som */
-    if(J && audio()){ const t = ac.currentTime, gb = .035 + .26 * local * local; g1.gain.setTargetAtTime(gb, t, .25); const d = M.fauna.zonas.distBorda(J.x, J.z) / 2.94; g2.gain.setTargetAtTime(local > .3 ? .05 * Math.max(0, 1 - d / 22) * (local - .2) : 0, t, .3); f2.frequency.setTargetAtTime(1300 + 520 * Math.sin(S.tempo * .6) + 700 * local, t, .2); g3.gain.setTargetAtTime(mata * local * .09, t, .3); }
+    if(J && VENTO.somAtivo && audio()){ const t = ac.currentTime, gb = .035 + .26 * local * local; g1.gain.setTargetAtTime(gb, t, .25); const d = M.fauna.zonas.distBorda(J.x, J.z) / 2.94; g2.gain.setTargetAtTime(local > .3 ? .05 * Math.max(0, 1 - d / 22) * (local - .2) : 0, t, .3); f2.frequency.setTargetAtTime(1300 + 520 * Math.sin(S.tempo * .6) + 700 * local, t, .2); g3.gain.setTargetAtTime(mata * local * .09, t, .3); }
   }
   /* vetor de vento (x,z) em u/s aproximado, para poeira e partículas */
   const vec = (k = 1) => [U.uVento.value.x * U.uVento.value.z * 6 * k, U.uVento.value.y * U.uVento.value.z * 6 * k];
