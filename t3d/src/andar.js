@@ -1,3 +1,5 @@
+import {acoesMobile} from './mobile-acoes.js';
+import {ligaBotaoToque} from './mobile-input.js';
 import {criarColisaoVoo} from './mundo/poderes/pit-colisao.js';
 import {U} from './mundo/config.js';
 import {apoiaPes} from './mundo/superficie.js';
@@ -194,7 +196,7 @@ export function criarAndar(c){
     bConstruir = b("🔨", () => alternaConstruir(), "Construir: pegar, carregar e soltar peças do cenário"); bConstruir.style.minWidth = "36px"; bConstruir.style.padding = "9px 10px"; bConstruir.title = "Construir (B)";
     b("?", () => alternaAjuda(), "Ajuda"); b("👁", () => alternaCamera(), "Alternar câmera"); b("✕ Sair", () => desligar(), "Sair");
     dica = mk("position:absolute;left:50%;bottom:" + (toque ? "150px" : "46px") + ";transform:translateX(-50%);pointer-events:none;background:rgba(18,19,14,.82);border:1.5px solid #e0883a;border-radius:12px;padding:9px 16px;color:#ffd7a8;display:none;white-space:nowrap;max-width:92%;pointer-events:auto;cursor:pointer;", "", ui);
-    if(toque){dica.style.cssText+='bottom:155px;max-width:min(220px,65vw);white-space:normal;font-size:12px;line-height:1.2;text-align:center;';}
+    if(toque){dica.style.cssText+='bottom:calc(var(--cf-pad-height,180px) + 22px);max-width:min(240px,80vw);white-space:normal;font-size:12px;line-height:1.2;text-align:center;';}
     dica.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); interagir(); });
     aviso = mk("position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:86%;text-align:center;pointer-events:none;background:rgba(18,19,14,.86);border:1.5px solid #8a9a3b;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .25s;", "", ui);
     ajuda = mk("position:absolute;left:12px;bottom:12px;pointer-events:none;background:rgba(18,19,14,.82);border:1.5px solid #3a3f27;border-radius:12px;padding:10px 14px;line-height:1.7;display:" + (toque ? "none" : "block") + ";", undefined, ui);
@@ -205,10 +207,11 @@ export function criarAndar(c){
     /* HUD limpo (padrão): só movimentação e ataques; o ☰ mostra/esconde o HUD completo (personagens, mapa, relógio, viagem, ajuda) */
     bMenu = mk(BTN + "position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:18px;opacity:.8;z-index:31;", "☰", ui);
     bMenu.setAttribute("role", "button"); bMenu.setAttribute("aria-label", "Menu: mostrar ou esconder o painel completo");
-    bMenu.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); alternaHud(); });
+    if(toque)bMenu.addEventListener("pointerdown",e=>e.stopPropagation());
+    bMenu.addEventListener(toque?"click":"pointerdown", e => { e.preventDefault(); e.stopPropagation(); alternaHud(); });
     pad = toque ? mk("position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:300px;height:250px;pointer-events:none;", undefined, ui) : null; if(pad)pad.dataset.cfPad="";padSig = "";      // notebook/PC: sem botões na tela, só teclado
     try{ hudCompleto = localStorage.getItem(HUD_CHAVE) === "1"; }catch(_){ hudCompleto = false; }
-    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['◉','Câmera',alternaCamera],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Ajuda',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
+    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['◉','Câmera',alternaCamera],['⚙','Desempenho',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Ajuda',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
     aplicaHud(); atualizaPad();
     if(!toque) setTimeout(() => { if(W.on) mostraAviso("Setas andam · Shift corre · Espaço pula · E interage · V Y U I = poderes · ☰ menu"); }, 1200);
   }
@@ -233,14 +236,21 @@ export function criarAndar(c){
 [data-cf-mobile] [aria-label^="Menu:"]{min-width:44px;min-height:44px}
 [data-cf-mobile] .cf-b{width:54px!important;height:54px!important;border:1px solid #adc6a085;background:#182b23cc;box-shadow:0 3px 12px #0004;font-size:10px;border-radius:50%;position:relative;left:auto!important;top:auto!important;}
 [data-cf-mobile] [data-cf-pad]{display:grid;grid-template-columns:repeat(3,54px);grid-auto-rows:54px;gap:8px;width:178px!important;height:auto!important;align-content:end;right:max(14px,env(safe-area-inset-right))!important;bottom:max(20px,env(safe-area-inset-bottom))!important;transform:none!important;}
-[data-cf-mobile] [data-cf-pad] .cf-b:first-child{grid-column:3;grid-row:2;width:62px!important;height:62px!important;background:#8a6534db;border-color:#e5c791;}
-[data-cf-mobile] [data-cf-pad] .cf-b:last-child{grid-column:2;grid-row:2;}
+
+
 [data-cf-mobile][data-mobile-menu-open] [data-cf-pad],[data-cf-mobile][data-mobile-menu-open] [data-cf-joystick]{visibility:hidden}
+[data-cf-mobile]{--cf-touch-size:clamp(44px,12dvh,54px);--cf-touch-gap:6px}
+[data-cf-mobile] [data-cf-pad][data-cf-moderno]{grid-template-columns:repeat(3,var(--cf-touch-size));grid-template-rows:24px;grid-auto-rows:var(--cf-touch-size);gap:var(--cf-touch-gap);width:calc(var(--cf-touch-size)*3 + var(--cf-touch-gap)*2)!important;z-index:36}
+[data-cf-mobile] [data-cf-pad] .cf-b{width:var(--cf-touch-size)!important;height:var(--cf-touch-size)!important;font-size:10px;line-height:1.15;padding:3px;box-sizing:border-box;overflow-wrap:anywhere}
+[data-cf-mobile] .cf-pad-status{grid-column:1/-1;font:600 10px/1.2 system-ui;color:#f1dfb8;align-self:end;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+[data-cf-mobile] [data-cf-ajustes]:not([open]){display:none}
+[data-cf-mobile] [data-cf-ajustes][open]{top:60px;max-width:90vw}
+[data-cf-mobile] [data-hud=velocimetro]{top:8px!important;left:12px;right:auto!important}
 @media(max-height:420px){[data-cf-mobile] [data-cf-pad]{bottom:max(12px,env(safe-area-inset-bottom))!important}[data-cf-mobile] [data-mobile-ajuda]{max-height:65dvh;}}`;
     document.head.appendChild(s);
   }
   function aplicaHud(){ if(!ui) return; if(hudCompleto) ui.removeAttribute("data-cf-limpo"); else ui.setAttribute("data-cf-limpo", ""); if(bMenu) bMenu.textContent = hudCompleto ? "✕" : "☰"; }
-  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Use os botões à direita para pular e usar habilidades.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
+  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit: toque em Transformar ou Voar. No ar, segure Subir/Descer para ajustar a altura.', 'Segure Hipersônico para acelerar até 4.000 km/h. Pairar interrompe o movimento.', 'Turbo 3× funciona enquanto você segura. Holograma invoca; Lançar enxame envia à mira.', 'Trocar holo alterna o poder. Os botões mudam conforme o personagem e sua forma.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
   function alternaHud(){if(toque&&menuMobile){menuMobile.alterna();return;} hudCompleto = !hudCompleto; try{ localStorage.setItem(HUD_CHAVE, hudCompleto ? "1" : "0"); }catch(_){ /* sem armazenamento */ } aplicaHud(); }
   function tecla(code, tipo){ const key = code.startsWith("Key") ? code.slice(3).toLowerCase() : code === "Space" ? " " : code; window.dispatchEvent(new KeyboardEvent(tipo, { code, key, bubbles: true, cancelable: true })); }
   function botaoTecla(rot, code, css, letra){
@@ -255,7 +265,8 @@ export function criarAndar(c){
   function atualizaPad(){
     if(!pad) return;
     const P = H.mundo && H.mundo.poderes, d = P && P.def ? P.def() : null;
-    const esp = d && d.teclas ? Object.entries(d.teclas).slice(0, 3) : [];
+    if(toque){atualizaPadMobile(P,d);return;}
+    const esp = d && d.teclas ? Object.entries(d.teclas) : [];
     const sig = nomeP + "|" + (d ? d.id : "-") + "|" + esp.map(e => e[1]).join(",");
     if(sig !== padSig){
       padSig = sig; pad.textContent = ""; bPrincipal = recarga = null;
@@ -272,6 +283,24 @@ export function criarAndar(c){
     const tf = esc < 1 ? `scale(${esc.toFixed(3)})` : ""; if(pad.style.transform !== tf){ pad.style.transform = tf; pad.style.transformOrigin = "100% 100%"; }
     if(recarga && P && P.S){ const k = P.S.cd > 0 ? Math.min(1, P.S.cd / (P.S.cdMax || 1)) : 0; const v = k > 0 ? `conic-gradient(rgba(0,0,0,.62) ${Math.round(k * 360)}deg,transparent 0)` : "none"; if(recarga.style.background !== v) recarga.style.background = v; }
   }
+  const botoesToque=new Map();let statusToque=null;
+  function atualizaPadMobile(P,d){
+    const M=H.mundo,id=M?.personagens.ativo,armado=id==='pit'&&M.transformacao.ativa()&&M.transformacao.S.id==='pit',voando=!!P?.pit.voando();
+    const acoes=acoesMobile({id,def:d,transformado:armado,voando,forma:P?.gauderio.forma(),montado:P?.gauderio.montado(),enxame:P?.pit.vooPoderes.S.enxameEstado==='formacao',tipo:P?.pit.S.tipo,especial:!!P?.chefePerto?.()});
+    const sig=id+'|'+acoes.map(a=>a.id+':'+a.code).join('|');
+    if(sig!==padSig){
+      for(const b of botoesToque.values())b.input.solta();botoesToque.clear();padSig=sig;pad.textContent='';pad.dataset.cfModerno='';
+      statusToque=mk('',undefined,pad);statusToque.className='cf-pad-status';
+      for(const a of acoes){const b=document.createElement('button');b.type='button';b.className='cf-b';b.dataset.action=a.id;if(a.code)b.dataset.key=a.code;pad.append(b);
+        const input=ligaBotaoToque(b,{segurar:a.segurar,pressiona:()=>{if(a.id==='pairar'){soltaControles();return;}if(id==='pit'&&!['forma','pular'].includes(a.id)&&!M.transformacao.ativa())M.transformacao.liga('pit',true);tecla(a.code,'keydown');},solta:()=>{if(a.code)tecla(a.code,'keyup');}});botoesToque.set(a.id,{b,input});}
+    }
+    for(const a of acoes){const o=botoesToque.get(a.id);if(!o)continue;if(o.b.textContent!==a.nome)o.b.textContent=a.nome;o.b.setAttribute('aria-label',a.nome+(a.segurar?' (segurar)':''));o.b.title=a.segurar?'Mantenha pressionado':a.nome;}
+    const tipos={clones:'Clones',lobo:'Lobo-guará',humano:'Humano',assombracao:'Água-viva',tupa:'Tupã',enxame:'Enxame',aviao:'Avião',drones:'Drones',caes:'Cães-robô'};
+    const status=id==='pit'?(voando?'Voo · ':'')+(tipos[P.pit.S.tipo]||'Holograma')+(P.pit.mobilidade.S.automatico?' · subida automática':''):nomeP;
+    if(statusToque.textContent!==status)statusToque.textContent=status;
+    const subir=botoesToque.get('subir');if(subir)subir.b.setAttribute('aria-pressed',String(!!P.pit.mobilidade.S.automatico||P.pit.mobilidade.S.teclas.has('KeyW')));
+    const alturaPad=(24+Math.ceil(acoes.length/3)*(Math.max(44,Math.min(54,innerHeight*.12))+6))+'px';if(ui.style.getPropertyValue('--cf-pad-height')!==alturaPad)ui.style.setProperty('--cf-pad-height',alturaPad);
+  }
   function montaToque(){
     joyBase = mk("position:absolute;left:22px;bottom:26px;width:104px;height:104px;border-radius:50%;border:2px solid rgba(138,154,59,.8);background:rgba(18,19,14,.45);pointer-events:auto;touch-action:none;", undefined, ui);
     joyBase.dataset.cfJoystick="";joyBase.setAttribute("aria-label","Mover; arraste mais para correr");
@@ -279,10 +308,10 @@ export function criarAndar(c){
     let pid = null;
     const mover = (e) => { const r = joyBase.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (e.clientX - cx) / (r.width*.33), dy = (e.clientY - cy) / (r.height*.33); const n = Math.hypot(dx, dy); W.joyCorre = n > 1.12; if(n > 1){ dx /= n; dy /= n; }      // empurrar até a borda = correr
       joyKnob.style.transform = `translate(${dx * r.width*.33}px,${dy * r.height*.33}px)`; W.joy.x = Math.abs(dx) < .12 ? 0 : dx; W.joy.y = Math.abs(dy) < .12 ? 0 : -dy; };
-    joyBase.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); pid = e.pointerId; try{ joyBase.setPointerCapture(pid); }catch(_){ /* sem captura */ } mover(e); });
+    joyBase.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if(pid!==null)return; pid = e.pointerId;joyBase.dataset.pid=String(pid); try{ joyBase.setPointerCapture(pid); }catch(_){ /* sem captura */ } mover(e); });
     joyBase.addEventListener("pointermove", e => { if(e.pointerId === pid) mover(e); });
-    const fim = (e) => { if(e.pointerId !== pid) return; pid = null; joyKnob.style.transform = ""; W.joy.x = W.joy.y = 0; W.joyCorre = false; };
-    joyBase.addEventListener("pointerup", fim); joyBase.addEventListener("pointercancel", fim);
+    const fim = (e) => { if(e.pointerId !== pid) return; pid = null;delete joyBase.dataset.pid; joyKnob.style.transform = ""; W.joy.x = W.joy.y = 0; W.joyCorre = false; };
+    joyBase.addEventListener("pointerup", fim); joyBase.addEventListener("pointercancel", fim);joyBase.addEventListener("lostpointercapture",fim);
     joyBase.style.left = "max(22px,env(safe-area-inset-left))"; joyBase.style.bottom = "max(26px,env(safe-area-inset-bottom))";
     /* pular, correr e interagir saíram daqui: pular fica no painel de ataques, correr é o joystick na borda e interagir é a dica tocável que aparece perto do alvo */
   }
@@ -366,7 +395,7 @@ export function criarAndar(c){
   /* ---- movimento ---- */
   function emVoo(){return !!(H.mundo?.poderes?.krig.voando()||H.mundo?.poderes?.pit.voando());}
   function pular(){ if(W.noChao && !emVoo() && !(H.mundo?.transformacao?.ativa() && H.mundo.transformacao.S.id === "diully")){ W.vy = 15.5; W.noChao = false; } }
-  function soltaControles(){H.mundo?.poderes?.pit.mobilidade.limpa();H.mundo?.poderes?.carlao.cancela();for(const b of pad?.querySelectorAll('[data-pid]')||[])b.dispatchEvent(new PointerEvent('pointercancel',{pointerId:Number(b.dataset.pid)}));W.keys.clear();W.joy.x=W.joy.y=0;W.vel=0;W.joyCorre=false;arrasta=null;if(joyKnob)joyKnob.style.transform='';}
+  function soltaControles(){H.mundo?.poderes?.pit.mobilidade.limpa();H.mundo?.poderes?.carlao.cancela();for(const b of ui?.querySelectorAll('[data-pid]')||[])b.dispatchEvent(new PointerEvent('pointercancel',{pointerId:Number(b.dataset.pid)}));W.keys.clear();W.joy.x=W.joy.y=0;W.vel=0;W.joyCorre=false;arrasta=null;if(joyKnob)joyKnob.style.transform='';}
   function ocultaDocumento(){if(document.hidden)soltaControles();}
   function entrada(){
     if(menuMobile?.aberto)return {ix:0,iy:0,mag:0,corre:false};const k = W.keys; let ix = 0, iy = 0;

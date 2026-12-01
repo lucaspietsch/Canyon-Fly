@@ -46,7 +46,7 @@ export function criarTransformacao(M){
 
   function liga(id,manual=false){
     const d = def(id), T = d && d.transformacao, av = avatarDe(); if(!T || !av || (!(manual && id === "pit" && M.personagens.ativo === "pit") && !(PODER_SEMPRE && M.personagens.ativo === id) && (operadorLogado() !== id || M.lugares?.epoca?.() !== "1950"))) return false;
-    S.manualPit=manual&&id==="pit";M.trilha?.transformou();S.ativa = true; S.id = id; S.cor = T.cor; veste(av, T); clarao(av, T.cor);
+    S.manualPit=manual&&id==="pit";if(S.manualPit)S.escolhaManualPit=true;M.trilha?.transformou();S.ativa = true; S.id = id; S.cor = T.cor; veste(av, T); clarao(av, T.cor);
     const r = M.personagens.rig(id); if(r && r.fx) r.fx.liga(T); S.alvoAlt = (T.flutuaM || 0) * U; S.velMultExtra = 1;                                 // partículas/luzes do rig e flutuação (Diully: 2 m)
     if(M.terminal) M.terminal.msg("sobrenatural", d.nome + " se transforma: " + T.nome + ". " + (T.texto || ""));
     if(M.ctx) M.ctx.mostraAviso(T.nome + " — poderes ativos");
@@ -63,7 +63,7 @@ export function criarTransformacao(M){
   /* chamado pelos lugares quando a época muda ("1950" / "2026") e pelos personagens quando o jogador troca de boneco */
   function aoEpoca(e){ if(PODER_SEMPRE){ sempre(); return; } if(S.manualPit){if(M.personagens.ativo!=="pit")desliga();else return;}const id = operadorLogado(); if(e === "1950" && id){ if(!S.ativa || S.id !== id){ if(S.ativa) desliga(); liga(id); } } else if(S.ativa) desliga(); }
   /* MODO DE PODER SEMPRE (teste, pedido do Lucas): todo personagem que tem forma de poder fica transformado, em qualquer época e sem login */
-  function sempre(){ const id = M.personagens && M.personagens.ativo, d = id && def(id); if(!d || !d.transformacao){ if(S.ativa) desliga(); return; } if(S.ativa && S.id === id) return; if(S.ativa) desliga(); liga(id); }
+  function sempre(){ const id = M.personagens && M.personagens.ativo, d = id && def(id);if(id==="pit"&&S.escolhaManualPit===false){if(S.ativa)desliga();return;} if(!d || !d.transformacao){ if(S.ativa) desliga(); return; } if(S.ativa && S.id === id) return; if(S.ativa) desliga(); liga(id); }
   function tick(dt){
     S.alt += (S.alvoAlt - S.alt) * Math.min(1, dt * 2);
     if(PODER_SEMPRE){ S.tSempre = (S.tSempre || 0) + dt; if(S.tSempre > .5){ S.tSempre = 0; sempre(); } }
@@ -72,7 +72,7 @@ export function criarTransformacao(M){
     const av = avatarDe(); if(av && av.userData._trajeDe !== S.id){ const d = def(S.id); if(d && d.transformacao){ veste(av, d.transformacao); av.userData._trajeDe = S.id; } }     // trocou de boneco (ou o rig foi recriado): reveste
     const ep = M.lugares && M.lugares.epoca ? M.lugares.epoca() : "2026"; if(PODER_SEMPRE) return; if((S.manualPit && M.personagens.ativo!=="pit") || (!S.manualPit && ep !== "1950")) desliga();
   }
-  function alternaPit(){if(M.personagens.ativo!=="pit"||M.H.andarMod?.emCinema?.())return false;if(S.ativa&&S.id==="pit"){desliga();return true;}return liga("pit",true);}
+  function alternaPit(){if(M.personagens.ativo!=="pit"||M.H.andarMod?.emCinema?.())return false;if(S.ativa&&S.id==="pit"){S.escolhaManualPit=false;desliga();return true;}return liga("pit",true);}
   function tecla(e){if((e.code!=="KeyJ"&&e.code!=="KeyT")||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"")||M.personagens.S?.tela||!M.andando()||M.H.andarMod?.emCinema?.())return false;if(M.personagens.ativo!=="pit")return false;e.preventDefault();return alternaPit();}
   const alturaExtra = () => S.alt;                                                                        // u acima do chão (flutuação), lido pelo modo andar
   const velMult = () => { const d = S.ativa && def(S.id); return (d && d.transformacao && d.transformacao.velocidade ? d.transformacao.velocidade : 1) * (S.ativa && S.velMultExtra ? S.velMultExtra : 1); };   // velMultExtra: voo do Krig
