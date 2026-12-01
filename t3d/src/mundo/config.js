@@ -344,6 +344,7 @@ export const VIAGEM = {
     { id: "recebimento", nome: "Recebimento (início da tirolesa)", ref: "recebimento", ilus: "recebimento" },
     { id: "lancamento", nome: "Mirante / Lançamento da tirolesa", ref: "lancamento", ilus: "lancamento" },
     { id: "cidade", nome: "Cambará do Sul (cidade)", ref: "cidade", ilus: "cidade" },
+    { id: "praia-grande-sc", nome: "Praia Grande–SC", ref: { kml: "Chegada Praia Grande SC" }, ilus: "cidade" },
     { id: "vila", nome: "Vila Oswaldo Kroeff (em construção)", ref: "vila", ilus: "vila" },
     /* tempo antigo: só aparecem para operador LOGADO (soOperador). `kmlPoli` = centro do polígono do KML com esse nome */
     { id: "santana", nome: "Raia (hípica), 1950 (operadores)", ref: { kmlPoli: "vila santana" }, ilus: "vila", soOperador: true },

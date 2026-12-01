@@ -1,0 +1,11 @@
+{
+  "fonte": "docs/cidade/referencias/ruas-centro-export.kml",
+  "trechosUrbanos": 118,
+  "nomesDeRuas": 43,
+  "trechosGetulioOriginais": 21,
+  "semNome": 33,
+  "vertices": 698,
+  "recorte": "aarea de cambara do sul (polígono do jogo)",
+  "crs": "WGS84 / longitude,latitude",
+  "getulio": "eixo médio das pistas; faixa total de 12 m, canteiro de 1,4 m"
+}

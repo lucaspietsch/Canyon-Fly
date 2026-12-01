@@ -842,3 +842,15 @@ Grade: colunas **0 1 2 3**, linhas **Z A B C** (Z = mais ao norte). Ordem de env
 ### Rua Coberta (complemento, Ref 14)
 - As vigas vermelhas aparecem a leste da Quinze de Março: a Rua Coberta corre **leste–oeste no lado sul da praça**, de ≈ x 0 (Ref 01) até ≈ x −50.
 - **Poste colonial preto de 3 braços** e **Kombi branca** na esquina da pizzaria (Ref 17).
+
+
+### Modelos e traçados revisados com as novas referências do Lucas
+
+- Casa histórica junto ao Casarão: fachada de madeira creme envelhecida, porta central, dois vãos no térreo, duas janelas no sótão e puxado lateral. A identificação pública permanece “Casa histórica”.
+- Centro Cultural Dr. Santo Bornéo: lambri amarelo, esquadrias escuras, três níveis de janelas e telhado de duas águas.
+- Du Perau: duas empenas, varanda com colunas e balaústres, sacada e vitrine. Interior, piso e acesso permanecem visitáveis; placa genérica de gastro pub.
+- Avenida Getúlio Vargas: canteiro de 1,4 m, postes ornamentais com três lanternas, arbustos e flores. Cruzamentos ficam abertos.
+- O traçado de Cambará agora vem de `referencias/ruas-centro-export.kml`; gerar com `python docs/cidade/importa_ruas_kml.py`. O recorte contém 118 trechos urbanos. O eixo da Getúlio é a média das pistas paralelas do KML, para evitar asfalto duplicado.
+- Praia Grande–SC: `referencias/praia-grande-export.kml`, processado por `python docs/cidade/importa_praia_grande.py`. São 260 trechos urbanos, incluindo a ponte do cadastro. A seleção geográfica exclui a região de SP que também aparece no arquivo. O contorno da área de carregamento é derivado das ruas residenciais, sem representar um limite municipal oficial. Nesta entrega há ruas e terreno; não foram presumidos prédios a partir de fotos de Cambará.
+- Elevação complementar de Praia Grande: tiles Terrarium / SRTM 30 m, grade de 195 × 133 amostras em `data/terrain/praia-grande.*`. Mantém a grade anterior de Cambará e do parque. A grade regional contém valores entre 28,9 e 441,1 m.
+- As duas cidades compartilham a projeção e o deslocamento do mapa. Praia Grande possui destino próprio de viagem rápida. Malhas urbanas carregam e descarregam por proximidade.

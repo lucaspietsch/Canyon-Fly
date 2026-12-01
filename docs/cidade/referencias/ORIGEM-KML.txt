@@ -1,0 +1,3 @@
+Arquivos KML fornecidos pelo Lucas nesta conversa. As entidades @id way/... e os atributos highway preservados no original correspondem ao cadastro OpenStreetMap.
+Atribuição cartográfica: © OpenStreetMap contributors — https://www.openstreetmap.org/copyright
+Os arquivos originais são referências; apenas os trechos processados entram no pacote do jogo.

@@ -9,9 +9,9 @@ import { mundoParaLatLon } from "../resgate/kml.js";
    ============================================================================================================ */
 
 export function criarDEM(M){
-  const S = { pronto: false, meta: null, g: null, erro: "", ouvintes: [] };
+  const S = { pronto: false, meta: null, g: null, erro: "", ouvintes: [], regioes: [] };
   const alt = (lat, lon) => {
-    const m = S.meta; if(!m) return 0; const i = (lon - m.lon0) / m.dlon, j = (m.lat0 - lat) / m.dlat; const i0 = Math.max(0, Math.min(m.nx - 2, Math.floor(i))), j0 = Math.max(0, Math.min(m.nz - 2, Math.floor(j))), fx = Math.max(0, Math.min(1, i - i0)), fy = Math.max(0, Math.min(1, j - j0)), g = S.g, nx = m.nx, k = j0 * nx + i0;
+    let m = S.meta,g=S.g; if(!m) return 0; for(const r of S.regioes){const a=r.meta;if(lon>=a.lon0&&lon<=a.lon0+(a.nx-1)*a.dlon&&lat<=a.lat0&&lat>=a.lat0-(a.nz-1)*a.dlat){m=a;g=r.g;break;}} const i = (lon - m.lon0) / m.dlon, j = (m.lat0 - lat) / m.dlat; const i0 = Math.max(0, Math.min(m.nx - 2, Math.floor(i))), j0 = Math.max(0, Math.min(m.nz - 2, Math.floor(j))), fx = Math.max(0, Math.min(1, i - i0)), fy = Math.max(0, Math.min(1, j - j0)), nx = m.nx, k = j0 * nx + i0;
     return ((g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fy) + (g[k + nx] * (1 - fx) + g[k + nx + 1] * fx) * fy) / m.escala;
   };
   const altReal = (x, z) => { const [la, lo] = mundoParaLatLon(x, z); return alt(la, lo); };
@@ -21,7 +21,8 @@ export function criarDEM(M){
       const r = await fetch(C.pasta + "elevacao.json", { cache: "no-cache" }); if(!r.ok){ S.erro = "data/terrain/elevacao.json não encontrado (rode tools/baixar_elevacao.py)"; return false; }
       const meta = await r.json(), b = await fetch(C.pasta + "elevacao.bin", { cache: "no-cache" }); if(!b.ok){ S.erro = "elevacao.bin não encontrado"; return false; }
       const buf = await b.arrayBuffer(); if(buf.byteLength < meta.nx * meta.nz * 2){ S.erro = "elevacao.bin incompleto"; return false; }
-      S.meta = meta; S.g = new Int16Array(buf, 0, meta.nx * meta.nz); S.pronto = true; S.erro = "";
+      S.meta = meta; S.g = new Int16Array(buf, 0, meta.nx * meta.nz); S.regioes=[];
+      await Promise.all((meta.regioes||[]).map(async nome=>{try{const j=await fetch(C.pasta+nome+'.json'),b=await fetch(C.pasta+nome+'.bin');if(!j.ok||!b.ok)return;const m=await j.json(),data=await b.arrayBuffer();if(data.byteLength>=m.nx*m.nz*2)S.regioes.push({nome,meta:m,g:new Int16Array(data,0,m.nx*m.nz)});}catch(e){console.warn('DEM regional:',nome,e.message);}}));S.pronto = true; S.erro = "";
       S.ouvintes.forEach(f => { try{ f(S); }catch(e){ console.warn("dem:", e); } }); return true;
     }catch(e){ S.erro = String(e.message || e); return false; }
   }

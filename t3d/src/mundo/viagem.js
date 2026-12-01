@@ -28,7 +28,7 @@ export function criarViagem(M){
     estacionamento: () => { const [x, z] = E.PKW(-60, -10); return { x, z, yaw: Math.atan2(-1, 0) }; },
     recebimento: () => ({ x: cen.spawn.x, z: cen.spawn.z, yaw: cen.spawn.yaw }),
     lancamento: () => (cen.spawnLan ? { x: cen.spawnLan.x, z: cen.spawnLan.z, yaw: cen.spawnLan.yaw } : null),
-    cidade: () => { const u = M.zonas.urbano.find(q => q.tipo === "cidade"); if(!u) return null; const ch = M.lugares && M.lugares.chegadaDe(u); return ch ? { x: ch.x, z: ch.z, yaw: ch.yaw } : { x: u.praca[0] - C0(), z: u.praca[1] + C0() * .6, yaw: 0 }; },
+    cidade: () => { const u = M.zonas.urbano.find(q => q.tipo === "cidade"&&!q.item?.regiao); if(!u) return null; const ch = M.lugares && M.lugares.chegadaDe(u); return ch ? { x: ch.x, z: ch.z, yaw: ch.yaw } : { x: u.praca[0] - C0(), z: u.praca[1] + C0() * .6, yaw: 0 }; },
     vila: () => { const u = M.zonas.urbano.find(q => q.tipo === "vila" && /oswaldo/i.test(q.nome)) || M.zonas.urbano.find(q => q.tipo === "vila"); return u ? { x: u.praca[0] - C0(), z: u.praca[1] + C0() * .6, yaw: 0 } : null; }
   };
   const C0 = () => 36 * U;                                                                   // chega ao lado da praça (fora da fita da obra)
@@ -117,7 +117,7 @@ export function criarViagem(M){
     S.marcos.forEach(m => { grupo.remove(m.g); const i = cen.hotspots.indexOf(m.hot); if(i >= 0) cen.hotspots.splice(i, 1); }); S.marcos = [];
     const Es = M.estrada; if(Es && Es.len){ const q = Es.amostra(150), lado = -(Es.BED + 16), x = q.x - q.tz * lado, z = q.z + q.tx * lado; marco(x, z, Math.atan2(-q.tx, -q.tz), "Estacionamento"); }
     M.zonas.urbano.forEach(u => { if(u.tipo !== "cidade" && !/oswaldo/i.test(u.nome)) return; const ca = M.lugares && M.lugares.caronaDe(u);
-      if(ca) marco(ca.x, ca.z, ca.yaw, "Cambará do Sul", "PONTO DE CARONA"); else marco(u.praca[0] - 30 * U, u.praca[1] + 10 * U, Math.PI / 2, u.tipo === "vila" ? "Vila" : "Cambará do Sul"); });
+      if(ca) marco(ca.x, ca.z, ca.yaw, "Cambará do Sul", "PONTO DE CARONA"); else marco(u.praca[0] - 30 * U, u.praca[1] + 10 * U, Math.PI / 2, u.tipo === "vila" ? "Vila" : u.rotulo); });
   }
   M.zonas.aoMudar(refazMarcos); M.estrada.aoMudar(() => { if(M.zonas.urbano.length >= 0) refazMarcos(); });
   const info = () => "Viagem rápida: " + destinos().length + " destinos" + (S.viajando ? " (viajando)" : "");

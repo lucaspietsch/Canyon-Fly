@@ -31,7 +31,7 @@ export function criarNpcsCentro(M){
  function centro(J){const L=[...(M.lugares?.S.vivos?.values()||[])].filter(v=>v.o?.hub&&v.it?.tipo==='praca');return L.sort((a,b)=>Math.hypot(a.o.hub[0]-J.x,a.o.hub[1]-J.z)-Math.hypot(b.o.hub[0]-J.x,b.o.hub[1]-J.z))[0]||null;}
  function cria(v){
   S.origem=v.o;g.visible=true;if(!S.render){S.render=criarPessoas(g,40);S.render.setSombras(false);}
-  const p=v.o.hub,caminhos=v.o.S.caminhos.filter(L=>L.length>1),u=M.zonas.urbano.find(u=>u.tipo==='cidade'),rotas=[];
+  const p=v.o.hub,caminhos=v.o.S.caminhos.filter(L=>L.length>1),u=M.zonas.urbano.find(u=>u.tipo==='cidade'&&!u.item?.regiao),rotas=[];
   for(const L of (u?.ruas||[]).filter(L=>L.length>1).sort((a,b)=>ruaMaisProxima([a],...p).d-ruaMaisProxima([b],...p).d).slice(0,4))for(const lado of [-1,1]){
    const pts=L.map((p,i)=>{const a=L[Math.max(0,i-1)],b=L[Math.min(L.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=(CIDADE.ruas.larguraM/2+CIDADE.ruas.calcadaM/2)*U*lado;return[p[0]-(b[1]-a[1])/l*o,p[1]+(b[0]-a[0])/l*o];});
    let run=[];for(const q of pts){if(livre(...q)){run.push(q);}else{if(run.length>5)rotas.push(run);run=[];}}if(run.length>5)rotas.push(run);

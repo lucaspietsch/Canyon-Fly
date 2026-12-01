@@ -1,3 +1,4 @@
+import {criarCanteiroAvenida} from './canteiro-avenida.js';
 import {amostraRuas} from './ruas.js';
 import { Group, Mesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, BoxGeometry, CylinderGeometry, ConeGeometry, Shape, ExtrudeGeometry } from "three";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
@@ -32,7 +33,7 @@ export function criarCidade(M){
   const elevBruta = (x, z) => { const D = M.dem && M.dem.pronto ? M.dem : null, E = M.estrada; if(D && E.S.altRef !== undefined){ const T = Z.Tde(x, z), a = (dx, dz) => D.altReal(x - T[0] + dx, z - T[1] + dz); return ((a(0, 0) * 2 + a(45, 0) + a(-45, 0) + a(0, 45) + a(0, -45)) / 6 - E.S.altRef) * U * CD.escalaVertical; } return E.onda(x, z) * .5; };
   const correcao = () => 0;                                                                              // (a pista é que se funde ao terreno urbano nos últimos 2 km — ver estrada.calcPerfil)
   const ondaCid = (x, z) => { let v = elevBruta(x, z) + correcao(x, z);
-    for(const u of Z.urbano){ if(u.pracaPoli) continue; const L = C.praca.ladoM * U / 2, d = Math.max(Math.abs(x - u.praca[0]), Math.abs(z - u.praca[1])); if(d < L + 90){ const v0 = elevBruta(u.praca[0], u.praca[1]); v = v0 + (v - v0) * sst(L * .9, L + 90, d); } }       // praça provisória (sem polígono no KML)
+    for(const u of Z.urbano){ if(u.pracaPoli||u.item?.regiao) continue; const L = C.praca.ladoM * U / 2, d = Math.max(Math.abs(x - u.praca[0]), Math.abs(z - u.praca[1])); if(d < L + 90){ const v0 = elevBruta(u.praca[0], u.praca[1]); v = v0 + (v - v0) * sst(L * .9, L + 90, d); } }       // praça provisória (sem polígono no KML)
     for(const p of Z.platos){ const d = Math.hypot(x - p.c[0], z - p.c[1]); if(d < p.R + p.borda){ if(p.y === undefined) p.y = elevBruta(p.c[0], p.c[1]); v = p.y + (v - p.y) * sst(p.R, p.R + p.borda, d); } }       // platôs da praça e da fábrica (polígonos do KML)
     return v; };       // aplaina em volta
   function peso(x, z){ const u = Z.urbanoEm(x, z, C.margemU); if(!u) return 0; const b = u.bb, dx = Math.max(b[0] - x, 0, x - b[1]), dz = Math.max(b[2] - z, 0, z - b[3]), d = Math.hypot(dx, dz); return 1 - sst(0, C.margemU, d); }
@@ -49,8 +50,8 @@ export function criarCidade(M){
       if(run.length > 2) ruas.push(run); }
     return ruas;
   }
-  function fitaRuas(ruas){
-    const W = C.ruas.larguraM * U / 2, K = C.ruas.calcadaM * U, pos = [], uv = [], idx = [], pc = [], ic = []; let base = 0, baseC = 0;
+  function fitaRuas(ruas,larguraM=C.ruas.larguraM){
+    const W = larguraM * U / 2, K = C.ruas.calcadaM * U, pos = [], uv = [], idx = [], pc = [], ic = []; let base = 0, baseC = 0;
     ruas.forEach(L => { let acc = 0;
       for(let i = 0; i < L.length; i++){ const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l; if(i) acc += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]);
         for(const s of [-1, 1]){ const x = L[i][0] + nx * W * s, z = L[i][1] + nz * W * s; pos.push(x, cen.relevo(x, z) + .15, z); uv.push(s < 0 ? 0 : 1, acc / (10 * U)); }
@@ -90,17 +91,19 @@ export function criarCidade(M){
     const g = new Group(); g.add(terreno(u));
     if(comGrade(u)){
       const vilaOK = u.tipo !== "cidade" && /oswaldo/.test(normaliza(u.nome)), T = u.T || [0, 0];       /* Vila Oswaldo Kroeff: ruas e casas reais (dados/vila-ok.js, prints do Lucas) */
-      const comRuasKML = u.tipo === "cidade" && M.kml.lista("rua").length > 0; /* ruas reais (dados/kml-cidade.js) só na sede; vilas seguem com a grade provisória */ let ruas = comRuasKML ? M.kml.lista("rua").filter(e => e.geom === "LineString").map(e => Z.mundoPts(e)) : vilaOK ? Object.values(RUAS_OK).map(L => L.map(([la, lo]) => { const p = latLonParaMundo(la, lo); return [p[0] + T[0], p[1] + T[1]]; })) : gradeRuas(u);
+      const regiao=u.item?.regiao||'cambara-do-sul',sede=regiao==='cambara-do-sul',ruasKML=M.kml.S.linhas.filter(e=>e.geom==='LineString'&&(e.tipo==='rua'||e.regiao===regiao)&&(e.regiao||'cambara-do-sul')===regiao);
+      const comRuasKML = u.tipo === "cidade" && ruasKML.length > 0; /* ruas reais (dados/kml-cidade.js) só na sede; vilas seguem com a grade provisória */ let ruas = comRuasKML ? ruasKML.map(e => Z.mundoPts(e)) : vilaOK ? Object.values(RUAS_OK).map(L => L.map(([la, lo]) => { const p = latLonParaMundo(la, lo); return [p[0] + T[0], p[1] + T[1]]; })) : gradeRuas(u);
       const L = M.lugares;
       if(u.pracaPoli && L && !comRuasKML && !vilaOK){                                                                   /* com as ruas reais, a praça já fica entre elas (sem cortar nem duplicar ruas) */                                                                                  // praça real: a grade não cruza a praça; ruas nos 4 lados fecham o quarteirão
         const cortadas = []; ruas.forEach(run => { let at = []; run.forEach(p => { if(L.naPraca(u, p[0], p[1])){ if(at.length > 2) cortadas.push(at); at = []; } else at.push(p); }); if(at.length > 2) cortadas.push(at); });
         ruas = [...cortadas, ...L.ruasEntorno(u)];
       }
       ruas=amostraRuas(ruas,6*U);
-      fitaRuas(ruas).forEach(m => g.add(m)); if(!u.pracaPoli && !vilaOK) g.add(praca(u)); u.ruas = ruas;
+      fitaRuas(ruas,sede?C.ruas.larguraM:8).forEach(m => g.add(m)); if(sede&&!u.pracaPoli && !vilaOK) g.add(praca(u)); u.ruas = ruas;
       if(vilaOK){ try{ let comercio=0;const predios=PREDIOS_OK.map(p=>{if(comercio>=2||!/^Casa genérica/.test(p[0]))return p;const q=[...p];q[0]=["Bolicho · Oswaldo Kroeff","Bodega · Oswaldo Kroeff"][comercio++];q[6]="comercio";return q;});g.add(criarCentro(M, u, { predios, origem: ORIGEM_OK, extras: false, ruasMundo: ruas })); }catch(err){ console.warn("Vila Oswaldo Kroeff:", err); } }   // casas, igrejas, escola e comércios da vila
-      if(u.tipo === "cidade"){ try{ g.add(criarCentro(M, u)); }catch(err){ console.warn("centro da cidade:", err); } }
-      if(u.tipo === "cidade"){ try{ g.add(criarCarroPedra(M, u, ruas)); }catch(err){ console.warn("carro de pedra:", err); } }   // Carro de Pedra + capela de São Cristóvão, junto ao pórtico       // prédios do centro (blocos), igreja e Rua Coberta
+      if(sede&&u.tipo === "cidade"){ try{ g.add(criarCentro(M, u)); }catch(err){ console.warn("centro da cidade:", err); } }
+      if(sede&&comRuasKML){const lista=ruasKML,i=lista.findIndex(e=>normaliza(e.nome).includes('getulio vargas'));if(i>=0){u.avenidaGetulio=ruas[i];g.add(criarCanteiroAvenida(M,u,ruas[i],ruas.filter((_,k)=>k!==i)));}}
+      if(sede&&u.tipo === "cidade"){ try{ g.add(criarCarroPedra(M, u, ruas)); }catch(err){ console.warn("carro de pedra:", err); } }   // Carro de Pedra + capela de São Cristóvão, junto ao pórtico       // prédios do centro (blocos), igreja e Rua Coberta
     }
     return g;
   }

@@ -25,7 +25,7 @@ export function criarZonas(M){
   function carregaKML(){
     const K = M.kml, cad = K.cadeiaEstrada(), R = cad ? cad.pts : null;
     S.T = [0, 0]; S.urbano = []; S.provisorio = null; S.blocos = []; S.cadeia = cad;
-    const dePoli = (tipos) => K.S.poligonos.filter(e => tipos.includes(e.tipo)), blocoCid = dePoli(["cidade"]), blocoCx = dePoli(["vila", "olaria", "industrial", "fabrica"]);
+    const dePoli = (tipos) => K.S.poligonos.filter(e => tipos.includes(e.tipo)), blocoCid = dePoli(["cidade"]).filter(e=>!e.regiao||e.regiao==='cambara-do-sul'), blocoCx = dePoli(["vila", "olaria", "industrial", "fabrica"]);
     /* a estrada é uma cadeia só (parque → cidade → complexo da Vila Oswaldo Kroeff até o fim da Vila Ouro Verde): fora das áreas urbanas ela é comprimida; perto de cada bloco urbano
        (cidade, complexo) fica em escala REAL (janelas). Cada bloco é então deslocado, sem girar nem escalar, para encostar na estrada comprimida no ponto mais próximo dele. */
     let janelas = [], ancoras = [], cumR = null, amostraR = null;
@@ -42,13 +42,13 @@ export function criarZonas(M){
     const Tde = {};
     if(R) ancoras.forEach(a => { const r = amostraR(a.s), g = M.estrada.jogoEm(a.s); Tde[a.id] = [g.x - r[0], g.z - r[1]]; S.blocos.push({ id: a.id, T: Tde[a.id], sAncora: a.s, dist: a.dist }); });
     S.T = Tde.cidade || Tde.complexo || [0, 0];
-    const blocoDe = (e) => (["cidade", "praca", "sequoia", "urna", "rua"].includes(e.tipo) ? "cidade" : "complexo");                /* ruas do KML = ruas da sede (dados/kml-cidade.js) */
+    const blocoDe = (e) => (e.regiao||["cidade", "praca", "sequoia", "urna", "rua"].includes(e.tipo) ? "cidade" : "complexo");                /* ruas do KML = ruas da sede (dados/kml-cidade.js) */
     /* itens urbanos ganham coordenadas do mundo (deslocadas); os demais ficam como vieram */
     const todos = [...K.S.poligonos, ...K.S.linhas, ...K.S.pontos];
-    todos.forEach(e => { const T = URBANOS.has(e.tipo) ? Tde[blocoDe(e)] : null; if(T){ e.T = T; if(e.pts) e.mundoPts = e.pts.map(p => [p[0] + T[0], p[1] + T[1]]); if(e.pt) e.mundoPt = [e.pt[0] + T[0], e.pt[1] + T[1]]; } else { e.mundoPts = e.pts; e.mundoPt = e.pt; } });
+    todos.forEach(e => { const T = (URBANOS.has(e.tipo)||e.regiao) ? Tde[blocoDe(e)] : null; if(T){ e.T = T; if(e.pts) e.mundoPts = e.pts.map(p => [p[0] + T[0], p[1] + T[1]]); if(e.pt) e.mundoPt = [e.pt[0] + T[0], e.pt[1] + T[1]]; } else { e.mundoPts = e.pts; e.mundoPt = e.pt; } });
     K.S.poligonos.filter(e => ZONAS_URB.has(e.tipo)).forEach(e => {
       const P = e.mundoPts, bb = caixa(P), c = centro(P), pr = K.S.pontos.concat(K.S.poligonos).find(q => q.tipo === "praca" && (q.mundoPt ? dentroPoli(P, q.mundoPt[0], q.mundoPt[1]) : q.mundoPts && dentroPoli(P, ...centro(q.mundoPts))));
-      S.urbano.push({ T: e.T || S.T, pracaPoli: pr && pr.mundoPts ? pr.mundoPts : null, nome: e.nome, rotulo: rotuloDe(e.nome), tipo: e.tipo, poli: P, bb, centro: c, praca: pr ? (pr.mundoPt || centro(pr.mundoPts)) : c, item: e, praçaDoKML: !!pr });
+      S.urbano.push({ T: e.T || S.T, pracaPoli: pr && pr.mundoPts ? pr.mundoPts : null, nome: e.nome, rotulo: e.regiao==='praia-grande-sc'?'Praia Grande–SC':rotuloDe(e.nome), tipo: e.tipo, poli: P, bb, centro: c, praca: pr ? (pr.mundoPt || centro(pr.mundoPts)) : c, item: e, praçaDoKML: !!pr });
     });
     /* platôs: terreno plano sob a praça e a fábrica (o relevo da cidade se funde a eles) */
     S.platos = []; const circ = (P) => { const c = centro(P); return { c, R: Math.max(...P.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) }; };
@@ -94,6 +94,6 @@ export function criarZonas(M){
   const DEMesc = () => 1;
   function infoJogador(){ const J = M.jogador(); if(!J) return ""; const s = superficie(J.x, J.z, J.y), alt = altitudeM(J.y); return "Zona: " + S.nome + " · altitude " + (alt === null ? "— (sem DEM: rode tools/baixar_elevacao.py)" : alt.toFixed(0) + " m") + " · piso: " + s.tipo + (s.firme ? " (firme)" : " (NÃO firme: " + s.nota + ")"); }
   function liga(){ const X = M.cen.extraChao; X.rel = rel; X.limite = limite; X.fatorAgua = fatorAgua; X.bloqueado = bloqueado; X.motivoBloqueio = motivoBloqueio; }
-  function tick(dt, J){ S.t += dt; if(!J || S.t < .4) return; S.t = 0; const z = zonaDe(J.x, J.z); if(z !== S.atual){ const ant = S.atual; S.atual = z; const uu = z === "vila" ? urbanoEm(J.x, J.z, margem * .6) : null; S.nome = uu ? uu.rotulo : (ZONAS[z] || ZONAS.parque).nome; ouvintes.forEach(f => { try{ f(S, ant); }catch(e){ console.warn("zonas:", e); } }); M.partes.forEach(p => p.aoZona && p.aoZona(z, ant)); } }
+  function tick(dt, J){ S.t += dt; if(!J || S.t < .4) return; S.t = 0; const z = zonaDe(J.x, J.z),urb=(z==='cidade'||z==='vila')?urbanoEm(J.x,J.z,margem*.6):null; if(z !== S.atual||(urb&&S.nome!==urb.rotulo)){ const ant = S.atual; S.atual = z; const uu = (z === "vila"||z === "cidade") ? urbanoEm(J.x, J.z, margem * .6) : null; S.nome = uu ? uu.rotulo : (ZONAS[z] || ZONAS.parque).nome; ouvintes.forEach(f => { try{ f(S, ant); }catch(e){ console.warn("zonas:", e); } }); M.partes.forEach(p => p.aoZona && p.aoZona(z, ant)); } }
   return { S, bloqueios, superficie, altitudeM, infoJogador, profAgua, carregaKML, mundoPts, mundoPt, zonaDe, urbanoEm, limite, rel, liga, tick, aoMudar: (f) => ouvintes.push(f), get atual(){ return S.atual; }, get urbano(){ return S.urbano; }, get T(){ return S.T; }, Tde: (x, z) => { const u = urbanoEm(x, z, margem); return u ? u.T : S.T; }, get blocos(){ return S.blocos; }, get platos(){ return S.platos || []; }, URBANOS };
 }

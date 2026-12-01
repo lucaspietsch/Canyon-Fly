@@ -1,0 +1,14 @@
+{
+ "lat0": -29.168841974125044,
+ "lon0": -49.98496323203162,
+ "dlat": 0.00026949335249730504,
+ "dlon": 0.0003086851218970703,
+ "nx": 195,
+ "nz": 133,
+ "escala": 10,
+ "min": 28.9,
+ "max": 441.1,
+ "fonte": "tiles SRTM 30 m",
+ "gerado": "2026-12-01T20:01:22",
+ "nota": "linha 0 = norte (lat0), coluna 0 = oeste (lon0); altitude = valor / escala (m)"
+}

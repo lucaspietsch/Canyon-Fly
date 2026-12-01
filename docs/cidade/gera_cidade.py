@@ -28,6 +28,10 @@ RUAS = {
 }
 
 def kml():
+    fonte = os.path.join(AQUI, "referencias", "ruas-centro-export.kml")
+    if os.path.exists(fonte):
+        sp = importlib.util.spec_from_file_location("importa_ruas", os.path.join(AQUI, "importa_ruas_kml.py")); imp = importlib.util.module_from_spec(sp); sp.loader.exec_module(imp)
+        return imp.gera(fonte)[0]
     pm = []
     for nome, pts in RUAS.items():
         dens = [pts[0]]                                                                                      # pontos a cada ~20 m: a fita da rua acompanha o relevo (sem afundar nos morros)

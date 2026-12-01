@@ -1,0 +1,12 @@
+{
+  "fonte": "docs/cidade/referencias/praia-grande-export.kml",
+  "regiao": "Praia Grande–SC",
+  "trechos": 260,
+  "nomes": 100,
+  "vertices": 1804,
+  "contorno": "envoltória das ruas residenciais em até 2,5 km do centro; não é limite municipal",
+  "chegada": [
+    -49.95429723764317,
+    -29.194954858956645
+  ]
+}
