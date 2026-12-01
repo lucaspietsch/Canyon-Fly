@@ -1,3 +1,4 @@
+import {lotesParoquia,lotesSobrepostos} from './paroquia.js';
 import {tipoEdificioReferencia,criarEdificioReferencia} from './edificios-referencia.js';
 import {encaixaLote,loteNaRua,ruaMaisProxima} from './ruas.js';
 import {CIDADE} from '../config.js';
@@ -60,12 +61,13 @@ export function criarCentro(M, u, dados = null){
   const pisos = [], pisosReferencias=[], colisores = [], m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), v = new Vector3(), s = new Vector3();
 
   /* ---------- prédios em blocos ---------- */
-  let pulados = 0;const lotes=[],viasLotes=[...(dados?.ruasMundo||u.ruas||[]),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];G.userData.lotes=lotes;G.userData.viasLotes=viasLotes;
+  let pulados = 0;const lotes=[],viasLotes=[...(dados?.ruasMundo||u.ruas||[]),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];G.userData.lotes=lotes;G.userData.viasLotes=viasLotes;const paroquia=dados?[]:lotesParoquia(u);
   for(const [nome, x, y, w, d, alt, tipo, angG, fx0, fy0] of PRED){
     if(!dados&&/Casa genérica branca #106/.test(nome)){pulados++;continue;}
     const a = angG * Math.PI / 180, centroOriginal = mundo(x, y), ex0 = eixo(x, y, a), le = Math.hypot(ex0[0], ex0[1]);
     const ruas=viasLotes,recuo=(CIDADE.ruas.larguraM/2+CIDADE.ruas.calcadaM+1)*U;
-    const lote=encaixaLote(ruas,{x:centroOriginal[0],z:centroOriginal[1],w:w*le*1.1,d:d*le*1.1,yaw:Math.atan2(-ex0[1],ex0[0])},recuo,{passo:U,max:65*U,livre:q=>!lotes.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<(Math.min(q.w,q.d)+Math.min(b.w,b.d))*.45)});
+    const preservado=paroquia.find(p=>p.nome===nome);
+    const lote=preservado||encaixaLote(ruas,{x:centroOriginal[0],z:centroOriginal[1],w:w*le*1.1,d:d*le*1.1,yaw:Math.atan2(-ex0[1],ex0[0])},recuo,{passo:U,max:65*U,livre:q=>!lotes.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<(Math.min(q.w,q.d)+Math.min(b.w,b.d))*.45)&&!paroquia.some(b=>lotesSobrepostos(q,b,.25*U))});
     if(!lote){pulados++;continue;}
     lotes.push({...lote,nome,tipo});const cx=lote.x,cz=lote.z,yaw=lote.yaw,ex=[Math.cos(yaw)*le,-Math.sin(yaw)*le];
     if(dados && M.estrada && M.estrada.ocupa){ const ey0 = [-ex[1], ex[0]]; if([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([i, j]) => M.estrada.ocupa(cx + (ex[0] * w * i + ey0[0] * d * j) / 2, cz + (ex[1] * w * i + ey0[1] * d * j) / 2))){ pulados++; continue; } }   // vila: nada em cima da estrada do jogo
@@ -77,7 +79,7 @@ export function criarCentro(M, u, dados = null){
     const oco = /Du Perau|Brentano|Thewes/.test(nome), aberto = /Garagem coberta|muro e jardim|combustível/.test(nome);                                                                    /* prédios com interior visitável: paredes ocas e porta aberta */
     if(!referencia && !oco && !aberto){ const par = new BoxGeometry(1, 1, 1); uvCaixa(par, w, d, alt, tipo === "igreja"); par.applyMatrix4(m4.compose(v.set(cx, y0 + H / 2, cz), q, s.set(W, H, D))); add(cParede, par, texP); }
     /* frente: lado do bloco virado para a rua mais próxima (a igreja: para a praça, ao sul) */
-    const [fx, fy] = /Igreja/.test(nome) ? [x, y - 60] : /Thewes/.test(nome) ? [x, y + 20] : [fx0, fy0], via=ruaMaisProxima(viasLotes,cx,cz),fp = /Igreja|Thewes/.test(nome)||!via?mundo(fx,fy):[via.x,via.z], vx = fp[0] - cx, vz = fp[1] - cz;
+    const [fx, fy] = /Igreja/.test(nome) ? [x, y - 60] : /Thewes/.test(nome) ? [x, y + 20] : [fx0, fy0], via=ruaMaisProxima(viasLotes,cx,cz),fp = /Igreja|Thewes/.test(nome)||preservado||!via?mundo(fx,fy):[via.x,via.z], vx = fp[0] - cx, vz = fp[1] - cz;
     const ux = [Math.cos(yaw), -Math.sin(yaw)], uz = [Math.sin(yaw), Math.cos(yaw)], px = vx * ux[0] + vz * ux[1], pz = vx * uz[0] + vz * uz[1];
     const frenteX = Math.abs(px) > Math.abs(pz), sg = Math.sign(frenteX ? px : pz) || 1, meioFundo = (frenteX ? w : d) / 2, meioLarg = (frenteX ? d : w) / 2;
     /* ponto/peça no sistema da FACHADA: a = ao longo da fachada (m), b = para fora (m, 0 = parede), h = altura (m) */

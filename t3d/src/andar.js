@@ -1,3 +1,4 @@
+import {criarTelaCheia} from './tela-cheia.js';
 import {acoesMobile} from './mobile-acoes.js';
 import {ligaBotaoToque} from './mobile-input.js';
 import {criarColisaoVoo} from './mundo/poderes/pit-colisao.js';
@@ -68,7 +69,7 @@ export function criarAndar(c){
     P.bD.mao.children[0].scale.copy(o.esc); P.tronco.rotation.set(o.tx, o.ty, 0); P.av.visible = true;
     P.av.position.set(o.x, o.y, o.z); P.av.rotation.y = o.yaw; if(P.nome) P.nome.rotation.y = o.nome; P._st = null;
   };
-  const W = { on: false, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), vy: 0, noChao: true, yaw: INI.yaw, camYaw: Math.PI, camOff: 0, manual: 0, camPitch: .34, dist: 3*U, fp: false, fpPitch: 0, correr: false, vel: 0, fase: 0, joy: { x: 0, y: 0 }, keys: new Set() };
+  const W = { on: false, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), vy: 0, noChao: true, yaw: INI.yaw, camYaw: Math.PI, camOff: 0, manual: 0, camPitch: .34, dist: 5*U, fp: false, fpPitch: 0, correr: false, vel: 0, fase: 0, joy: { x: 0, y: 0 }, keys: new Set() };
   const lookAt = new Vector3(), camPos = new Vector3(), tmp = new Vector3(), ray = new Raycaster();
   const toque = ehToque();                                                  // decidido na tela inicial pelo tamanho da tela (modo.js)
 
@@ -182,7 +183,7 @@ export function criarAndar(c){
   const BTN = "pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer;border:1.5px solid #8a9a3b;background:rgba(18,19,14,.72);color:#e9efc0;border-radius:14px;text-align:center;" + FONTE;
   let ajustesJogador=null;
   let bPers = null, bLugar = null, bClima = null, titulo = null;
-  let menuMobile=null;let ui = null, joyBase = null, joyKnob = null, dica = null, ajuda = null, btnCorrer = null, btnInter = null;
+  let menuMobile=null,telaCheiaMobile=null;let ui = null, joyBase = null, joyKnob = null, dica = null, ajuda = null, btnCorrer = null, btnInter = null;
   function montaUI(){
     ui = mk("position:absolute;inset:0;pointer-events:none;z-index:30;" + FONTE, undefined, el);
     ajustesJogador=criarAjustesJogador(ui,H);
@@ -209,9 +210,10 @@ export function criarAndar(c){
     bMenu.setAttribute("role", "button"); bMenu.setAttribute("aria-label", "Menu: mostrar ou esconder o painel completo");
     if(toque)bMenu.addEventListener("pointerdown",e=>e.stopPropagation());
     bMenu.addEventListener(toque?"click":"pointerdown", e => { e.preventDefault(); e.stopPropagation(); alternaHud(); });
+    if(toque){const b=document.createElement('button');b.type='button';b.dataset.cfTelaCheia='';b.style.cssText=BTN+'position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 54px);width:44px;height:44px;border-radius:50%;font-size:24px;z-index:32;';ui.append(b);telaCheiaMobile=criarTelaCheia({botao:b,pai:ui,antes:soltaControles});b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.preventDefault();e.stopPropagation();telaCheiaMobile.alterna();};}
     pad = toque ? mk("position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:300px;height:250px;pointer-events:none;", undefined, ui) : null; if(pad)pad.dataset.cfPad="";padSig = "";      // notebook/PC: sem botões na tela, só teclado
     try{ hudCompleto = localStorage.getItem(HUD_CHAVE) === "1"; }catch(_){ hudCompleto = false; }
-    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['◉','Câmera',alternaCamera],['⚙','Desempenho',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Ajuda',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
+    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['⛶','Tela cheia',()=>telaCheiaMobile?.alterna()],['◉','Câmera',alternaCamera],['⚙','Desempenho',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Ajuda',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
     aplicaHud(); atualizaPad();
     if(!toque) setTimeout(() => { if(W.on) mostraAviso("Setas andam · Shift corre · Espaço pula · E interage · V Y U I = poderes · ☰ menu"); }, 1200);
   }
@@ -372,7 +374,7 @@ export function criarAndar(c){
     if(!W.on || !arrasta || e.pointerId !== arrasta.id) return;
     const dx = e.clientX - arrasta.x, dy = e.clientY - arrasta.y; arrasta.x = e.clientX; arrasta.y = e.clientY;
     W.camOff -= dx * .0065; W.manual = 2.2;
-    if(W.fp) W.fpPitch = clamp(W.fpPitch - dy * .005, -1.2, 1.2); else W.camPitch = clamp(W.camPitch + dy * .005, .06, 1.3);
+    if(W.fp) W.fpPitch = clamp(W.fpPitch - dy * .005, -1.38, 1.48); else W.camPitch = clamp(W.camPitch + dy * .005, -1.15, 1.42);
   }
   function aoPonteiroCima(e){ if(arrasta && e.pointerId === arrasta.id) arrasta = null; }
   function aoRoda(e){ if(!W.on) return; e.preventDefault(); W.dist = clamp(W.dist + e.deltaY * .01, 7, 30); }
@@ -490,7 +492,7 @@ export function criarAndar(c){
       if(cam.fov !== fov){ cam.fov = fov; cam.updateProjectionMatrix(); }
       return;
     }
-    if(cam.fov !== 50){ cam.fov = 50; cam.updateProjectionMatrix(); }
+    if(cam.fov !== 58){ cam.fov = 58; cam.updateProjectionMatrix(); }
     const dentro = naCasa();
     const escJ = cen.extraChao && cen.extraChao.escalaJogador ? cen.extraChao.escalaJogador() : 1;                               // gigante (Kauling): câmera se afasta
     const dist = (dentro ? Math.min(W.dist, 10) : W.dist) * escJ, pit = dentro ? Math.max(W.camPitch, .62) : W.camPitch;
@@ -551,7 +553,7 @@ export function criarAndar(c){
   const salvo = { arm: null };
   function ligar(){
     if(W.on) return true;
-    Object.assign(W, { on: true, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), yaw: INI.yaw, vy: 0, noChao: true, vel: 0, fase: 0, fp: false, correr: false, camYaw: Math.PI + INI.yaw, camOff: 0, manual: 0, camPitch: .34, dist: 3*U, snap: true });
+    Object.assign(W, { on: true, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), yaw: INI.yaw, vy: 0, noChao: true, vel: 0, fase: 0, fp: false, correr: false, camYaw: Math.PI + INI.yaw, camOff: 0, manual: 0, camPitch: .34, dist: 5*U, snap: true });
     W.keys.clear(); W.joy.x = W.joy.y = 0;
     ctl.enabled = false;
     /* boneco: saem as pernas "paradas", entram as articuladas e os braços ficam soltos */
@@ -571,7 +573,7 @@ export function criarAndar(c){
   function desligar(){
     if(!W.on) return;
     limpaConstruir(); W.on = false; fechaComputador();
-    soltaControles();window.removeEventListener("blur",soltaControles);document.removeEventListener("visibilitychange",ocultaDocumento);menuMobile=null;
+    soltaControles();window.removeEventListener("blur",soltaControles);document.removeEventListener("visibilitychange",ocultaDocumento);menuMobile=null;telaCheiaMobile?.dispose();telaCheiaMobile=null;
     window.removeEventListener("keydown", aoTeclaBaixo, true); window.removeEventListener("keyup", aoTeclaCima, true);
     cv.removeEventListener("pointerdown", aoPonteiroBaixo); cv.removeEventListener("pointermove", aoPonteiroMove); cv.removeEventListener("pointerup", aoPonteiroCima); cv.removeEventListener("pointercancel", aoPonteiroCima);
     cv.removeEventListener("wheel", aoRoda); document.removeEventListener("fullscreenchange", aoTelaCheia);
@@ -608,6 +610,6 @@ export function criarAndar(c){
     estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, turboVoo: !!W.turboVoo, avancoVoo: !!W.avancoVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
     dbgPerto: () => reg().map(r => { B.box.setFromObject(r.obj); return [r.id, B.box.isEmpty() ? null : [B.box.min.toArray().map(v => +v.toFixed(1)), B.box.max.toArray().map(v => +v.toFixed(1))]]; }).filter(x => /trolley|escada/.test(x[0])),
     colisoresEm: (x, z) => C.filter(k => x > k.x0 - R && x < k.x1 + R && z > k.z0 - R && z < k.z1 + R).map(k => ({ peca: k.peca, x0: +k.x0.toFixed(1), x1: +k.x1.toFixed(1), z0: +k.z0.toFixed(1), z1: +k.z1.toFixed(1), y1: k.y1, ativo: !k.ativo || !!k.ativo() })),
-    camLivre: (v) => { W.camLivre = !!v; }, vista: (fp, pitch) => { if(fp !== undefined) W.fp = !!fp; if(pitch !== undefined){ W.camPitch = clamp(pitch, .06, 1.3); W.fpPitch = clamp(pitch - .34, -1.2, 1.2); } },  /* depuração/testes: câmera em 1ª pessoa e inclinação */     trocaPersonagem, escolhePersonagem, trocaLugar, teclas: W.keys, colocar: (x, z, giro) => { W.x = x; W.z = z; W.y = cen.chao(x, z); W.vy = 0; W.noChao = true; if(giro !== undefined){ W.camYaw = giro; W.camOff = 0; W.yaw = giro + Math.PI; } W.snap = true; }
+    camLivre: (v) => { W.camLivre = !!v; }, vista: (fp, pitch) => { if(fp !== undefined) W.fp = !!fp; if(pitch !== undefined){ W.camPitch = clamp(pitch, -1.15, 1.42); W.fpPitch = clamp(pitch - .34, -1.38, 1.48); } },  /* depuração/testes: câmera em 1ª pessoa e inclinação */     trocaPersonagem, escolhePersonagem, trocaLugar, teclas: W.keys, colocar: (x, z, giro) => { W.x = x; W.z = z; W.y = cen.chao(x, z); W.vy = 0; W.noChao = true; if(giro !== undefined){ W.camYaw = giro; W.camOff = 0; W.yaw = giro + Math.PI; } W.snap = true; }
   };
 }
