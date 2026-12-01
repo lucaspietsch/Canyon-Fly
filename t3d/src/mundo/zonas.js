@@ -48,7 +48,7 @@ export function criarZonas(M){
     todos.forEach(e => { const T = (URBANOS.has(e.tipo)||e.regiao) ? Tde[blocoDe(e)] : null; if(T){ e.T = T; if(e.pts) e.mundoPts = e.pts.map(p => [p[0] + T[0], p[1] + T[1]]); if(e.pt) e.mundoPt = [e.pt[0] + T[0], e.pt[1] + T[1]]; } else { e.mundoPts = e.pts; e.mundoPt = e.pt; } });
     K.S.poligonos.filter(e => ZONAS_URB.has(e.tipo)).forEach(e => {
       const P = e.mundoPts, bb = caixa(P), c = centro(P), pr = K.S.pontos.concat(K.S.poligonos).find(q => q.tipo === "praca" && (q.mundoPt ? dentroPoli(P, q.mundoPt[0], q.mundoPt[1]) : q.mundoPts && dentroPoli(P, ...centro(q.mundoPts))));
-      S.urbano.push({ T: e.T || S.T, pracaPoli: pr && pr.mundoPts ? pr.mundoPts : null, nome: e.nome, rotulo: e.regiao==='praia-grande-sc'?'Praia Grande–SC':rotuloDe(e.nome), tipo: e.tipo, poli: P, bb, centro: c, praca: pr ? (pr.mundoPt || centro(pr.mundoPts)) : c, item: e, praçaDoKML: !!pr });
+      S.urbano.push({ T: e.T || S.T, pracaPoli: pr && pr.mundoPts ? pr.mundoPts : null, nome: e.nome, rotulo: e.regiao&&e.nome.startsWith('Cidade ')?e.nome.slice(7).replace(/ SC$/,'–SC'):rotuloDe(e.nome), tipo: e.tipo, poli: P, bb, centro: c, praca: pr ? (pr.mundoPt || centro(pr.mundoPts)) : c, item: e, praçaDoKML: !!pr });
     });
     /* platôs: terreno plano sob a praça e a fábrica (o relevo da cidade se funde a eles) */
     S.platos = []; const circ = (P) => { const c = centro(P); return { c, R: Math.max(...P.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) }; };

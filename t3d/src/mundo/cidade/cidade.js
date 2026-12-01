@@ -50,9 +50,9 @@ export function criarCidade(M){
       if(run.length > 2) ruas.push(run); }
     return ruas;
   }
-  function fitaRuas(ruas,larguraM=C.ruas.larguraM){
-    const W = larguraM * U / 2, K = C.ruas.calcadaM * U, pos = [], uv = [], idx = [], pc = [], ic = []; let base = 0, baseC = 0;
-    ruas.forEach(L => { let acc = 0;
+  function fitaRuas(ruas,larguraM=C.ruas.larguraM,larguras=null){
+    const K = C.ruas.calcadaM * U, pos = [], uv = [], idx = [], pc = [], ic = []; let base = 0, baseC = 0;
+    ruas.forEach((L,k) => { const W=(larguras?.[k]||larguraM)*U/2;let acc = 0;
       for(let i = 0; i < L.length; i++){ const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l; if(i) acc += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]);
         for(const s of [-1, 1]){ const x = L[i][0] + nx * W * s, z = L[i][1] + nz * W * s; pos.push(x, cen.relevo(x, z) + .15, z); uv.push(s < 0 ? 0 : 1, acc / (10 * U)); }
         for(const s of [-1, 1]) for(const o of [W, W + K]){ const x = L[i][0] + nx * o * s, z = L[i][1] + nz * o * s; pc.push(x, cen.relevo(x, z) + .25, z); }
@@ -99,7 +99,7 @@ export function criarCidade(M){
         ruas = [...cortadas, ...L.ruasEntorno(u)];
       }
       ruas=amostraRuas(ruas,6*U);
-      fitaRuas(ruas,sede?C.ruas.larguraM:8).forEach(m => g.add(m)); if(sede&&!u.pracaPoli && !vilaOK) g.add(praca(u)); u.ruas = ruas;
+      fitaRuas(ruas,sede?C.ruas.larguraM:8,sede?null:ruasKML.map(e=>e.larguraM)).forEach(m => g.add(m)); if(sede&&!u.pracaPoli && !vilaOK) g.add(praca(u)); u.ruas = ruas;
       if(vilaOK){ try{ let comercio=0;const predios=PREDIOS_OK.map(p=>{if(comercio>=2||!/^Casa genérica/.test(p[0]))return p;const q=[...p];q[0]=["Bolicho · Oswaldo Kroeff","Bodega · Oswaldo Kroeff"][comercio++];q[6]="comercio";return q;});g.add(criarCentro(M, u, { predios, origem: ORIGEM_OK, extras: false, ruasMundo: ruas })); }catch(err){ console.warn("Vila Oswaldo Kroeff:", err); } }   // casas, igrejas, escola e comércios da vila
       if(sede&&u.tipo === "cidade"){ try{ g.add(criarCentro(M, u)); }catch(err){ console.warn("centro da cidade:", err); } }
       if(sede&&comRuasKML){const lista=ruasKML,i=lista.findIndex(e=>normaliza(e.nome).includes('getulio vargas'));if(i>=0){u.avenidaGetulio=ruas[i];g.add(criarCanteiroAvenida(M,u,ruas[i],ruas.filter((_,k)=>k!==i)));}}

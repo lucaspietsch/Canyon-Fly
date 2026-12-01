@@ -1,0 +1,12 @@
+{
+  "fonte": "docs/cidade/referencias/jacinto-machado-export.kml",
+  "regiao": "Jacinto Machado–SC",
+  "trechos": 218,
+  "nomes": 95,
+  "vertices": 1338,
+  "contorno": "envoltória das ruas residenciais em até 2,5 km do centro; não é limite municipal",
+  "chegada": [
+    -49.7612604548243,
+    -29.000295217266494
+  ]
+}
