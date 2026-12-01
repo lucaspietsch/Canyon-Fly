@@ -419,7 +419,7 @@ export function criarAndar(c){
     const vooPit=!!H.mundo?.poderes?.pit.voando();
     const espaco=W.keys.has("Space"),movendoVoo=Math.abs(iy)>.1;
     const turboE=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();
-    W.turboVoo=vooPit&&(turboE||espaco);W.movVoo=vooPit&&(movendoVoo||espaco);
+    W.avancoVoo=vooPit&&iy>.1;W.turboVoo=vooPit&&(turboE||espaco);W.movVoo=vooPit&&(movendoVoo||espaco);
     const direcaoVoo=espaco?(iy<0?iy:1):iy;
     const yAnteriorVoo=vooPit?H.mundo.poderes.pit.mobilidade.S.absolutaY:0;
     if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt);
@@ -605,7 +605,7 @@ export function criarAndar(c){
   return {
     saltoLongo(){ if(W.noChao && !emVoo()){ W.vy = 23; W.noChao = false; } },
     ligar, desligar, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
-    estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, turboVoo: !!W.turboVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
+    estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, turboVoo: !!W.turboVoo, avancoVoo: !!W.avancoVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
     dbgPerto: () => reg().map(r => { B.box.setFromObject(r.obj); return [r.id, B.box.isEmpty() ? null : [B.box.min.toArray().map(v => +v.toFixed(1)), B.box.max.toArray().map(v => +v.toFixed(1))]]; }).filter(x => /trolley|escada/.test(x[0])),
     colisoresEm: (x, z) => C.filter(k => x > k.x0 - R && x < k.x1 + R && z > k.z0 - R && z < k.z1 + R).map(k => ({ peca: k.peca, x0: +k.x0.toFixed(1), x1: +k.x1.toFixed(1), z0: +k.z0.toFixed(1), z1: +k.z1.toFixed(1), y1: k.y1, ativo: !k.ativo || !!k.ativo() })),
     camLivre: (v) => { W.camLivre = !!v; }, vista: (fp, pitch) => { if(fp !== undefined) W.fp = !!fp; if(pitch !== undefined){ W.camPitch = clamp(pitch, .06, 1.3); W.fpPitch = clamp(pitch - .34, -1.2, 1.2); } },  /* depuração/testes: câmera em 1ª pessoa e inclinação */     trocaPersonagem, escolhePersonagem, trocaLugar, teclas: W.keys, colocar: (x, z, giro) => { W.x = x; W.z = z; W.y = cen.chao(x, z); W.vy = 0; W.noChao = true; if(giro !== undefined){ W.camYaw = giro; W.camOff = 0; W.yaw = giro + Math.PI; } W.snap = true; }
