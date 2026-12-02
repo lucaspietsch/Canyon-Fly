@@ -1,3 +1,4 @@
+import {criarAudioPit} from '../audio/pit-audio.js';
 import {criarEletronicaMundo} from './nano/dispositivos.js';
 import {criarCampos} from './terreno/campos.js';
 import { KML_JAQUIRANA } from './dados/kml-jaquirana.js';
@@ -212,6 +213,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.agenda.registra({ id: "emergencia", cfg: EMERGENCIA, dispara: (i) => { if(M.dia1 && M.dia1.suprimeEmergencia() && i.origem !== "debug") return; M.resgate.inicia(i); } });
 
   M.registra({semCongelar:true,tick:(dt,J)=>M.eletronica.tick(dt,J),desliga:()=>M.eletronica.desliga()});
+  M.audioPit=criarAudioPit(M);M.registra(M.audioPit);
   /* ---- clima do cenário ↔ ciclo ---- */
   ciclo.ao("salto", () => { nevoa.reajusta(ciclo.estado); M.partes.forEach(p => p.aoSalto && p.aoSalto(ciclo.estado)); });
   const aoClima = () => { const modo = cen.climaAtual(); ciclo.ligar(modo === "ciclo"); };

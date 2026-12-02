@@ -1,3 +1,4 @@
+import {saidaAudio} from '../audio/engine.js';
 import { Vector4 } from "three";
 import { VENTO } from "./config.js";
 
@@ -17,9 +18,9 @@ export function criarVento(M){
   /* som */
   let ac = null, g1 = null, g2 = null, f2 = null, g3 = null, fonte = null;
   function audio(){ if(ac !== null) return ac; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for(let i = 0; i < n; i++){ l = l * .96 + (Math.random() * 2 - 1) * .1; d[i] = l; }
-      fonte = ac.createBufferSource(); fonte.buffer = buf; fonte.loop = true; const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; g1 = ac.createGain(); g1.gain.value = 0; fonte.connect(lp); lp.connect(g1); g1.connect(ac.destination);
-      const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 9; f2 = bp; g2 = ac.createGain(); g2.gain.value = 0; fonte.connect(bp); bp.connect(g2); g2.connect(ac.destination);        // assobio da borda
-      const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2200; g3 = ac.createGain(); g3.gain.value = 0; fonte.connect(hp); hp.connect(g3); g3.connect(ac.destination);                                  // farfalhar das folhas
+      fonte = ac.createBufferSource(); fonte.buffer = buf; fonte.loop = true; const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 520; g1 = ac.createGain(); g1.gain.value = 0; fonte.connect(lp); lp.connect(g1); g1.connect(saidaAudio(ac,'ambiente'));
+      const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1500; bp.Q.value = 9; f2 = bp; g2 = ac.createGain(); g2.gain.value = 0; fonte.connect(bp); bp.connect(g2); g2.connect(saidaAudio(ac,'ambiente'));        // assobio da borda
+      const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2200; g3 = ac.createGain(); g3.gain.value = 0; fonte.connect(hp); hp.connect(g3); g3.connect(saidaAudio(ac,'ambiente'));                                  // farfalhar das folhas
       fonte.start(); }catch(_){ ac = false; } return ac; }
   const sorteiaPeriodo = () => rnd(VENTO.periodoSeg[0], VENTO.periodoSeg[1]);
   function forca(modo){                                                           // depuração: "brisa" | "vento" | "rajada"

@@ -95,7 +95,7 @@ export function criarPitVoo(M, X, P){
   }
   function tickEnxame(dt){
     const J=J0();if(!J)return;
-    if(!voando()){S.enxame=[];S.enxameEstado='inativo';moscas.count=asas.count=0;if(miraHud)miraHud.style.display='none';return;}
+    if(!voando()){if(S.enxame.length)P.mobilidade.eventos.emite('enxame:recolhimento');S.enxame=[];S.enxameEstado='inativo';moscas.count=asas.count=0;if(miraHud)miraHud.style.display='none';return;}
     if(S.enxameEstado==='formacao'&&S.t>=proximaMira){proximaMira=S.t+.1;atualizaMira();}
     const impactos=[];S.enxame=S.enxame.filter(m=>{
       m.t+=dt;const p=m.g.position;let a;

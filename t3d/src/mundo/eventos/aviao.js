@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { Group, Mesh, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, CircleGeometry, PlaneGeometry, MeshStandardMaterial, MeshBasicMaterial, Sprite, SpriteMaterial, CanvasTexture, Vector3, MathUtils, DoubleSide, AdditiveBlending } from "three";
 import { U } from "../config.js";
 import { EVENTOS } from "./config.js";
@@ -68,7 +69,7 @@ function criaSom(tipo){
   const ac = contexto(); if(!ac) return null;
   const mestre = ac.createGain(); mestre.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = tipo === "jato" ? 320 : 1100; lp.connect(mestre);
   const seco = ac.createGain(), eco = ac.createGain(), atraso = ac.createDelay(1), fb = ac.createGain(); seco.gain.value = 1; eco.gain.value = 0; atraso.delayTime.value = .34; fb.gain.value = .38;
-  mestre.connect(seco); seco.connect(ac.destination); mestre.connect(atraso); atraso.connect(fb); fb.connect(atraso); atraso.connect(eco); eco.connect(ac.destination);
+  mestre.connect(seco); seco.connect(saidaAudio(ac,'entidades')); mestre.connect(atraso); atraso.connect(fb); fb.connect(atraso); atraso.connect(eco); eco.connect(saidaAudio(ac,'entidades'));
   const oscs = [];
   const osc = (t, f, g) => { const o = ac.createOscillator(); o.type = t; o.frequency.value = f; const gg = ac.createGain(); gg.gain.value = g; o.connect(gg); gg.connect(lp); o.start(); oscs.push([o, f]); return o; };
   if(tipo === "jato"){ osc("sawtooth", 58, .25); osc("triangle", 87, .22); }

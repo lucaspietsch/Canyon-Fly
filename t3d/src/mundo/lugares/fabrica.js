@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, ExtrudeGeometry, Shape, Sprite, SpriteMaterial, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Vector3, Quaternion, Euler, Color, AdditiveBlending } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
@@ -98,7 +99,7 @@ export function criarFabrica(M, { poli, ref }){
   let ac = null, gain = null;
   function ligaRuido(){
     if(ac) return; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 3, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let s = 0; for(let i = 0; i < n; i++){ s = s * .96 + (Math.random() * 2 - 1) * .04; d[i] = s * (.8 + .2 * Math.sin(i / ac.sampleRate * 2 * pi * 1.7)); }
-      const src = ac.createBufferSource(), lp = ac.createBiquadFilter(); gain = ac.createGain(); gain.gain.value = 0; src.buffer = buf; src.loop = true; lp.type = "lowpass"; lp.frequency.value = 260; src.connect(lp); lp.connect(gain); gain.connect(ac.destination); src.start(); }catch(_){ ac = null; }
+      const src = ac.createBufferSource(), lp = ac.createBiquadFilter(); gain = ac.createGain(); gain.gain.value = 0; src.buffer = buf; src.loop = true; lp.type = "lowpass"; lp.frequency.value = 260; src.connect(lp); lp.connect(gain); gain.connect(saidaAudio(ac,'ambiente')); src.start(); }catch(_){ ac = null; }
   }
   function tick(dt, J){
     if(G.userData.hack){ if(gain) gain.gain.value=0; return; }

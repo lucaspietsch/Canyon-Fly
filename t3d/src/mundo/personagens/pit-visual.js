@@ -94,7 +94,7 @@ export function personalizaPit(rig, modelo={}){
     mk(g,perfilCorpo([[-1.43,0,0],[-1.35,.20,.22],[-.75,.25,.28],[-.16,.30,.29],[.10,0,0]],24),m);
     oval(h,m,0,-.02,0,.21,.24,.22);
     mk(h,perfilCorpo([[-1.26,0,0],[-1.15,.16,.17],[-.56,.21,.23],[0,.22,.23],[.07,0,0]],24),m);
-    const pe=new Group();pe.position.y=-1.5;h.add(pe);mk(pe,caixa(.50,.12,.94,.045),borracha,0,.06,.16);oval(pe,forma==='normal'?couro:grafite,0,.25,.15,.24,.19,.43);mk(pe,new CylinderGeometry(.19,.21,.40,20),m,0,.40,-.08);
+    const pe=new Group();pe.name='pit-pe';pe.position.y=-1.5;h.add(pe);mk(pe,caixa(.50,.12,.94,.045),borracha,0,.06,.16);oval(pe,forma==='normal'?couro:grafite,0,.25,.15,.24,.19,.43);mk(pe,new CylinderGeometry(.19,.21,.40,20),m,0,.40,-.08);
     if(forma==='normal'){const bolso=mk(g,caixa(.13,.57,.36,.04),verde,q.position.x<0?-.29:.29,-.58,.06);void bolso;for(let k=0;k<4;k++)faixa(pe,[-.12,.31+k*.04,.35-k*.065],[.12,.31+k*.04,.35-k*.065],.016,mat(0x5e5d4f));}
     else{const pts=[[-.19,-.14],[.21,-.14],[.26,-.73],[.13,-1.1],[-.20,-.98]];painel(g,pts,grafite,.27,.08);const joelho=[[-.22,.15],[.22,.15],[.25,-.15],[0,-.34],[-.25,-.15]];painel(h,joelho,grafite,.25,.10);contorno(h,joelho,violeta,.32);linha(h,[[.19,-.35,.24],[.15,-1.13,.23],[-.10,-1.22,.22]],azul,.02);}
   }

@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { hostil, alvosEmCone, descarta } from "./combate.js";
 import { Group, Mesh, TorusGeometry, CylinderGeometry, MeshBasicMaterial, AdditiveBlending } from "three";
 import { quadrupede } from "../lugares/hipica.js";
@@ -32,8 +33,8 @@ export function criarGauderio(M, X){
   let audio = null;
   function ac(){ try{ const A = window.AudioContext || window.webkitAudioContext; if(!A) return null; audio ||= new A(); audio.resume().catch(() => {}); return audio; }catch(_){ return null; } }
   function ruido(dur, freq, vol, tipo = "lowpass"){ const a = ac(); if(!a) return; const n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), ch = b.getChannelData(0); for(let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = tipo; f.frequency.value = freq; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(a.destination); s.start(); }
-  function tom(f0, f1, dur, vol, tipo = "sine", atraso = 0){ const a = ac(); if(!a) return; const t = a.currentTime + atraso, o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05); }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = tipo; f.frequency.value = freq; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(saidaAudio(a,'poderes')); s.start(); }
+  function tom(f0, f1, dur, vol, tipo = "sine", atraso = 0){ const a = ac(); if(!a) return; const t = a.currentTime + atraso, o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .04); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(saidaAudio(a,'poderes')); o.start(t); o.stop(t + dur + .05); }
   const somTiro = () => { ruido(.28, 2200, .5); tom(160, 50, .2, .25, "square"); };
   const somRecarga = () => { [0, .35, .7, 1.05, 1.4, 1.75, 2.1].forEach(t => tom(1800, 1200, .04, .05, "square", t)); tom(900, 500, .08, .08, "square", 4.7); };
   const somAssovio = () => { tom(1400, 2300, .35, .12); tom(2300, 1500, .45, .12, "sine", .4); };

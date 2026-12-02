@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { Mesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, RepeatWrapping, Vector3, Vector4, Color, CircleGeometry, RingGeometry, SphereGeometry, PlaneGeometry, DoubleSide, Group, Line, LineBasicMaterial, CanvasTexture, SRGBColorSpace, CatmullRomCurve3 } from "three";
 import { U, TURFEIRA as TF } from "../config.js";
 import { texRuido } from "../ruido.js";
@@ -167,7 +168,7 @@ export function criarTurfeira(M, base, vento){
   const matPeg = [.55, .42, .3, .16].map(o => new MeshBasicMaterial({ color: 0x241810, transparent: true, opacity: o, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
   const geoPeg = new PlaneGeometry(.55, 1.15); const pegs = []; for(let i = 0; i < 90; i++){ const m = new Mesh(geoPeg, matPeg[0]); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 5; grupo.add(m); pegs.push({ m, t: 1e9 }); } let pk = 0, ult = [1e9, 1e9], lado = 1;
   let ac = null; const passoSom = () => { try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime, n = Math.floor(ac.sampleRate * .16), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2) * (i < n * .2 ? i / (n * .2) : 1);
-      const s = ac.createBufferSource(); s.buffer = buf; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 650 + Math.random() * 400; const g = ac.createGain(); g.gain.value = .22; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t); }catch(_){ /* sem áudio */ } };
+      const s = ac.createBufferSource(); s.buffer = buf; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 650 + Math.random() * 400; const g = ac.createGain(); g.gain.value = .22; s.connect(f); f.connect(g); g.connect(saidaAudio(ac,'ambiente')); s.start(t); }catch(_){ /* sem áudio */ } };
   const TEXTO = "Você está em uma turfeira. Ela leva milhares de anos para se formar e é muito sensível ao pisoteio. Volte para a trilha.";
   const guard = (() => { try{ return JSON.parse(localStorage.getItem("sgv:turf") || "{}"); }catch(_){ return {}; } })(); const salva = () => { try{ localStorage.setItem("sgv:turf", JSON.stringify(guard)); }catch(_){ /* */ } };
   function tickJogador(dt, J){

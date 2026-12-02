@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import {criarPererecas,COMPRIMENTO_PERERECA} from './perereca-visual.js';
 import {criarDorsalis,COMPRIMENTO_DORSALIS} from './dorsalis-visual.js';
 import {criarCambaraensis,COMPRIMENTO_CAMBARAENSIS} from './cambaraensis-visual.js';
@@ -109,8 +110,8 @@ export function criarSapinhos(M){
   }
   /* ---------- sons: coro de sapinhos (agudo, curto) e coaxar de sapos à noite ---------- */
   const audio = () => { try{ return S.ac = S.ac || new (window.AudioContext || window.webkitAudioContext)(); }catch(_){ return null; } };
-  function chilro(vol){ const a = audio(); if(!a || vol < .01) return; const t = a.currentTime, n = 2 + Math.floor(Math.random() * 3); for(let i = 0; i < n; i++){ const o = a.createOscillator(), g = a.createGain(), f = 2600 + Math.random() * 900; o.type = "sine"; o.frequency.setValueAtTime(f, t + i * .11); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + i * .11 + .06); g.gain.setValueAtTime(0, t + i * .11); g.gain.linearRampToValueAtTime(.05 * vol, t + i * .11 + .012); g.gain.exponentialRampToValueAtTime(.0005, t + i * .11 + .07); o.connect(g); g.connect(a.destination); o.start(t + i * .11); o.stop(t + i * .11 + .08); } }
-  function coaxo(vol){ const a = audio(); if(!a || vol < .01) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); o.type = "sawtooth"; o.frequency.setValueAtTime(190 + Math.random() * 60, t); o.frequency.linearRampToValueAtTime(150, t + .35); f.type = "bandpass"; f.frequency.value = 520; f.Q.value = 2.5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09 * vol, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .42); o.connect(f); f.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .45); }
+  function chilro(vol){ const a = audio(); if(!a || vol < .01) return; const t = a.currentTime, n = 2 + Math.floor(Math.random() * 3); for(let i = 0; i < n; i++){ const o = a.createOscillator(), g = a.createGain(), f = 2600 + Math.random() * 900; o.type = "sine"; o.frequency.setValueAtTime(f, t + i * .11); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + i * .11 + .06); g.gain.setValueAtTime(0, t + i * .11); g.gain.linearRampToValueAtTime(.05 * vol, t + i * .11 + .012); g.gain.exponentialRampToValueAtTime(.0005, t + i * .11 + .07); o.connect(g); g.connect(saidaAudio(a,'ambiente')); o.start(t + i * .11); o.stop(t + i * .11 + .08); } }
+  function coaxo(vol){ const a = audio(); if(!a || vol < .01) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); o.type = "sawtooth"; o.frequency.setValueAtTime(190 + Math.random() * 60, t); o.frequency.linearRampToValueAtTime(150, t + .35); f.type = "bandpass"; f.frequency.value = 520; f.Q.value = 2.5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09 * vol, t + .05); g.gain.exponentialRampToValueAtTime(.001, t + .42); o.connect(f); f.connect(g); g.connect(saidaAudio(a,'ambiente')); o.start(t); o.stop(t + .45); }
 
   function tick(dt, J, E){
     if(!J || !C.ativo){ if(lista.length){ lista.length = 0; desenha(); } return; }

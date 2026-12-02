@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import {criarVisualGritador} from './gritador-visual.js';
 import { Group, Mesh, SphereGeometry, ConeGeometry, CylinderGeometry, MeshStandardMaterial, MeshBasicMaterial, PointLight, AdditiveBlending, Color } from "three";
 import { U } from "../config.js";
@@ -18,7 +19,7 @@ export function gritoSom(pan = 0, intens = 1){
     const t = c.currentTime, o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null;
     o.type = "sawtooth"; o2.type = "square"; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(1150, t + .7); o.frequency.exponentialRampToValueAtTime(420, t + 1.9); o2.frequency.setValueAtTime(190, t); o2.frequency.exponentialRampToValueAtTime(575, t + .7); o2.frequency.exponentialRampToValueAtTime(210, t + 1.9);
     f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = .8; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16 * intens, t + .15); g.gain.exponentialRampToValueAtTime(.0008, t + 2.1);
-    o.connect(f); o2.connect(f); f.connect(g); if(p){ p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(c.destination); } else g.connect(c.destination); o.start(t); o2.start(t); o.stop(t + 2.2); o2.stop(t + 2.2); }catch(_){ /* sem áudio */ }
+    o.connect(f); o2.connect(f); f.connect(g); if(p){ p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(saidaAudio(c,'entidades')); } else g.connect(saidaAudio(c,'entidades')); o.start(t); o2.start(t); o.stop(t + 2.2); o2.stop(t + 2.2); }catch(_){ /* sem áudio */ }
 }
 
 export function criaGritador(M,opts={}){

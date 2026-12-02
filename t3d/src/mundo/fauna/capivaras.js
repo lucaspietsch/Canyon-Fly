@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { Mesh, RingGeometry, SphereGeometry, BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, Plane, Vector3, Color, DoubleSide } from "three";
 import { U, FAUNA, CAPIVARAS, ESPECIES, pesoHora } from "../config.js";
 import { Animal, rnd, angDif, pick } from "./animal.js";
@@ -43,7 +44,7 @@ function criaRastro(g){
 
 function latido(){
   try{ const AC = window.AudioContext || window.webkitAudioContext; const ac = (latido.ac = latido.ac || new AC()), t = ac.currentTime;
-    for(let k = 0; k < 2; k++){ const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = "sawtooth"; o.frequency.setValueAtTime(380 - k * 40, t + k * .13); o.frequency.exponentialRampToValueAtTime(210, t + k * .13 + .11); f.type = "lowpass"; f.frequency.value = 900; g.gain.setValueAtTime(0, t + k * .13); g.gain.linearRampToValueAtTime(.16, t + k * .13 + .015); g.gain.exponentialRampToValueAtTime(.001, t + k * .13 + .12); o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t + k * .13); o.stop(t + k * .13 + .14); }
+    for(let k = 0; k < 2; k++){ const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = "sawtooth"; o.frequency.setValueAtTime(380 - k * 40, t + k * .13); o.frequency.exponentialRampToValueAtTime(210, t + k * .13 + .11); f.type = "lowpass"; f.frequency.value = 900; g.gain.setValueAtTime(0, t + k * .13); g.gain.linearRampToValueAtTime(.16, t + k * .13 + .015); g.gain.exponentialRampToValueAtTime(.001, t + k * .13 + .12); o.connect(f); f.connect(g); g.connect(saidaAudio(ac,'ambiente')); o.start(t + k * .13); o.stop(t + k * .13 + .14); }
   }catch(_){ /* sem áudio */ }
 }
 

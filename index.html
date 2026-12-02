@@ -38,12 +38,12 @@
   <dialog id="creditos-inicio" class="abertura-modal" aria-labelledby="creditos-titulo"><header><h2 id="creditos-titulo">CanyonFly</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar créditos">×</button></header><p>Os caminhos, as paisagens e as histórias dos Campos de Cima da Serra.</p><p>Ambientação em Cambará do Sul e nos cânions Fortaleza e Itaimbezinho.</p><p>Trilha de abertura: <strong>Canyon Drift</strong>.</p><p class="aviso-local">O progresso é salvo neste aparelho. A sincronização na nuvem será uma etapa futura.</p></dialog>
   <dialog id="saida-inicio" class="abertura-modal" aria-labelledby="saida-titulo"><h2 id="saida-titulo">Até a próxima aventura.</h2><p>A música foi pausada. Você pode fechar esta aba.</p><button id="retornar-inicio" class="abertura-acao" type="button">Voltar ao menu</button></dialog>
 </div>
-<script src="audio/trilha.js?v=9ed11d73486c"></script>
+<script src="audio/trilha.js?v=5649b3779093"></script>
 <script src="jogo/abertura.js?v=ffa13e0f314d"></script>
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=b07fc82d66e7";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=af7040658c36";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};

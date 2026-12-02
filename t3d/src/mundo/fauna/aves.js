@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import {criarGavioesRaboBranco} from './gaviao-rabo-branco-visual.js';
 import {criarCuricacas} from './curicaca-visual.js';
 import {criarQueroQueros} from './quero-quero-visual.js';
@@ -60,7 +61,7 @@ export function criarAves(M){
   const silF = () => { const s = S.sil; if(!s) return 0; return cl(Math.min(s.t, 3) / 3, 0, 1) * cl((s.T - s.t) / 1.2, 0, 1); };       // 0 = mata normal · 1 = silêncio total
 
   /* ---------- sons sintetizados ---------- */
-  const audio = () => { try{ if(!S.ac){ S.ac = new (window.AudioContext || window.webkitAudioContext)(); S.mestre = S.ac.createGain(); S.mestre.gain.value = C.volume; S.mestre.connect(S.ac.destination); const n = S.ac.sampleRate * .3, b = S.ac.createBuffer(1, n, S.ac.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; S.ruido = b; } if(S.ac.state === "suspended") S.ac.resume(); return S.ac; }catch(_){ return null; } };
+  const audio = () => { try{ if(!S.ac){ S.ac = new (window.AudioContext || window.webkitAudioContext)(); S.mestre = S.ac.createGain(); S.mestre.gain.value = C.volume; S.mestre.connect(saidaAudio(S.ac,'ambiente')); const n = S.ac.sampleRate * .3, b = S.ac.createBuffer(1, n, S.ac.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; S.ruido = b; } if(S.ac.state === "suspended") S.ac.resume(); return S.ac; }catch(_){ return null; } };
   function nota(a, dest, t0, tipo, f0, f1, dur, vol, bp = 0, q = 1, vib = 0){
     const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t0); o.frequency.linearRampToValueAtTime(f1, t0 + dur);
     if(vib){ const lf = a.createOscillator(), lg = a.createGain(); lf.frequency.value = vib; lg.gain.value = f0 * .045; lf.connect(lg); lg.connect(o.frequency); lf.start(t0); lf.stop(t0 + dur + .05); }

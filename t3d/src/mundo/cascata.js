@@ -1,3 +1,4 @@
+import {saidaAudio} from '../audio/engine.js';
 import { Group, Mesh, Sprite, SpriteMaterial, CanvasTexture, SRGBColorSpace, PlaneGeometry, MeshBasicMaterial, RingGeometry, AdditiveBlending, DoubleSide, Vector3, Color, CircleGeometry } from "three";
 import { U, qualidade } from "./config.js";
 
@@ -39,7 +40,7 @@ export function criarCascata(M, vento){
   function audio(){ if(ac !== null) return ac; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for(let i = 0; i < n; i++){ l = l * .985 + (Math.random() * 2 - 1) * .09; d[i] = l + (Math.random() * 2 - 1) * .05; }
       const fonte = ac.createBufferSource(); fonte.buffer = buf; fonte.loop = true; const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1200; const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 90; ganho = ac.createGain(); ganho.gain.value = 0;
       const dl = ac.createDelay(1); dl.delayTime.value = .34; const fb = ac.createGain(); fb.gain.value = .38; const lpd = ac.createBiquadFilter(); lpd.type = "lowpass"; lpd.frequency.value = 700; eco = ac.createGain(); eco.gain.value = 0;
-      fonte.connect(hp); hp.connect(lp); lp.connect(ganho); ganho.connect(ac.destination); ganho.connect(dl); dl.connect(lpd); lpd.connect(fb); fb.connect(dl); lpd.connect(eco); eco.connect(ac.destination); fonte.start(); }catch(_){ ac = false; } return ac; }
+      fonte.connect(hp); hp.connect(lp); lp.connect(ganho); ganho.connect(saidaAudio(ac,'ambiente')); ganho.connect(dl); dl.connect(lpd); lpd.connect(fb); fb.connect(dl); lpd.connect(eco); eco.connect(saidaAudio(ac,'ambiente')); fonte.start(); }catch(_){ ac = false; } return ac; }
   function tick(dt, J, E){
     S.t += dt; const cam = M.cam.position, dx = cam.x - C.x, dz = cam.z - C.z, d = Math.hypot(dx, dz, Math.max(0, cam.y - C.yBase) * .3); S.d = d;
     /* uniformes dos véus */

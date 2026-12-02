@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, LatheGeometry, TorusGeometry, CircleGeometry, IcosahedronGeometry, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Vector3, Quaternion, Euler, Color, Sprite, SpriteMaterial, Points, BufferGeometry, Float32BufferAttribute, PointsMaterial, AdditiveBlending, DynamicDrawUsage } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
@@ -181,9 +182,9 @@ export function criarPraca(M, { poli, seq, urna, carona }){
   let ac = null; const audio = () => { try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if(ac.state === "suspended") ac.resume(); return ac; }catch(_){ return null; } };
   function som(tipo){
     const a = audio(); if(!a) return; const t = a.currentTime;
-    if(tipo === "abre"){ [392, 523.25, 659.25, 783.99].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * .5); g.gain.linearRampToValueAtTime(.05, t + i * .5 + .4); g.gain.exponentialRampToValueAtTime(.0008, t + i * .5 + 3); o.connect(g); g.connect(a.destination); o.start(t + i * .5); o.stop(t + i * .5 + 3.2); }); }
+    if(tipo === "abre"){ [392, 523.25, 659.25, 783.99].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * .5); g.gain.linearRampToValueAtTime(.05, t + i * .5 + .4); g.gain.exponentialRampToValueAtTime(.0008, t + i * .5 + 3); o.connect(g); g.connect(saidaAudio(a,'ambiente')); o.start(t + i * .5); o.stop(t + i * .5 + 3.2); }); }
     if(tipo === "trovao"){ const n = a.sampleRate * 3, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0); let s = 0; for(let i = 0; i < n; i++){ s = s * .985 + (Math.random() * 2 - 1) * .1; d[i] = s * Math.pow(1 - i / n, 1.4) * (i < a.sampleRate * .05 ? 4 : 1); }
-      const src = a.createBufferSource(), lp = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; lp.type = "lowpass"; lp.frequency.value = 520; g.gain.value = 1.5; src.connect(lp); lp.connect(g); g.connect(a.destination); src.start(t); }
+      const src = a.createBufferSource(), lp = a.createBiquadFilter(), g = a.createGain(); src.buffer = buf; lp.type = "lowpass"; lp.frequency.value = 520; g.gain.value = 1.5; src.connect(lp); lp.connect(g); g.connect(saidaAudio(a,'ambiente')); src.start(t); }
   }
   function tickUrna(dt){
     const u = S.urna; if(!u) return; u.t += dt; const T = C.urna.aberturaSeg, pulso = .35 + .12 * Math.sin(S.t * 1.6); u.bronze.emissiveIntensity = .35 + (pulso - .35);

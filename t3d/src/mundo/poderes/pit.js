@@ -123,7 +123,7 @@ export function criarPit(M, X){
     });
     return candidatos.filter(c=>{if(!c.pos||c.o.g?.userData.hack)return false;const dx=c.pos.x-J.x,dz=c.pos.z-J.z;c.dist=Math.hypot(dx,dz);return c.dist<=d().hackM*U && (c.dist<.01 || (dx*Math.sin(yaw)+dz*Math.cos(yaw))/c.dist>=Math.cos(d().cone*Math.PI/180));}).sort((a,b)=>a.dist-b.dist)[0];
   }
-  function hackeia(J){if(!ativo())return false;sincronizaLegados();registro.atualiza(0);const ok=hackNano.aciona();if(!ok)M.ctx?.mostraAviso('Mire um dispositivo eletrônico virtual ou aguarde o retorno de um pelotão');return ok;}
+  function hackeia(J){if(!ativo())return false;sincronizaLegados();registro.atualiza(0);const ok=hackNano.aciona();if(!ok){mobilidade.eventos.emite('hacking:bloqueado');M.ctx?.mostraAviso('Mire um dispositivo eletrônico virtual ou aguarde o retorno de um pelotão');}return ok;}
   /* ---- parar o tempo ---- */
   const el = () => M.renderer && M.renderer.domElement;
   function paraTempo(){ if(!ativo())return false; if(S.cdTempo > 0 || S.parado > 0){ if(M.ctx) M.ctx.mostraAviso("Parar o tempo: recarga " + Math.ceil(S.cdTempo) + " s"); return; } mobilidade.eventos.emite('ataque:ativacao',{tipo:'tempo'});S.parado = d().pararSeg; S.cdTempo = d().pararRecarga; M.congelado = true; S.filtro0=el()?.style.filter||""; S.transform0=el()?.style.transform||""; if(el()) el().style.filter = "saturate(.35) contrast(1.12)"; X.msg("sobrenatural", "O CardPuter congela o tempo por " + d().pararSeg + " s: aves, água, partículas e inimigos param — só o Pit se move."); if(M.ctx) M.ctx.mostraAviso("TEMPO PARADO"); }
@@ -134,7 +134,7 @@ export function criarPit(M, X){
   const vesteEm=av=>{const v=visualPitDe(av);v?.forma(true);v?.tick(.4,S.energia/EMAX*100,S.tipo);};
   const despeEm=av=>visualPitDe(av)?.forma(false);
   const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="tupa"?corpoTupa():tipo==="clone"?corpoClone(0):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
-  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else {escudo.cancela();hackNano.recolhe(); mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
+  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else {escudo.cancela();hackNano.recolhe();if(VOO.S.enxame.length&&mobilidade.S.voando)mobilidade.eventos.emite('enxame:recolhimento'); mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
   function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;observacao.interrompe();
     if(mobilidade.tecla(e)||VOO.tecla(e)) return true;
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}

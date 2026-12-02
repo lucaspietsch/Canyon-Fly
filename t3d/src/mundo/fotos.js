@@ -1,3 +1,4 @@
+import {saidaAudio} from '../audio/engine.js';
 import { Vector3 } from "three";
 import { U, FAUNA, ESPECIES, SERPENTES, AVES } from "./config.js";
 
@@ -46,8 +47,8 @@ export function criarFotos(M){
   function som(){
     try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime, buf = ac.createBuffer(1, ac.sampleRate * .09, ac.sampleRate), d = buf.getChannelData(0);
       for(let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3) * (i < d.length * .35 ? 1 : .5);
-      const s = ac.createBufferSource(); s.buffer = buf; const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2600; const g = ac.createGain(); g.gain.value = .35; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t);
-      const o = ac.createOscillator(), g2 = ac.createGain(); o.type = "square"; o.frequency.setValueAtTime(1500, t + .05); o.frequency.exponentialRampToValueAtTime(500, t + .1); g2.gain.setValueAtTime(.08, t + .05); g2.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(g2); g2.connect(ac.destination); o.start(t + .05); o.stop(t + .13); }catch(_){ /* sem áudio */ }
+      const s = ac.createBufferSource(); s.buffer = buf; const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2600; const g = ac.createGain(); g.gain.value = .35; s.connect(f); f.connect(g); g.connect(saidaAudio(ac,'interface')); s.start(t);
+      const o = ac.createOscillator(), g2 = ac.createGain(); o.type = "square"; o.frequency.setValueAtTime(1500, t + .05); o.frequency.exponentialRampToValueAtTime(500, t + .1); g2.gain.setValueAtTime(.08, t + .05); g2.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(g2); g2.connect(saidaAudio(ac,'interface')); o.start(t + .05); o.stop(t + .13); }catch(_){ /* sem áudio */ }
   }
 
   /* ---------- tirar a foto ---------- */

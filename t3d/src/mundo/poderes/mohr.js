@@ -1,3 +1,4 @@
+import {saidaAudio} from '../../audio/engine.js';
 import { emCone, hostil } from "./combate.js";
 import { Group, Mesh, SphereGeometry, CircleGeometry, MeshStandardMaterial, MeshBasicMaterial, Points, PointsMaterial, BufferGeometry, BufferAttribute, AdditiveBlending, CanvasTexture, PlaneGeometry, TubeGeometry, CatmullRomCurve3, Vector3, DoubleSide } from "three";
 import { U } from "../config.js";
@@ -23,7 +24,7 @@ export function criarMohr(M, X){
   /* ---- som grave (ruído filtrado), criado só no primeiro uso ---- */
   function somTerra(dur = 1.6, vol = .35, freq = 110){ try{ const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; S.audio = S.audio || new AC(); const ac = S.audio; if(ac.state === "suspended") ac.resume().catch(()=>{});
       const n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), ch = buf.getChannelData(0); for(let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
-      const src = ac.createBufferSource(); src.buffer = buf; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq; const g = ac.createGain(); g.gain.value = vol; src.connect(f); f.connect(g); g.connect(ac.destination); src.start(); }catch(_){ /* sem áudio */ } }
+      const src = ac.createBufferSource(); src.buffer = buf; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq; const g = ac.createGain(); g.gain.value = vol; src.connect(f); f.connect(g); g.connect(saidaAudio(ac,'poderes')); src.start(); }catch(_){ /* sem áudio */ } }
   /* ---- água por perto? ---- */
   function fonteAgua(J){const R=d().aguaPertoM*U,candidatos=[];
     const confere=(x,z)=>{const a=M.cen.agua?.(x,z);if(a?.dentro||(M.zonas?.profAgua?.(x,z)||0)>.05){const dist=Math.hypot(x-J.x,z-J.z);if(dist<=R)candidatos.push({x,z,y:a?.y??X.chao(x,z),tipo:a?.poco?'poca':'rio',dist});}};
