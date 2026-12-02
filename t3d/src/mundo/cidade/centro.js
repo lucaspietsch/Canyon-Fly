@@ -1,3 +1,4 @@
+import {areasUrbanasReais,loteCruzaArea} from './areas-reais.js';
 import {lotesParoquia,lotesSobrepostos} from './paroquia.js';
 import {tipoEdificioReferencia,criarEdificioReferencia} from './edificios-referencia.js';
 import {encaixaLote,loteNaRua,ruaMaisProxima} from './ruas.js';
@@ -61,14 +62,14 @@ export function criarCentro(M, u, dados = null){
   const pisos = [], pisosReferencias=[], colisores = [], m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), v = new Vector3(), s = new Vector3();
 
   /* ---------- prédios em blocos ---------- */
-  let pulados = 0;const lotes=[],viasLotes=[...(dados?.ruasMundo||u.ruas||[]),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];G.userData.lotes=lotes;G.userData.viasLotes=viasLotes;const paroquia=dados?[]:lotesParoquia(u);
+  let pulados = 0;const lotes=[],viasLotes=[...(dados?.ruasMundo||u.ruas||[]),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];G.userData.lotes=lotes;G.userData.viasLotes=viasLotes;const paroquia=dados?[]:lotesParoquia(u),reservas=dados?[]:areasUrbanasReais(u);
   for(const [nome, x, y, w, d, alt, tipo, angG, fx0, fy0] of PRED){
-    if(!dados&&(nome==='Prédio de concreto inacabado'||/Casa genérica branca #106/.test(nome))){pulados++;continue;}
+    if(!dados&&(nome==='Prédio de concreto inacabado'||nome==='Casa do Turista'||/Casa genérica branca #106/.test(nome))){pulados++;continue;}
     const a = angG * Math.PI / 180, centroOriginal = mundo(x, y), ex0 = eixo(x, y, a), le = Math.hypot(ex0[0], ex0[1]);
     const ruas=viasLotes,recuo=(CIDADE.ruas.larguraM/2+CIDADE.ruas.calcadaM+1)*U;
     const referenciaLote=!dados?tipoEdificioReferencia(nome):null;
     const preservado=paroquia.find(p=>p.nome===nome);
-    const baseLote={x:centroOriginal[0],z:centroOriginal[1],w:w*le*1.1,d:d*le*1.1,yaw:Math.atan2(-ex0[1],ex0[0])},livre=q=>!lotes.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<(Math.min(q.w,q.d)+Math.min(b.w,b.d))*.45||((referenciaLote||b.modelo)&&lotesSobrepostos(q,b,.25*U)))&&!paroquia.some(b=>lotesSobrepostos(q,b,.25*U));
+    const baseLote={x:centroOriginal[0],z:centroOriginal[1],w:w*le*1.1,d:d*le*1.1,yaw:Math.atan2(-ex0[1],ex0[0])},livre=q=>!lotes.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<(Math.min(q.w,q.d)+Math.min(b.w,b.d))*.45||((referenciaLote||b.modelo)&&lotesSobrepostos(q,b,.25*U)))&&!paroquia.some(b=>lotesSobrepostos(q,b,.25*U))&&!reservas.some(a=>loteCruzaArea(q,a.pts,2*U));
     let lote=preservado||encaixaLote(ruas,baseLote,recuo,{passo:U,max:65*U,livre});
     // Fachadas de referência: procurar também ao longo da quadra quando o corredor perpendicular termina num cruzamento.
     if(!lote&&!dados&&tipoEdificioReferencia(nome)){const via=ruaMaisProxima(ruas,baseLote.x,baseLote.z);if(via)for(const t of [8,-8,16,-16,24,-24,32,-32]){lote=encaixaLote(ruas,{...baseLote,x:baseLote.x+via.tx*t*U,z:baseLote.z+via.tz*t*U},recuo,{passo:U,max:40*U,livre});if(lote)break;}}

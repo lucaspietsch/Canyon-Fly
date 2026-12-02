@@ -1,3 +1,4 @@
+import {criarPontosReais} from './cidade/pontos-reais.js';
 import {criarVidaVilas} from './historico/vida-vilas.js';
 import {criarTransporteVilas} from './historico/transporte-vilas.js';
 import {criarTransito} from './cidade/transito.js';
@@ -185,6 +186,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.transporteVilas=criarTransporteVilas(M);M.registra({tick:(dt,J)=>M.transporteVilas.tick(dt,J),desliga:()=>M.transporteVilas.desliga()});
   M.vidaVilas=criarVidaVilas(M);M.registra({tick:(dt,J)=>M.vidaVilas.tick(dt,J),desliga:()=>M.vidaVilas.desliga()});
   M.moradores1950=criarMoradores1950(M);M.registra({tick:(dt,J)=>M.moradores1950.tick(dt,J),desliga:()=>M.moradores1950.desliga()});
+  M.pontosReais=criarPontosReais(M);M.registra({tick:(dt,J)=>M.pontosReais.tick(dt,J),desliga:()=>M.pontosReais.desliga()});
   M.transito=criarTransito(M);M.registra({tick:(dt,J)=>M.transito.tick(dt,J),desliga:()=>M.transito.desliga()});
   M.npcsCentro=criarNpcsCentro(M);M.registra({tick:(dt,J)=>M.npcsCentro.tick(dt,J),desliga:()=>M.npcsCentro.desliga()});
   M.ancestral=criarAncestral(M);M.registra({tick:(dt,J)=>M.ancestral.tick(dt,J),desliga:()=>M.ancestral.desliga()});
@@ -325,7 +327,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
 
   let ultT = performance.now();
   function tick(dt){
-    if(M.preparando || M.selecionandoInicial)return;
+    if(M.preparando || M.selecionandoInicial || M.hudPausado)return;
     const J = M.andando() ? M.jogador() : null;
     cam.getWorldPosition(vcam);
     const dtM = M.congelado ? 0 : dt;                                                                             // Pit parou o tempo: a simulação do mundo fica suspensa.

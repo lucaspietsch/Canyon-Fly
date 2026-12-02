@@ -990,7 +990,7 @@ export function montar(el, opts = {}){
   function quadro(){
     if(!vivo) return; requestAnimationFrame(quadro);
     if(el.clientWidth === 0 || el.clientHeight === 0) return;      // (offsetParent seria nulo em tela cheia)
-    const agora = performance.now(), dtReal = (agora - ult) / 1000, dtq = Math.min(0.05, dtReal); ult = agora; if(J && !H.mundo?.congelado) J.tick(dtq);
+    const agora = performance.now(), dtReal = (agora - ult) / 1000, dtq = Math.min(0.05, dtReal); ult = agora; if(H.mundo?.hudPausado){renderer.render(cena,cam);return;} if(J && !H.mundo?.congelado) J.tick(dtq);
     if(RES.pular || document.hidden) RES.pular = false; else if(RES.modo==="auto"){ RES.soma += dtReal; RES.n++; RES.t += dtReal; RES.espera -= dtReal;                 // resolução adaptativa (o primeiro quadro após a aba voltar não conta)
       if(RES.t >= 2){ const fps = RES.n / RES.soma; RES.t = RES.soma = 0; RES.n = 0;
         if(RES.espera <= 0){ const novo = fps < 28 ? Math.max(RES.min, RES.pr - .25) : fps > 52 ? Math.min(RES.max, RES.pr + .25) : RES.pr;
