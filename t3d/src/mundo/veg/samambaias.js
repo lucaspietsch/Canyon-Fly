@@ -1,3 +1,4 @@
+import {consome} from '../portal/trabalho.js';
 import { InstancedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttribute, CylinderGeometry, DynamicDrawUsage, Color, Matrix4, Quaternion, Vector3, DoubleSide, Mesh, MeshBasicMaterial } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { U, qualidade } from "../config.js";
@@ -94,21 +95,24 @@ export function criarSamambaias(M, base, vento){
   }
   /* piso escurecido da mata (malha única, borda suave) */
   let piso = null;
-  function constroiPiso(){
-    if(piso){ cen.grupo.remove(piso); piso.geometry.dispose(); piso = null; }
+  function* preparaPiso(){
+    let candidatos=0;
     const cel = 14 * U, pos = [], col = [], idx = [], mapa = new Map();
     const alvo = [...base.A.mata.map(o => ({ o, k: 1 })), ...base.A.mataBaixa.map(o => ({ o, k: .6 }))];
     const alfaEm = (x, z) => { for(const { o, k } of alvo){ if(x < o.bb[0] || x > o.bb[1] || z < o.bb[2] || z > o.bb[3]) continue; if(!dentroPoli(o.pts, x, z)) continue; if(base.tipoEm(x, z) === "turfeira") return 0; if(!base.livreBase(x, z, 1)) return 0; return k * smooth(0, 60 * U / 2.94, distPoli(o.pts, x, z)) * .62; } return 0; };
-    alvo.forEach(({ o }) => { for(let cz = Math.floor(o.bb[2] / cel); cz <= Math.ceil(o.bb[3] / cel); cz++) for(let cx = Math.floor(o.bb[0] / cel); cx <= Math.ceil(o.bb[1] / cel); cx++){ const kk = cx + "," + cz; if(mapa.has(kk)) continue; const a = alfaEm(cx * cel, cz * cel); mapa.set(kk, a); } });
+    for(const {o} of alvo){const f=o.denso?base.antigoCfg.foco:null,R=450*U,b=f?[Math.max(o.bb[0],f[0]-R),Math.min(o.bb[1],f[0]+R),Math.max(o.bb[2],f[1]-R),Math.min(o.bb[3],f[1]+R)]:o.bb;for(let cz=Math.floor(b[2]/cel);cz<=Math.ceil(b[3]/cel);cz++)for(let cx=Math.floor(b[0]/cel);cx<=Math.ceil(b[1]/cel);cx++){if((candidatos++&63)===0)yield {fase:'piso-floresta'}; const kk = cx + "," + cz; if(mapa.has(kk)) continue; const a = alfaEm(cx * cel, cz * cel); mapa.set(kk, a); } }
     const vid = new Map(); const vtx = (cx, cz) => { const k = cx + "," + cz; if(vid.has(k)) return vid.get(k); const x = cx * cel, z = cz * cel, a = mapa.get(k) !== undefined ? mapa.get(k) : alfaEm(x, z); pos.push(x, base.alturaNo(x, z) + .09, z); col.push(.16, .17, .1, a); const i = pos.length / 3 - 1; vid.set(k, i); return i; };
-    for(const [k, a] of mapa){ const [cx, cz] = k.split(",").map(Number); const a1 = mapa.get((cx + 1) + "," + cz), a2 = mapa.get(cx + "," + (cz + 1)), a3 = mapa.get((cx + 1) + "," + (cz + 1)); if(a <= 0 && !(a1 > 0) && !(a2 > 0) && !(a3 > 0)) continue; const i0 = vtx(cx, cz), i1 = vtx(cx + 1, cz), i2 = vtx(cx, cz + 1), i3 = vtx(cx + 1, cz + 1); idx.push(i0, i2, i1, i1, i2, i3); }
+    for(const [k, a] of mapa){if((candidatos++&63)===0)yield {fase:'malha-piso-floresta'}; const [cx, cz] = k.split(",").map(Number); const a1 = mapa.get((cx + 1) + "," + cz), a2 = mapa.get(cx + "," + (cz + 1)), a3 = mapa.get((cx + 1) + "," + (cz + 1)); if(a <= 0 && !(a1 > 0) && !(a2 > 0) && !(a3 > 0)) continue; const i0 = vtx(cx, cz), i1 = vtx(cx + 1, cz), i2 = vtx(cx, cz + 1), i3 = vtx(cx + 1, cz + 1); idx.push(i0, i2, i1, i1, i2, i3); }
+    if(piso){piso.removeFromParent();piso.geometry.dispose();piso.material.dispose();piso=null;}
     if(!idx.length) return; const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); const c4 = new Float32Array(col); g.setAttribute("color", new Float32BufferAttribute(c4, 4)); g.setIndex(idx); g.computeVertexNormals();
     piso = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, opacity: 1 })); piso.renderOrder = 2; piso.frustumCulled = false; cen.grupo.add(piso); piso.userData.semSombra = true;
   }
   /* o piso usa cor fixa escura: escurece junto com a luz do ciclo */
-  const regenera = () => { cache.clear(); ultC = [1e9, 1e9]; mF.count = mX.count = mT.count = 0; try{ constroiPiso(); }catch(e){ console.warn("piso da mata:", e); } };
+  function* preparar(){cache.clear();ultC=[1e9,1e9];mF.count=mX.count=mT.count=0;yield* preparaPiso();}
+  const regenera=()=>consome(preparar());
+  function* preparaPerto(J){ultC=[J.x,J.z];planeja(J);while(fila.length&&fila[0].d<60*U+CH){yield {fase:'samambaias-proximas'};const c=fila.shift(),k=c.cx+','+c.cz;if(!cache.has(k))cache.set(k,gera(c.cx,c.cz));}dirty=true;monta(J);}
   const corPiso = new Color();
   function ciclo(E){ if(piso){ const l = Math.max(.12, E.lum !== undefined ? E.lum : 1); piso.material.color.setRGB(l, l, l); } }
   regenera();
-  return { tick: (dt, J, E) => { tick(dt, J); if(E) ciclo(E); }, regenera, info: () => "Samambaias " + mF.count + " · xaxins " + mX.count + " · troncos " + mT.count, void: corPiso };
+  return { tick: (dt, J, E) => { tick(dt, J); if(E) ciclo(E); }, regenera, preparar, preparaPerto, info: () => "Samambaias " + mF.count + " · xaxins " + mX.count + " · troncos " + mT.count, void: corPiso };
 }

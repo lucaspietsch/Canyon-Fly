@@ -1,0 +1,3 @@
+/** Estimativa explícita de buffers/texturas, não uma leitura de memória GPU. */
+export function estimaRecursos(g){let bytes=0;const geos=new Set(),tex=new Set();g.traverse(o=>{if(o.geometry)geos.add(o.geometry);for(const m of [].concat(o.material||[]))for(const v of Object.values(m))if(v?.isTexture)tex.add(v);if(o.instanceMatrix)bytes+=o.instanceMatrix.array.byteLength;if(o.instanceColor)bytes+=o.instanceColor.array.byteLength;});for(const g of geos){for(const a of Object.values(g.attributes))bytes+=a.array.byteLength;bytes+=g.index?.array.byteLength||0;}for(const t of tex)bytes+=(t.image?.width||0)*(t.image?.height||0)*4;return bytes;}
+export function limiteCacheTemporal(){const memoria=globalThis.navigator?.deviceMemory;return (memoria&&memoria>4?16:4)*1024*1024;}

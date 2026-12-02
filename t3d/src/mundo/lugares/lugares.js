@@ -1,3 +1,5 @@
+import {estimaRecursos,limiteCacheTemporal} from '../portal/memoria.js';
+import {criarCacheRaia} from '../portal/cache-raia.js';
 import {noCorredorHistorico} from '../historico/corredor.js';
 import { Group } from "three";
 import { U, LUGARES as C } from "../config.js";
@@ -6,7 +8,7 @@ import { criarPraca, ruasDoEntorno, naPracaOuRua } from "./praca.js";
 import { criarFabrica } from "./fabrica.js";
 import { criarPavilhao } from "./pavilhao.js";
 import { criarVila } from "./vila.js";
-import { criarSantana } from "./santana.js";
+import { criarSantana, prepararSantana } from "./santana.js";
 
 /* ============================================================================================================
    LUGARES DO MUNDO LIDOS DO KML: praça central (+ Sequoia Lunar + Urna do Tempo), fábrica Cambará S/A e Vila Ouro Verde.
@@ -17,6 +19,7 @@ import { criarSantana } from "./santana.js";
 export function criarLugares(M){
   const { cen } = M, grupo = new Group(); cen.grupo.add(grupo);
   const S = { itens: [], vivos: new Map(), t: 0, antigo: false };
+  const cacheRaia=criarCacheRaia(M,ctx=>prepararSantana(ctx,{poli:item('vila-santana').pts}));
   const Z = () => M.zonas, K = () => M.kml;
   const poly = (tipo) => K().lista(tipo).filter(e => e.geom === "Polygon").map(e => ({ e, pts: Z().mundoPts(e) }));
   const dentroDe = (P, Q) => { const c = centroide(aberto(Q)); return dentroPoli(aberto(P), c[0], c[1]); };
@@ -53,7 +56,7 @@ export function criarLugares(M){
         const dx = pt[0] - it.centro[0], dz = pt[1] - it.centro[1], dl = Math.hypot(dx, dz) || 1; it.chegada = { x: pt[0] + dx / dl * 22 * U, z: pt[1] + dz / dl * 22 * U, yaw: Math.atan2(-dx, -dz) }; }
       if(it.id === "vila-ouro-verde") it.chegada = { x: it.centro[0], z: it.centro[1], yaw: 0 }; });
   }
-  function desmonta(){ S.vivos.forEach(v => { v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); }); S.vivos.clear(); }
+  function desmonta(){cacheRaia.limpa(); S.vivos.delete('vila-santana'); S.vivos.forEach(v => { v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); }); S.vivos.clear(); }
 
   /* ---------- carga por proximidade ---------- */
   function distBB(it, J){ const b = it.bb, dx = Math.max(b[0] - J.x, 0, J.x - b[1]), dz = Math.max(b[2] - J.z, 0, J.z - b[3]); return Math.hypot(dx, dz); }
@@ -64,10 +67,10 @@ export function criarLugares(M){
     if(!J) return; S.t += dt;
     if(S.t > .5){ S.t = 0; const emAntigo = dentroAntigo(J.x, J.z)||noCorredorHistorico(M,J.x,J.z); S.itens.forEach(it => { const d = (it.id === "vila-santana" && emAntigo) ? 0 : distBB(it, J), v = S.vivos.get(it.id);      // dentro da área antiga a Vila Santana fica sempre viva: é ela que controla a época 1950
       if(S.antigo && (it.tipo === "vila" || it.tipo === "fabrica")){ if(v){ v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); S.vivos.delete(it.id); } return; }                       // no passado a vila e a fábrica nem existem: é só mata
-      if(!v && d < it.raio){ try{ const o = it.constroi(); grupo.add(o.g); S.vivos.set(it.id, { o, it }); if(M.terminal && it.id !== "praca-sequoia") console.info("Lugares: " + it.nome + " construído"); }catch(e){ console.warn("lugares:", it.id, e); } }
-      else if(v && d > it.raio * C.descargaFator){ v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); S.vivos.delete(it.id); } }); }
-    if(S.antigo && M.vegetacao){ S.focoT += dt; const f = M.vegetacao.base.antigoCfg.foco; if(f && S.focoT > 5 && Math.hypot(J.x - f[0], J.z - f[1]) > 260 * U){ S.focoT = 0; M.vegetacao.base.antigoCfg.foco = [J.x, J.z]; M.vegetacao.base.carrega(); M.vegetacao.arvores.regenera(); } }          // a mata do passado acompanha o jogador
-    S.vivos.forEach(v => v.o.tick(dt, J));
+      if(!v && d < it.raio){if(it.id==='vila-santana'){if(!cacheRaia.pronto){preparaRaia({prioridade:true}).catch(e=>console.warn('Raia:',e));return;}ativaRaia();return;} try{ const o = it.constroi(); grupo.add(o.g); S.vivos.set(it.id, { o, it }); if(M.terminal && it.id !== "praca-sequoia") console.info("Lugares: " + it.nome + " construído"); }catch(e){ console.warn("lugares:", it.id, e); } }
+      else if(v && d > it.raio * C.descargaFator){if(it.tipo==='praca'&&S.antigo&&estimaRecursos(v.o.g)<limiteCacheTemporal()/2){v.o.g.visible=false;return;}if(it.id==='vila-santana'){cacheRaia.suspende();S.vivos.delete(it.id);return;} v.o.dispose && v.o.dispose(); grupo.remove(v.o.g); descarta(v.o.g); S.vivos.delete(it.id); } }); }
+    if(S.antigo && M.vegetacao){ S.focoT += dt; const f = M.vegetacao.base.antigoCfg.foco; if(f && S.focoT > 5 && Math.hypot(J.x - f[0], J.z - f[1]) > 260 * U){ S.focoT = 0; M.vegetacao.base.antigoCfg.foco = [J.x, J.z]; M.vegetacao.solicitaRegeneracao(); } }          // a mata do passado acompanha o jogador
+    S.vivos.forEach(v => {if(v.it.tipo==='praca'&&S.antigo)return;v.o.g.visible=true;v.o.tick(dt,J);});
   }
 
   /* ---------- consultas para outros módulos ---------- */
@@ -106,9 +109,13 @@ export function criarLugares(M){
   const epoca = () => { if(M.futuro?.ativo())return "2071";if(M.ancestral?.ativo())return "1689-1700"; if(S.antigo) return "1950"; const v = vivo("vila-santana"); return v ? v.epoca() : "2026"; };
   /* ---------- o passado (portal violeta): vilas, Olaria e Cambará S/A viram mata densa, com o dobro de bichos do parque ---------- */
   const poligonosAntigos = () => ["vila", "olaria", "industrial", "fabrica"].flatMap(t => poly(t).map(q => aberto(q.pts)));
+  function preparaRaia(opc){if(!item('vila-santana')||!M.vegetacao)return Promise.reject(Error('KML da Raia indisponível'));return cacheRaia.prepara(opc);}
+  function ativaRaia(){const o=cacheRaia.ativa(),it=item('vila-santana');if(!S.vivos.has(it.id)){grupo.add(o.g);S.vivos.set(it.id,{o,it});}return o;}
+  function suspendeRaia(){cacheRaia.suspende();S.vivos.delete('vila-santana');}
+  function* preparaTemporal(J){for(const it of S.itens){if(it.id==='vila-santana'||S.antigo&&(it.tipo==='vila'||it.tipo==='fabrica'))continue;if(distBB(it,J)>=it.raio)continue;yield {fase:'lugar-chegada',id:it.id};const v=S.vivos.get(it.id);if(v){v.o.g.visible=true;continue;}const o=it.constroi();grupo.add(o.g);S.vivos.set(it.id,{o,it});}}
   function entraAntigo(x, z){ if(S.antigo) return false; S.antigo = true; S.focoT = 0; const L = poligonosAntigos();
-    if(M.vegetacao){ M.vegetacao.base.antigoCfg.lista = L; M.vegetacao.base.antigoCfg.foco = [x, z]; M.vegetacao.regenera(); } if(M.fauna && M.fauna.antigo) M.fauna.antigo.liga(L); return true; }
+    if(M.vegetacao){ M.vegetacao.base.antigoCfg.lista = L; M.vegetacao.base.antigoCfg.foco = [x, z]; M.vegetacao.solicitaRegeneracao(); } if(M.fauna && M.fauna.antigo) M.fauna.antigo.liga(L); return true; }
   function saiAntigo(){ if(!S.antigo) return false; S.antigo = false;
-    if(M.vegetacao){ M.vegetacao.base.antigoCfg.lista = null; M.vegetacao.base.antigoCfg.foco = null; M.vegetacao.regenera(); } if(M.fauna && M.fauna.antigo) M.fauna.antigo.desliga(); return true; }
-  return { S, epoca, entraAntigo, saiAntigo, poligonosAntigos, tick, monta, desmonta, refaz: monta, tecla, info, icones, ruasEntorno, naPraca, caronaDe, chegadaDe, item, vivo, vai, posDe, desliga: desmonta };
+    if(M.vegetacao){ M.vegetacao.base.antigoCfg.lista = null; M.vegetacao.base.antigoCfg.foco = null; M.vegetacao.solicitaRegeneracao(); } if(M.fauna && M.fauna.antigo) M.fauna.antigo.desliga(); return true; }
+  return { S, preparaRaia, ativaRaia, suspendeRaia, preparaTemporal, cacheRaia, epoca, entraAntigo, saiAntigo, poligonosAntigos, tick, monta, desmonta, refaz: monta, tecla, info, icones, ruasEntorno, naPraca, caronaDe, chegadaDe, item, vivo, vai, posDe, desliga: desmonta };
 }

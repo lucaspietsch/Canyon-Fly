@@ -1,3 +1,4 @@
+import {consome} from '../portal/trabalho.js';
 import {noCorredorHistorico} from '../historico/corredor.js';
 import { aplicaSepia } from "../sepia.js";
 import { Group, Mesh, InstancedMesh, BoxGeometry, CylinderGeometry, SphereGeometry, MeshStandardMaterial, Matrix4, Vector3, Quaternion, Euler } from "three";
@@ -5,8 +6,8 @@ import { placaLegivel, texPlacaHD } from "../../lib.js";
 import { U, LUGARES as C } from "../config.js";
 import { pedeSenha, temSenha, sessao } from "../seguranca/senha.js";
 import { aberto, dentroPoli, inset, mat } from "./util.js";
-import { criarHipica } from "./hipica.js";
-import { criarVilaSantana } from "./santana-vila.js";
+import { prepararHipica } from "./hipica.js";
+import { prepararVilaSantana } from "./santana-vila.js";
 
 /* ============================================================================================================
    RAIA (antiga Vila Santana, anos 1950; raia = hípica) — pórtico no ponto onde a estrada ENTRA no polígono "vila santana" do KML, portão trancado e passagem de época.
@@ -18,8 +19,10 @@ import { criarVilaSantana } from "./santana-vila.js";
 export const ID_SENHA = "vila-santana", CHAVE = "canyonfly:santana:aberta";
 const pi = Math.PI;
 
-export function criarSantana(M, { poli }){
+export function criarSantana(M,opts){return consome(prepararSantana(M,opts));}
+export function* prepararSantana(M, { poli }){
   const { cen } = M, G = new Group(), P = aberto(poli), E = M.estrada, Y = (x, z) => cen.relevo(x, z);
+  M.preparacao?.grupos.push(G);
   const S = { colisores: [], hotspots: [], aberta: false, anim: 0, epoca: "2026", t: 0, ultDentro: false };
   try{ S.aberta = localStorage.getItem(CHAVE) === "1"; }catch(_){ /* sem armazenamento */ }
   const grande = inset(P, -4 * U);                                                                          // área fechada: o polígono um pouco maior
@@ -66,10 +69,14 @@ export function criarSantana(M, { poli }){
   function abre(){ S.aberta = true; S.anim = 0; S.ultDentro=false; try{ localStorage.setItem(CHAVE, "1"); }catch(_){ /* sem armazenamento */ } if(M.terminal) M.terminal.msg("sobrenatural", "O portão da Raia se abre. O ar ao redor parece vir de outro tempo."); M.ctx.mostraAviso("Portão aberto"); if(M.missoes && M.missoes.emite) M.missoes.emite("santana:aberto", {}); }
   const tranca = () => { S.aberta = false; try{ localStorage.removeItem(CHAVE); }catch(_){ /* sem armazenamento */ } };
 
-  /* transição de época: cortina escura + tom sépia */
-  const cortina = document.createElement("div"); cortina.style.cssText = "position:absolute;inset:0;z-index:60;background:#d8c9a0;opacity:0;pointer-events:none;transition:opacity .9s;";
-  function mudaEpoca(e){ S.epoca = e; if(M.transformacao) M.transformacao.aoEpoca(e); if(M.ui && !cortina.parentNode) M.ui.appendChild(cortina); cortina.style.opacity = ".92"; setTimeout(() => { const el = M.renderer && M.renderer.domElement; if(el) el.style.filter = ""; aplicaSepia(e === "1950"); cortina.style.opacity = "0"; }, 700);
-    if(M.terminal) M.terminal.msg("sobrenatural", e === "1950" ? "Você cruza o pórtico: Raia, 1950 — dia de corrida na hípica." : "Você volta ao presente."); if(M.missoes && M.missoes.emite) M.missoes.emite("epoca", { epoca: e }); }
+  /* O portal controla uma única transição, sem outro timer/clarão na chegada. */
+  function mudaEpoca(e,{silencioso=false}={}){
+    if(S.epoca===e)return;S.epoca=e;M.transformacao?.aoEpoca(e);
+    const el=M.renderer?.domElement;if(el)el.style.filter='';aplicaSepia(e==='1950');
+    if(silencioso)return;
+    M.terminal?.msg('sobrenatural',e==='1950'?'Raia, 1950 — dia de corrida na hípica.':'Você volta ao presente.');
+    M.missoes?.emite('epoca',{epoca:e});
+  }
 
   /* polígonos do tempo antigo (KML): a época 1950 vale em todos eles, depois do pórtico (ou com operador logado) */
   function dentroAntigo(x, z){ const K = M.kml && M.kml.S; if(!K) return false; return noCorredorHistorico(M,x,z)||K.poligonos.some(e => (e.tipo === "olaria" || e.tipo === "industrial" || e.tipo === "fabrica" || (e.tipo === "vila" && /ouro|oswaldo/i.test(e.nome))) && dentroPoli(e.mundoPts || e.pts, x, z)); }
@@ -82,12 +89,12 @@ export function criarSantana(M, { poli }){
     if(dentro !== S.ultDentro || (S.epoca === "1950" && !S.aberta && !dentro)){ S.ultDentro = dentro; if(S.aberta || !dentro) mudaEpoca(dentro ? "1950" : "2026"); }
   }
   const dispose = () => { S.colisores.forEach(k => { const i = cen.colisores.indexOf(k); if(i >= 0) cen.colisores.splice(i, 1); }); S.hotspots.forEach(h => { const i = cen.hotspots.indexOf(h); if(i >= 0) cen.hotspots.splice(i, 1); });
-    const i = M.zonas.bloqueios.indexOf(bloq); if(i >= 0) M.zonas.bloqueios.splice(i, 1); const antigo = M.lugares && M.lugares.S.antigo, el = M.renderer && M.renderer.domElement; if(el && !antigo) el.style.filter = ""; if(!antigo) aplicaSepia(false); if(!antigo) S.epoca = "2026"; cortina.remove(); };
+    const i = M.zonas.bloqueios.indexOf(bloq); if(i >= 0) M.zonas.bloqueios.splice(i, 1);  };
   S.colisores.forEach(k => cen.colisores.push(k)); S.hotspots.forEach(h => cen.hotspots.push(h));
   /* RAIA: a hípica de 1950 (hipica.js) — a vila agora se chama Raia (pedido do Lucas) */
-  let hip = null; try{ hip = criarHipica(M); G.add(hip.g); }catch(err){ console.warn("raia/hípica:", err); }
-  /* a VILA SANTANA de 1950: ruas aleatórias de faroeste com pitada gaúcha (santana-vila.js), longe da pista */
-  let vila = null; try{ if(hip) { vila = criarVilaSantana(M, { poli: P, raia: [hip.chegada, hip.largada] }); G.add(vila.g); } }catch(err){ console.warn("vila santana:", err); }
+  yield {fase:'portico-raia'};
+  const hip = yield* prepararHipica(M);G.add(hip.g);
+  const vila = yield* prepararVilaSantana(M,{poli:P,raia:[hip.chegada,hip.largada]});G.add(vila.g);
   const tick0 = tick, dispose0 = dispose;
-  return { g: G, tick: (dt, J) => { tick0(dt, J); if(hip) hip.tick(dt, J); if(vila && vila.tick) vila.tick(dt, J); }, dispose: () => { dispose0(); if(hip) hip.dispose(); if(vila) vila.dispose(); }, hipica: () => hip, vila: () => vila, S, abre, tranca, interage, epoca: () => S.epoca, entrada: S.entrada };
+  return { g: G, tick: (dt, J) => { tick0(dt, J); if(hip) hip.tick(dt, J); if(vila && vila.tick) vila.tick(dt, J); }, dispose: () => { dispose0(); if(hip) hip.dispose(); if(vila) vila.dispose(); }, hipica: () => hip, vila: () => vila, S, abre, tranca, interage, mudaEpoca, epoca: () => S.epoca, entrada: S.entrada };
 }

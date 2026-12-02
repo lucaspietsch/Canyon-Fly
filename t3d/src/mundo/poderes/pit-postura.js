@@ -122,6 +122,7 @@ export function criarPosturaVooPit() {
     S,
     tick,
     reset,
+    prepara(J,prefs=PILOTAGEM_PADRAO){reset();tick(0,J,prefs);S.aero=J.voando?clamp((Math.abs(J.velocidadeMS||0)*3.6-40)/40,0,1):0;return tick(0,J,prefs);},
     get neutra() {
       return S.aero === 0 && S.roll === 0 && S.pitch === 0;
     },

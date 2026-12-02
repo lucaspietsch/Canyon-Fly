@@ -1,3 +1,4 @@
+import {estimaRecursos,limiteCacheTemporal} from '../portal/memoria.js';
 import {protegeEntornoParoquia} from './paroquia.js';
 import {criarCanteiroAvenida} from './canteiro-avenida.js';
 import {amostraRuas} from './ruas.js';
@@ -111,7 +112,7 @@ export function criarCidade(M){
   function descarta(g){ g.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.userData && o.userData.descartar) o.userData.descartar(); }); }
   function atualiza(J){
     Z.urbano.forEach(u => { const b = u.bb, dx = Math.max(b[0] - J.x, 0, J.x - b[1]), dz = Math.max(b[2] - J.z, 0, J.z - b[3]), d = Math.hypot(dx, dz), c = S.zonas.get(u.nome);
-      if(!c && d < C.cargaU){ const g = constroi(u); S.zonas.set(u.nome, g); grupo.add(g); } else if(c && d > C.descargaU){ grupo.remove(c); descarta(c); S.zonas.delete(u.nome); } });
+      if(!c && d < C.cargaU){ const g = constroi(u); S.zonas.set(u.nome, g); grupo.add(g); } else if(c && d > C.descargaU){if(M.lugares?.S.antigo&&u.tipo==='cidade'&&/cambar/i.test(u.nome)&&estimaRecursos(c)<limiteCacheTemporal()){c.visible=false;return;}grupo.remove(c); descarta(c); S.zonas.delete(u.nome); } });
   }
   /* silhueta de baixíssimo detalhe (massa urbana) para a cidade vista de longe; some quando a cidade de verdade é construída */
   const sil = new Map(), matSil = new MeshStandardMaterial({ color: 0xb9ad98, roughness: 1 });
@@ -119,9 +120,10 @@ export function criarCidade(M){
     Z.urbano.forEach(u => { const sh = new Shape(); u.poli.forEach((p, i) => (i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1]))); const g = new ExtrudeGeometry(sh, { depth: 16, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
       const m = new Mesh(g, matSil); m.position.y = elevBruta(u.centro[0], u.centro[1]) + (cen.campo.chao || -8.35) - 2; m.frustumCulled = true; sil.set(u.nome, m); grupo.add(m); }); }
   const refaz = () => { Z.platos.forEach(p => { p.y = undefined; }); S.zonas.forEach(g => { grupo.remove(g); descarta(g); }); S.zonas.clear(); silhuetas(); if(M.horizonte && M.horizonte.recalcula) M.horizonte.recalcula(); };
-  Z.aoMudar(refaz);
-  function tick(dt, J){ S.t += dt; if(!J || S.t < .6) return; S.t = 0; atualiza(J); sil.forEach((m, n) => { m.visible = !S.zonas.has(n); }); }
+  Z.aoMudar((estado,anterior)=>{if(anterior===undefined)refaz();});
+  function tick(dt, J){ S.t += dt; if(!J || S.t < .6) return; S.t = 0; atualiza(J); S.zonas.forEach(g=>{if(!M.lugares?.S.antigo)g.visible=true;}); sil.forEach((m, n) => { m.visible = !S.zonas.has(n); }); }
+  function* preparaTemporal(J){for(const u of Z.urbano){const b=u.bb,d=Math.hypot(Math.max(b[0]-J.x,0,J.x-b[1]),Math.max(b[2]-J.z,0,J.z-b[3]));if(d>=C.cargaU)continue;yield {fase:'terreno-chegada',nome:u.nome};let g=S.zonas.get(u.nome);if(!g){g=constroi(u);S.zonas.set(u.nome,g);grupo.add(g);}g.visible=true;}}
   const pontosHorizonte = () => { const L = []; Z.urbano.forEach(u => { u.poli.forEach((p, i) => { if(i % 2 === 0) L.push([p[0], p[1], elevBruta(p[0], p[1])]); }); L.push([u.centro[0], u.centro[1], elevBruta(u.centro[0], u.centro[1])]); }); return L; };
   const destino = (u) => [u.praca[0], u.praca[1] - 0];
-  return { tick, refaz, rel, peso, elevBruta, pontosHorizonte, destino, info: () => "Cidade: " + Z.urbano.map(u => u.nome + (S.zonas.has(u.nome) ? " (carregada)" : "")).join(" · "), S };
+  return { tick, refaz, preparaTemporal, rel, peso, elevBruta, pontosHorizonte, destino, info: () => "Cidade: " + Z.urbano.map(u => u.nome + (S.zonas.has(u.nome) ? " (carregada)" : "")).join(" · "), S };
 }

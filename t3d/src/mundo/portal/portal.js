@@ -1,3 +1,4 @@
+import {criarViagemTemporal} from './viagem.js';
 import { aplicaSepia } from "../sepia.js";
 import {progressoPinheirais} from '../../../../data/missoes/pinheirais.js';
 import { Group, Mesh, TorusGeometry, CircleGeometry, SphereGeometry, ShaderMaterial, MeshBasicMaterial, PointLight, Points, PointsMaterial, BufferGeometry, Float32BufferAttribute, AdditiveBlending, DoubleSide, Color } from "three";
@@ -51,8 +52,8 @@ export function criarPortal(M){
     /* brilho hexagonal no chão */
     const chaoM = new MeshBasicMaterial({ color: PORTAL.cor, ...add, opacity: .3, side: DoubleSide }), base = new Mesh(new CircleGeometry(R * 1.3, 6), chaoM); base.rotation.x = -Math.PI / 2; base.position.y = .08 * U; g.add(base);
     const luz = new PointLight(PORTAL.cor, 3, 45 * U); luz.position.set(0, R, 1.2 * U); g.add(luz);
-    g.position.set(x, chao(x, z), z); g.rotation.y = yaw; M.cen.grupo.add(g);
-    const o = { g, x, z, rotulo, t: Math.random() * 10, anim(dt){ o.t += dt; const t = o.t; mat.uniforms.t.value = t;
+    g.position.set(x, chao(x, z)+(opc.elevacao||0), z); g.rotation.y = yaw; M.cen.grupo.add(g);
+    const o = { g, x, z, elevacao:opc.elevacao||0, rotulo, t: Math.random() * 10, anim(dt){ o.t += dt; const t = o.t; mat.uniforms.t.value = t;
         aneis[0].rotation.z = gb + (opc.R ? 0 : t * .6); aneis[1].rotation.z = gb - t * 1.1; aneis[2].rotation.z = gb + t * .35; aneis[3].rotation.z = gb - t * .2;
         const pul = 1 + .05 * Math.sin(t * 3.2); centro.scale.set(pul, pul, 1); aneis[3].material.opacity = .12 + .1 * Math.sin(t * 3.2); chaoM.opacity = .22 + .14 * Math.sin(t * 3.2);
         luz.intensity = 2.8 + 1.2 * Math.sin(t * 3.2); luz.color.copy(verde).lerp(ouro, .5 + .5 * Math.sin(t * 1.3));
@@ -64,12 +65,6 @@ export function criarPortal(M){
     return o;
   }
   const remove = (k) => { if(S[k]){ S[k].dispose(); S[k] = null; } };
-
-  /* cortina verde-dourada (favo) ao atravessar */
-  function cortina(ms, fn){
-    const u = M.ui; if(!u){ fn(); return; } if(!S.cortina){ S.cortina = document.createElement("div"); S.cortina.style.cssText = "position:absolute;inset:0;z-index:80;background:radial-gradient(circle,#fff2c0 0%,#ffb83a 18%,#1f9e4e 55%,#03200f 100%);opacity:0;pointer-events:none;transition:opacity .7s;"; }
-    if(!S.cortina.parentNode) u.appendChild(S.cortina); requestAnimationFrame(() => { S.cortina.style.opacity = "1"; }); setTimeout(() => { fn(); setTimeout(() => { S.cortina.style.opacity = "0"; }, 250); }, ms);
-  }
 
   /* ---------- abre um portal de ida à frente do jogador ---------- */
   function abre(opc={}){
@@ -92,22 +87,9 @@ export function criarPortal(M){
   function entra(opc={}){
     if(!opc.livre&&!progressoPinheirais(M.missoes?.S.prog.concl).passado&&!(opc.debug&&M.opts?.debug))return false;
     if(S.viajando) return false; const dst = destinoPassado(); if(!dst){ msg("info", "O portal vibra, mas o KML ainda não trouxe as vilas."); return false; }
-    S.viajando = true; msg("sobrenatural", "Você atravessa o portal. O tempo gira ao redor.");
-    cortina(800, () => {
-      remove("p"); M.lugares.entraAntigo(dst.x, dst.z); M.ctx.teleporta(dst.x, dst.z); const J = M.jogador(); if(M.H.andarMod && M.H.andarMod.colocar) M.H.andarMod.colocar(dst.x, dst.z, dst.yaw + Math.PI);
-      setTimeout(() => { const j = M.jogador(); if(j && !S.volta){ const x = j.x + Math.sin(j.yaw) * 10 * U + Math.cos(j.yaw) * 5 * U, z = j.z + Math.cos(j.yaw) * 10 * U - Math.sin(j.yaw) * 5 * U; S.volta = constroi(x, z, Math.atan2(j.x - x, j.z - z), "volta"); }
-        msg("sobrenatural", "Raia, 1950. A mata cobre tudo; os bichos andam sem medo da estrada. O portal de volta brilha atrás de você."); M.ctx.mostraAviso("1950 — Raia"); if(M.missoes && M.missoes.emite) M.missoes.emite("portal:passado", {}); S.viajando = false; }, 600);
-    });
-    return true;
+    S.prontoPromise=viagem.executa(true);return true;
   }
-  function volta(){
-    if(S.viajando) return false; S.viajando = true; msg("sobrenatural", "Você volta pelo portal. O presente te recebe.");
-    cortina(800, () => {
-      remove("volta"); M.lugares.saiAntigo(); const it = M.lugares.item("praca") || M.lugares.item("praca-sequoia"), c = it && (it.chegada || { x: it.centro[0], z: it.centro[1], yaw: 0 });
-      if(c){ M.ctx.teleporta(c.x, c.z); if(M.H.andarMod && M.H.andarMod.colocar) M.H.andarMod.colocar(c.x, c.z, (c.yaw || 0) + Math.PI); }
-      const el = M.renderer && M.renderer.domElement; if(el) el.style.filter = ""; aplicaSepia(false); setTimeout(() => { M.ctx.mostraAviso("De volta ao presente"); S.viajando = false; }, 500); });
-    return true;
-  }
+  function volta(){if(S.viajando||!M.lugares.S.antigo)return false;S.prontoPromise=viagem.executa(false);return true;}
 
   /* ---------- portal na Rua Coberta (sempre aberto) + início do jogo na praça ---------- */
   function abreNaCoberta(){
@@ -131,15 +113,20 @@ export function criarPortal(M){
     if(M.dia1 && M.dia1.S && M.dia1.S.abertura) return; if(M.personagens.S.tela || (M.andando && !M.andando())) return;
     S.escolhaPendente = false; try{ M.personagens.abreTela(); }catch(err){ console.warn("escolha inicial:", err); }
   }
+  const viagem=criarViagemTemporal(M,{S,constroi,remove,destinoPassado,msg,abreNaCoberta});
+  let preTentado=false;
   function tick(dt, J){
+    if(!preTentado&&M.lugares?.item('vila-santana')&&M.vegetacao){preTentado=true;viagem.precarrega().catch(e=>{S.erroPreparo=String(e.message||e);});}
+    if(J&&S.p&&!S.viajando&&Math.hypot(J.x-S.p.x,J.z-S.p.z)<90*U)viagem.precarrega(true).catch(()=>{});
+
     if(PORTAL.naCoberta){ inicioNaPraca(J); escolhaInicial(); if(!S.p && M.ruaCoberta && !(M.lugares && M.lugares.S.antigo)) abreNaCoberta(); if(S.p && S.p.coberta && !M.ruaCoberta){ remove("p"); } }
     if(!PORTAL.naCoberta&&J&&!S.oferecido&&!M.lugares.S.antigo&&!M.ancestral?.ativo()&&progressoPinheirais(M.missoes?.S.prog.concl).passado)abre();
     for(const k of ["p", "volta"]){ const o = S[k]; if(!o) continue; o.anim(dt); if(!J || S.viajando) continue; const d = Math.hypot(J.x - o.x, J.z - o.z);
       if(o.coberta){ const rx = J.x - o.x, rz = J.z - o.z, ao = rx * o.coberta.dx + rz * o.coberta.dz, lat = Math.abs(-rx * o.coberta.dz + rz * o.coberta.dx); if(Math.abs(ao) < 1.6 * U && lat < o.coberta.R * .85) entra({ debug: true, livre: true }); continue; }
-      if(d < PORTAL.gatilhoM * U){ if(k === "p") entra(); else volta(); return; }
+      if(d < PORTAL.gatilhoM * U && Math.abs(J.y+(M.transformacao?.S.alt||0)-o.g.position.y)<PORTAL.alturaM*U){ if(k === "p") entra(); else volta(); return; }
       if(k === "p" && !o.coberta && d > PORTAL.sumirLongeM * U){ remove("p"); msg("info", "O portal-favo se fecha. Escolha o personagem de novo para abri-lo."); } }
     /* o sépia do passado fica ligado enquanto durar */
     if(M.lugares && M.lugares.S.antigo){ const el = M.renderer && M.renderer.domElement; if(el && /sepia/.test(el.style.filter)) el.style.filter = ""; aplicaSepia(true); }
   }
-  return { fechaIda:()=>remove("p"),abre, aoEscolher, entra, volta, tick, S, desliga(){ remove("p"); remove("volta"); if(S.cortina) S.cortina.remove(); } };
+  return { liga(){preTentado=false;viagem.liga();},precarrega:viagem.precarrega,quadroRenderizado:viagem.quadroRenderizado,aoQuadro:viagem.aoQuadro,fechaIda:()=>remove("p"),abre, aoEscolher, entra, volta, tick, S, desliga(){ viagem.desliga();remove("p"); remove("volta"); if(S.cortina) S.cortina.remove(); } };
 }

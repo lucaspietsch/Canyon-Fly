@@ -26,7 +26,8 @@ export function criarRastrosPit(G){
    for(let i=1;i<h.length;i++){for(const q of [h[i-1],h[i]]){pos.set([q.x,q.y,q.z],n*3);const c=Math.min(1,(1-i/N)*(.35+forca*.5));cores.set([c*.48,c*.65,c],n*3);n++;}}}
   geo.setDrawRange(0,n);geo.attributes.position.needsUpdate=geo.attributes.color.needsUpdate=true;material.opacity=.3+Math.min(1,forca)*.55;
  }
+ function semeia(A,pecas,yaw,dist){for(let j=0;j<4;j++){const h=historico[j];h.length=0;pecas[j].g.getWorldPosition(p);for(let i=0;i<12;i++)h.push(new Vector3(p.x-Math.sin(yaw)*dist*i/12,p.y,p.z-Math.cos(yaw)*dist*i/12));}tick(0,A,pecas,320,false,true,yaw);}
  function impacto(p){onda(p,0,2);explosao(p,2);sonic=false;historico.forEach(h=>h.length=0);}
  function dispose(){[linhas,capa,...ondas.map(o=>o.g),...explosoes.map(o=>o.g)].forEach(o=>{o.removeFromParent();o.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});});}
- return{tick,impacto,dispose,linhas,ondas,explosoes,capa,vapor};
+ return{tick,impacto,semeia,dispose,linhas,ondas,explosoes,capa,vapor};
 }

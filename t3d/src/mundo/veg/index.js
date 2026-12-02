@@ -19,7 +19,27 @@ export function criarVegetacao(M, vento){
   const placas = criarPlacas(M, base, turfeira);
   const partes = [turfeira, capim, arvores, samambaias, { regenera(){ passarelas.gera(); placas.gera(); }, info: () => placas.info() }];
   function regenera(){ base.carrega(); partes.forEach(p => p.regenera && p.regenera()); }
-  function tick(dt, J, E){ partes.forEach(p => p.tick && p.tick(dt, J, E)); }
+  let suja=false, preparando=null, revisao=0;
+  function solicitaRegeneracao(){suja=true;revisao++;}
+  function* prepararEpoca(){
+    const rev=revisao;suja=false;
+    base.carrega();yield {fase:'poligonos-vegetacao'};
+    yield* arvores.preparar();
+    capim.regenera();yield {fase:'capim'};
+    yield* samambaias.preparar();
+    if(rev!==revisao)suja=true;
+  }
+  function preparaEpoca(){
+    if(preparando)return preparando.then(()=>suja?preparaEpoca():undefined);
+    const fila=M.filaTemporal;
+    if(!fila){for(const q of prepararEpoca())void q;return Promise.resolve();}
+    preparando=fila.adiciona(prepararEpoca(),{id:'vegetacao-temporal',prioridade:!!M.transicaoTemporal}).finally(()=>{preparando=null;});return preparando;
+  }
+  function tick(dt, J, E){
+    // As exclusões de pista e vila são agrupadas em uma única atualização.
+    if(suja&&!preparando&&!M.preparandoRaia)preparaEpoca().catch(e=>console.warn('vegetação temporal:',e));
+    partes.forEach(p => p.tick && p.tick(dt, J, E));
+  }
   /* turfeira / nascente / sapinho a até ~20 m: o guia explica */
   const U2 = 2.94;
   function lugarPerto(x, z){
@@ -30,5 +50,5 @@ export function criarVegetacao(M, vento){
     for(const q of placas.lista()) if(Math.hypot(q.x - x, q.z - z) < 20 * U2) return { tipo: "turfeira", x: q.x, z: q.z };
     return null;
   }
-  return { lugarPerto, base, capim, arvores, samambaias, turfeira, passarelas, placas, tick, regenera, adiciona: (p) => partes.push(p), tipoEm: base.tipoEm, fatorMata: base.fatorMata, qualidade: Q, info: () => partes.map(p => p.info && p.info()).filter(Boolean).join(" · ") };
+  return { lugarPerto, base, capim, arvores, samambaias, turfeira, passarelas, placas, tick, regenera, solicitaRegeneracao, preparaEpoca, adiciona: (p) => partes.push(p), tipoEm: base.tipoEm, fatorMata: base.fatorMata, qualidade: Q, info: () => partes.map(p => p.info && p.info()).filter(Boolean).join(" · ") };
 }

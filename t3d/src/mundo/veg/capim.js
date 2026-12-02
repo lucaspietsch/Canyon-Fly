@@ -110,5 +110,6 @@ export function criarCapim(M, base, vento){
     for(; k < 16; k++) P[k].set(0, 0, 0, 0);
   }
   const limpa = () => { cache.clear(); atual = null; ultC = [1e9, 1e9]; mesh.count = 0; };
-  return { tick, limpa, mesh, info: () => "Capim: " + mesh.count + " tufos (" + Q.nome + ")", regenera: limpa };
+  function* preparaPerto(J){ultC=[J.x,J.z];planeja(J);fila=atual.filter(c=>!cache.has(chaveT(c.cx,c.cz,c.tier)));while(fila.length&&fila[0].d<60*U+CH){yield {fase:'capim-proximo'};const c=fila.shift(),k=chaveT(c.cx,c.cz,c.tier);cache.set(k,gera(c.cx,c.cz,c.tier));}dirty=true;monta();}
+  return { tick, limpa, mesh, preparaPerto, info: () => "Capim: " + mesh.count + " tufos (" + Q.nome + ")", regenera: limpa };
 }

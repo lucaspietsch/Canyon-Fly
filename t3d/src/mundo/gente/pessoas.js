@@ -1,3 +1,4 @@
+import {consome} from '../portal/trabalho.js';
 import { InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, Matrix4, Color, DataTexture, RGBAFormat, RepeatWrapping, DynamicDrawUsage, CylinderGeometry, BoxGeometry, Vector3 } from "three";
 import {perfilCorpo, criarGeometriasPessoas } from "./geometrias.js";
 import { texLogo, LOGO_ASPECTO } from "../icmbio/logo.js";
@@ -16,25 +17,27 @@ const std = (o = {}) => new MeshStandardMaterial({ roughness: .92, metalness: 0,
 const LOGO_PEITO_W = .52, LOGO_COSTAS_W = 1.2;
 const tagMat = (t, l) => new MeshBasicMaterial({ map: texTag(t, l), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 
-export function criarPessoas(pai, MAX,opcoes={}){
+export function criarPessoas(pai,MAX,opcoes={}){return consome(prepararPessoas(pai,MAX,opcoes));}
+export function* prepararPessoas(pai, MAX,opcoes={}){
   const proprio=[];const geo={...GEO};
   if(opcoes.pilcha){geo.lenco=new BoxGeometry(.18,.58,.08).translate(0,3.85,.49);geo.guaiaca=new CylinderGeometry(.78,.78,.22,12).scale(1,1,.7).translate(0,2.45,0);proprio.push(geo.lenco,geo.guaiaca);}
   if(opcoes.fumo){geo.cigarro=new CylinderGeometry(.025,.025,.30,6);geo.cigarro.rotateX(Math.PI/2);proprio.push(geo.cigarro);}if(opcoes.pilcha){geo.perna=perfilCorpo([[-1.2,0,0],[-1.12,.23,.23],[-.8,.39,.37],[-.4,.43,.40],[0,.28,.29],[.08,0,0]],16);proprio.push(geo.perna);}
 
   const mk = (geo, { material = std(), sombra = false, n = MAX } = {}) => { const im = new InstancedMesh(geo, material, n); im.instanceMatrix.setUsage(DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.castShadow = sombra; im.setColorAt(0, new Color(1, 1, 1)); im.instanceColor.setUsage(DynamicDrawUsage); pai.add(im); return im; };
   const dados=new Uint8Array(64*64*4);for(let i=0;i<64*64;i++){const v=240+((i*37+(i>>6)*17)%15);dados.set([v,v,v,255],i*4);}const trama=new DataTexture(dados,64,64,RGBAFormat);trama.wrapS=trama.wrapT=RepeatWrapping;trama.repeat.set(3,3);trama.needsUpdate=true;const tecido=()=>std({map:trama,bumpMap:trama,bumpScale:.003});
+  function* instancia(nome,geo,opts){yield {fase:'instancias-publico',peca:nome};return mk(geo,opts);}
   const IM = {
-    perna: mk(geo.perna, { sombra: true, n: MAX * 2 }), canela: mk(geo.canela, { sombra: true, n: MAX * 2 }), bota: mk(geo.bota, { n: MAX * 2 }), tronco: mk(geo.tronco, { sombra: true,material:tecido() }), colete: mk(geo.colete), braco: mk(geo.braco, { sombra: true, n: MAX * 2 }), antebraco: mk(geo.antebraco, { sombra: true, n: MAX * 2 }), mao: mk(geo.mao, { n: MAX * 2 }),
-    cabeca: mk(geo.cabeca, { sombra: true }), pescoco: mk(geo.pescoco), rosto: mk(geo.rosto, { material: std({ vertexColors: true, roughness: .72 }) }), cabelo: mk(geo.cabelo), rabo: mk(geo.rabo), chapeu: mk(geo.chapeu), bone: mk(geo.bone), mochila: mk(geo.mochila,{material:tecido()}), garrafa: mk(geo.garrafa), bastao: mk(geo.bastao),
-    jaqueta:mk(geo.jaqueta,{material:tecido()}),alcas:mk(geo.alcas,{material:tecido()}),fecho:mk(geo.fecho,{material:std({color:0xbfc4b8,metalness:.3})}),gorro:mk(geo.gorro,{material:tecido()}),camera:mk(geo.camera,{material:std({vertexColors:true,roughness:.55})}),
-    celular: mk(geo.celular, { material: std({ color: 0x15171a, roughness: .3 }) }), binoculo: mk(geo.binoculo, { material: std({ color: 0x222426 }) }), prancheta: mk(geo.prancheta), radio: mk(geo.radio, { material: std({ color: 0x1b1c1e }) }),
-    logoCostas: mk(geo.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) }),
-    capacete: mk(geo.capacete, { material: std({ color: 0xffffff, roughness: .25, metalness: .1 }) }),
-    faixa: mk(geo.faixa, { material: new MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .3, emissive: 0x2a2a2a }), n: MAX * 8 }),
-    tagCostasBomb: mk(geo.logo, { material: tagMat("bomb", "costas"), n: 6 }), tagPeitoBomb: mk(geo.logo, { material: tagMat("bomb", "peito"), n: 6 }),
-    tagCostasResg: mk(geo.logo, { material: tagMat("resg", "costas"), n: 10 }), tagPeitoResg: mk(geo.logo, { material: tagMat("resg", "peito"), n: 10 }),
-    tagCostasEnf: mk(geo.logo, { material: tagMat("enf", "costas"), n: 10 }), tagPeitoEnf: mk(geo.logo, { material: tagMat("enf", "peito"), n: 10 }),
-    logoPeito: mk(geo.logo, { material: new MeshBasicMaterial({ map: texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) })
+    perna:yield* instancia('perna',geo.perna, { sombra: true, n: MAX * 2 }), canela:yield* instancia('canela',geo.canela, { sombra: true, n: MAX * 2 }), bota:yield* instancia('bota',geo.bota, { n: MAX * 2 }), tronco:yield* instancia('tronco',geo.tronco, { sombra: true,material:tecido() }), colete:yield* instancia('colete',geo.colete), braco:yield* instancia('braco',geo.braco, { sombra: true, n: MAX * 2 }), antebraco:yield* instancia('antebraco',geo.antebraco, { sombra: true, n: MAX * 2 }), mao:yield* instancia('mao',geo.mao, { n: MAX * 2 }),
+    cabeca:yield* instancia('cabeca',geo.cabeca, { sombra: true }), pescoco:yield* instancia('pescoco',geo.pescoco), rosto:yield* instancia('rosto',geo.rosto, { material: std({ vertexColors: true, roughness: .72 }) }), cabelo:yield* instancia('cabelo',geo.cabelo), rabo:yield* instancia('rabo',geo.rabo), chapeu:yield* instancia('chapeu',geo.chapeu), bone:yield* instancia('bone',geo.bone), mochila:yield* instancia('mochila',geo.mochila,{material:tecido()}), garrafa:yield* instancia('garrafa',geo.garrafa), bastao:yield* instancia('bastao',geo.bastao),
+    jaqueta:yield* instancia('jaqueta',geo.jaqueta,{material:tecido()}),alcas:yield* instancia('alcas',geo.alcas,{material:tecido()}),fecho:yield* instancia('fecho',geo.fecho,{material:std({color:0xbfc4b8,metalness:.3})}),gorro:yield* instancia('gorro',geo.gorro,{material:tecido()}),camera:yield* instancia('camera',geo.camera,{material:std({vertexColors:true,roughness:.55})}),
+    celular:yield* instancia('celular',geo.celular, { material: std({ color: 0x15171a, roughness: .3 }) }), binoculo:yield* instancia('binoculo',geo.binoculo, { material: std({ color: 0x222426 }) }), prancheta:yield* instancia('prancheta',geo.prancheta), radio:yield* instancia('radio',geo.radio, { material: std({ color: 0x1b1c1e }) }),
+    logoCostas:yield* instancia('logoCostas',geo.logo, { material: new MeshBasicMaterial({ map: opcoes.pilcha?null:texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) }),
+    capacete:yield* instancia('capacete',geo.capacete, { material: std({ color: 0xffffff, roughness: .25, metalness: .1 }) }),
+    faixa:yield* instancia('faixa',geo.faixa, { material: new MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .3, emissive: 0x2a2a2a }), n: MAX * 8 }),
+    tagCostasBomb:yield* instancia('tagCostasBomb',geo.logo, { material: opcoes.pilcha?std():tagMat("bomb", "costas"), n: 6 }), tagPeitoBomb:yield* instancia('tagPeitoBomb',geo.logo, { material: opcoes.pilcha?std():tagMat("bomb", "peito"), n: 6 }),
+    tagCostasResg:yield* instancia('tagCostasResg',geo.logo, { material: opcoes.pilcha?std():tagMat("resg", "costas"), n: 10 }), tagPeitoResg:yield* instancia('tagPeitoResg',geo.logo, { material: opcoes.pilcha?std():tagMat("resg", "peito"), n: 10 }),
+    tagCostasEnf:yield* instancia('tagCostasEnf',geo.logo, { material: opcoes.pilcha?std():tagMat("enf", "costas"), n: 10 }), tagPeitoEnf:yield* instancia('tagPeitoEnf',geo.logo, { material: opcoes.pilcha?std():tagMat("enf", "peito"), n: 10 }),
+    logoPeito:yield* instancia('logoPeito',geo.logo, { material: new MeshBasicMaterial({ map: opcoes.pilcha?null:texLogo("branco"), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }) })
   };
   if(opcoes.pilcha)for(const k of ['tronco','perna','canela','braco','antebraco','colete'])IM[k].material.userData.semSepia=true;
   if(opcoes.pilcha){IM.lenco=mk(geo.lenco);IM.guaiaca=mk(geo.guaiaca);}

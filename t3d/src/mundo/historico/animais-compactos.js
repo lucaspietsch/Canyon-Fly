@@ -7,7 +7,7 @@ export function compactaAnimal(q){
  function junta(p,ignora=[]){p.updateWorldMatrix(true,true);const inv=new Matrix4().copy(p.matrixWorld).invert(),gs=[],rem=[];
   p.traverse(o=>{if(!o.isMesh)return;for(let a=o.parent;a&&a!==p;a=a.parent)if(ignora.includes(a))return;if(ignora.includes(o))return;
    const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(new Matrix4().multiplyMatrices(inv,o.matrixWorld));const c=o.material.color,colors=[];for(let k=0;k<g.attributes.position.count;k++)colors.push(c.r,c.g,c.b);g.setAttribute('color',new Float32BufferAttribute(colors,3));g.deleteAttribute('uv');gs.push(g);rem.push(o);
-  });if(!gs.length)return;const merged=mergeGeometries(gs);gs.forEach(g=>g.dispose());const old=new Set();rem.forEach(o=>{old.add(o.geometry);o.removeFromParent();});old.forEach(g=>g.dispose());p.add(new Mesh(merged,mat));
+  });if(!gs.length)return;const merged=mergeGeometries(gs);gs.forEach(g=>g.dispose());const old=new Set();rem.forEach(o=>{old.add(o.geometry);o.removeFromParent();});old.forEach(g=>{if(!g.userData.compartilhada)g.dispose();});p.add(new Mesh(merged,mat));
  }
  junta(raiz,[...q.pernas,...(q.preserva||[])]);for(const p of q.preserva||[])junta(p);q.pernas.forEach((p,i)=>{junta(p,[q.joelhos[i]]);junta(q.joelhos[i]);});originais.forEach(m=>m.dispose());return q;
 }

@@ -44,7 +44,11 @@ export function criarVooPit(M,ativo){
   if(!protegido&&Math.abs(vel)/U*3.6>=120&&S.t>S.imuneAte){S.mortes++;S.imuneAte=S.t+2;M.status?.dano(M.status.vidaMax());M.status?.cura(M.status.vidaMax());M.missoes?.emite?.('pit:colisao',{x:hit.ponto.x,y:hit.ponto.y,z:hit.ponto.z,mortes:S.mortes});M.ctx?.mostraAviso('Colisão em alta velocidade · Pit renasceu em voo no local');M.poderes?.pit.vooPoderes.impacto?.(hit.ponto);}
   S.absolutaY=hit.y;S.automatico=false;S.decolando=false;S.fase="voo";S.verticalMS=0;S.teclas.clear();return hit;
  }
+ function chegadaTemporal({y,piso}){
+  if(!ativo())return false;limpa();S.voando=true;S.fase='voo';S.faseT=0;S.decolando=false;S.potencia=1;S.absolutaY=y;S.alvoY=y;S.alturaM=Math.max(PIT_MOBILIDADE.minAlturaM,(y-piso)/U);S.origem=[M.jogador().x,M.jogador().z];
+  M.transformacao.S.alt=M.transformacao.S.alvoAlt=S.alturaM*U;return true;
+ }
  function desliga(){if(S.voando)pousa(true);S.voando=false;limpa();}
  function dispose(){desliga();eventos.dispose();if(typeof window!=='undefined'){window.removeEventListener('keyup',cima,true);window.removeEventListener('blur',limpa);document.removeEventListener('visibilitychange',oculta);}}
- return{S,eventos,voo,altura,subindo,deslocamento,tecla,limpa,desliga,dispose,preparaTurbo,voando:()=>S.voando&&ativo(),turbo,velocidade:(corre,espaco=false,turboLigado=turbo())=>(espaco&&turboLigado?PIT_MOBILIDADE.maxKMH/3.6:corre?PIT_MOBILIDADE.turboMS:PIT_MOBILIDADE.vooMS)*U};
+ return{S,eventos,voo,altura,chegadaTemporal,subindo,deslocamento,tecla,limpa,desliga,dispose,preparaTurbo,voando:()=>S.voando&&ativo(),turbo,velocidade:(corre,espaco=false,turboLigado=turbo())=>(espaco&&turboLigado?PIT_MOBILIDADE.maxKMH/3.6:corre?PIT_MOBILIDADE.turboMS:PIT_MOBILIDADE.vooMS)*U};
 }

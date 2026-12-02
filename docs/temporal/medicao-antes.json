@@ -1,0 +1,14 @@
+{
+  "arvoresPrimeiraMS": 94.80303499999997,
+  "regeneracoesMS": [
+    100.24532800000003,
+    62.72448499999996,
+    54.60286400000001
+  ],
+  "sequenciaTresMS": 217.572677,
+  "cavalos14MS": 90.884569,
+  "geometrias": 410,
+  "bytesGeometria": 4035712,
+  "heapBytes": 52708256,
+  "nota": "Node CPU/Three; não mede GPU, FPS ou iPhone"
+}

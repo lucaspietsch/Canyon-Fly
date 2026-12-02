@@ -82,6 +82,15 @@ export function criarPitVoo(M, X, P){
     else{rotSuave(A.bD.pv,-.15,0,-.55,dt);rotSuave(A.bE.pv,-.15,0,.55,dt);rotSuave(A.bD.co,-.3,0,0,dt);rotSuave(A.bE.co,-.3,0,0,dt);}
     const kmh=Math.hypot((J.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia;auraVis(S.aura||turbo);animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J.yaw||0);
   }
+  function preparaChegadaTemporal(){
+    // Inicializa a pose sem deslocar a física nem alterar a câmera; o primeiro frame já é aerodinâmico.
+    const A=rig(),J=J0();if(!A||!J)return;
+    pose(0);const y=J.y+(M.transformacao?.S.alt||0);
+    postura.prepara({x:J.x/U,y:y/U,z:J.z/U,yaw:J.yaw,voando:true,velocidadeMS:(J.vel||0)/U,verticalMS:0,fase:'voo',decolando:false},M.H.andarMod.pilotagem?.()||lePilotagem());
+    pose(0);A.av.updateMatrixWorld(true);
+    // Pré-preenche o rastro a partir dos propulsores reais, sem alocação de partículas novas.
+    rastros.semeia?.(A,S.jatos.peças,J.yaw||0,8*U);
+  }
   function retornaPose(dt){if(!S.animandoVoo)return;if(M.personagens?.ativo!=='pit'){limpaPostura();return;}pose(dt);jatosVis(0);auraVis(false);}
 
   /* ---------- Q: enxame de 50 microdrones-mosca explosivos ---------- */
@@ -201,5 +210,5 @@ export function criarPitVoo(M, X, P){
     vel.dataset.estagio=P.mobilidade.turbo()&&M.H?.andarMod?.teclas?.has('Space')?'mach3':M.H?.andarMod?.teclas?.has('Space')?'aceleracao':'normal';vel.querySelector("[data-n]").textContent = Math.round(kmh); if(kmh>=1200&&!rompeuSom){P.mobilidade.eventos.emite('onda:choque',{kmh});rompeuSom=true;}if(kmh<1100)rompeuSom=false;vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 40) + "%"; }
   function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
   function dispose(){limpaPostura();energiaGeo.dispose();energia.material.dispose();ar.geometry.dispose();ar.material.dispose();rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
-  return { S,postura,retornaPose,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
+  return { S,preparaChegadaTemporal,postura,retornaPose,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
 }

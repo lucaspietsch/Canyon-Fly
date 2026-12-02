@@ -1,18 +1,20 @@
+import {consome} from '../portal/trabalho.js';
 import {Points,PointsMaterial,BufferGeometry,Float32BufferAttribute} from 'three';
-import {criarPessoas} from '../gente/pessoas.js';
-import {criarGaucho,PILCHAS} from '../historico/gauchos.js';
+import {prepararPessoas} from '../gente/pessoas.js';
+import {prepararGaucho,PILCHAS} from '../historico/gauchos.js';
 import {apoiaPes} from '../superficie.js';
 import {U} from '../config.js';
 
 // Público distante em instâncias; só quatro moradores próximos usam o rig completo.
-export function criarPublicoRaia(M,G,{P,Y,oc,yaw}){
+export function criarPublicoRaia(M,G,opts){return consome(prepararPublicoRaia(M,G,opts));}
+export function* prepararPublicoRaia(M,G,{P,Y,oc,yaw}){
  const posFumo=new Float32Array(12*3),geoFumo=new BufferGeometry();posFumo.fill(-99999);geoFumo.setAttribute("position",new Float32BufferAttribute(posFumo,3));const fuma=new Points(geoFumo,new PointsMaterial({color:0xb5b8ba,size:.17*U,transparent:true,opacity:.23,depthWrite:false}));fuma.frustumCulled=false;G.add(fuma);
- const render=criarPessoas(G,44,{pilcha:true,fumo:true}),pessoas=[],hots=[];let tempo=0;
- for(let i=0;i<44;i++){
+ const render=yield* prepararPessoas(G,44,{pilcha:true,fumo:true}),pessoas=[],hots=[];let tempo=0;
+ for(let i=0;i<44;i++){yield {fase:'torcedores-raia',unidade:i,total:44};
   const sul=i>=28,s=sul?(25+(i-28)*1.8)*U:(4+i*4.1)*U,o=sul?-(oc+(3.5+(i%3)*1.1)*U):oc+(6+(i%2)*1.2)*U,[x,z]=P(s,o),y=Y(x,z)+(sul?((i%3)+1)*.55*U:.06);
   const d={id:'raia-'+i,nome:['Seu Firmino','Adão','Valdemar','Ivo'][i%4],papel:'Torcedor da raia',camisa:PILCHAS[i%3],bombacha:[0x3c4243,0x9d967f,0x5e594a][i%3],chapeu:0x382d25,lenco:0xe8dcc3,poncho:i%3===0?PILCHAS[(i+1)%3]:null,pele:[0xb78360,0xd1a17d,0x93654d][i%3],barba:i%4===0};
   const p={x,y,z,baseAlt:sul?((i%3)+1)*.55*U:.06,yaw:yaw+(sul?-Math.PI/2:Math.PI/2),esc:U/3,role:'gaucho',cor:{camisa:d.camisa,manga:d.camisa,calca:d.bombacha,bota:0x30251d,pele:d.pele,cabelo:0x34291f,chapeu:d.chapeu},acess:{chapeu:1,cabelo:true,garrafa:i%4===0,cigarro:i%7===2},pose:{legL:0,legR:0,armL:0,armR:0,armLz:.08,armRz:-.08,lean:0,sit:0,lie:0,bob:0,headYaw:0,headPitch:0},d};
-  if([0,3,8,12].includes(i)&&M.H?.pessoa3d){p.perto=criarGaucho(M.H,d);G.add(p.perto.g);p.perto.g.visible=false;const h={id:'torcedor-'+i,x,z,r:3*U,rotulo:()=>d.nome+' · torcedor',acao(){p.conversa=tempo+5;M.terminal?.msg('info',d.nome+': “'+(['Buenas! A largada é lá no outro extremo. Os dois voltam por fora da cerca.','Repare no galope: cada cavalo tem seu ritmo, tchê!','Depois da chegada eles desaceleram antes de voltar a trote.','Hoje vim de pilcha para acompanhar as carreiras.'][i%4])+'”');}};hots.push(h);M.cen.hotspots.push(h);}
+  if([0,3,8,12].includes(i)&&M.H?.pessoa3d){p.perto=yield* prepararGaucho(M.H,d);G.add(p.perto.g);p.perto.g.visible=false;const h={id:'torcedor-'+i,x,z,r:3*U,rotulo:()=>d.nome+' · torcedor',acao(){p.conversa=tempo+5;M.terminal?.msg('info',d.nome+': “'+(['Buenas! A largada é lá no outro extremo. Os dois voltam por fora da cerca.','Repare no galope: cada cavalo tem seu ritmo, tchê!','Depois da chegada eles desaceleram antes de voltar a trote.','Hoje vim de pilcha para acompanhar as carreiras.'][i%4])+'”');}};hots.push(h);M.cen.hotspots.push(h);}
   pessoas.push(p);
  }
  function tick(dt,J,S,cavalos){tempo+=dt;if(tempo-(tick.ultimo||-1)<.09)return;tick.ultimo=tempo;render.inicia();const ricos=pessoas.filter(p=>p.perto).sort((a,b)=>Math.hypot(a.x-J.x,a.z-J.z)-Math.hypot(b.x-J.x,b.z-J.z)).slice(0,M.H.desempenho?.leve?1:4);

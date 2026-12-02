@@ -1,3 +1,4 @@
+import {criarFilaTemporal} from './portal/trabalho.js';
 import {criarAudioPit} from '../audio/pit-audio.js';
 import {criarEletronicaMundo} from './nano/dispositivos.js';
 import {criarCampos} from './terreno/campos.js';
@@ -86,6 +87,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   const ciclo = criarCiclo({ cena, luzes, ceu: cen.ceu, cen, renderer });
   const nevoa = criarNevoa({ pai: cen.grupo, chao: cen.campo.chao, fundoH: cen.campo.fundoH, ciclo });
   const M = { ciclo, nevoa, cen, cam, renderer, cena, el, H, opts, partes: [], ui: null, andando: () => !!(H.andarMod && H.andarMod.ativo()), jogador: () => (H.andarMod ? H.andarMod.estado() : null) };
+  M.filaTemporal=criarFilaTemporal();
   M.apoio=criarApoio(M);M.partes.push({tick:dt=>M.apoio.tick(dt)});
   const vcam = new Vector3();
 
@@ -152,12 +154,12 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.zonas = criarZonas(M); M.registra({ info: () => M.zonas.infoJogador() }); M.cidade = criarCidade(M); M.registra({ tick: (dt, J) => M.cidade.tick(dt, J), info: () => M.cidade.info() }); M.zonas.liga(); M.registra({ tick: (dt, J) => M.zonas.tick(dt, J) });
   M.registra({tick:(dt,J,E)=>{if(M.zonas.atual!=="parque"){M.fauna.ctx.pessoasRaw.length=0;if(J)M.fauna.ctx.pessoasRaw.push({x:J.x,z:J.z,jogador:true});M.fauna.serp.tick(dt,J,E);}}});
   M.registra({ tick: (dt, J, E) => M.fauna.antigo.tick(dt, J, E), info: () => M.fauna.antigo.info(), desliga: () => M.fauna.antigo.desliga() });                  // bichos do passado (só com o portal violeta), em qualquer zona
-  M.portal = criarPortal(M); M.registra({ tick: (dt, J) => M.portal.tick(dt, J), desliga: () => M.portal.desliga() });
+  M.portal = criarPortal(M); M.registra({liga:()=>M.portal.liga(), tick: (dt, J) => M.portal.tick(dt, J), desliga: () => M.portal.desliga() });
   if(PODER_SEMPRE){ M.status = criarStatus(M); M.registra({ tick: (dt) => M.status.tick(dt), desliga: () => M.status.desliga(), info: () => M.status.info() }); }   // barras de Vida / Stamina / Mana e regras novas de combate (desligadas com ?poder=normal)
   M.eletronica=criarEletronicaMundo(M);
   M.poderes = criarPoderes(M); M.registra({ semCongelar: true, liga: () => M.poderes.liga(), tick: (dt, J) => M.poderes.tick(dt, J), tecla: (e) => M.poderes.tecla(e), info: () => M.poderes.info(), desliga: () => M.poderes.desliga() });
   M.anhanga = criarAnhangaMundo(M); registraCenasTupa(M); M.registra({ tick: (dt) => M.anhanga.tick(dt), desliga: () => M.anhanga.some() });
-  M.lugares = criarLugares(M); M.zonas.aoMudar(() => M.lugares.monta()); M.registra({ tick: (dt, J) => M.lugares.tick(dt, J), tecla: (e) => M.lugares.tecla(e), info: () => M.lugares.info(), desliga: () => M.lugares.desliga() });
+  M.lugares = criarLugares(M); M.zonas.aoMudar((estado,anterior) => {if(anterior===undefined)M.lugares.monta();}); M.registra({ tick: (dt, J) => M.lugares.tick(dt, J), tecla: (e) => M.lugares.tecla(e), info: () => M.lugares.info(), desliga: () => M.lugares.desliga() });
   M.kml.aoCarregar(() => M.zonas.carregaKML());
   /* relatório da tirolesa no console (P0): âncoras do KML × posição no jogo, comprimento do cabo, desnível real pelo DEM */
   function relatorioTirolesa(){
@@ -248,13 +250,14 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   let painel = null, hud = null, depurar = false, fps = 60, quadros = 0, tFps = performance.now(), cFps = 0;
   const FONTE = "font:600 12px ui-monospace,Consolas,'Courier New',monospace;color:#c9d28a;";
   function liga(ui, ctx){
+    if(M.filaTemporal.encerrada)M.filaTemporal=criarFilaTemporal();
     M.ui = ui; M.ctx = ctx;
     hud = document.createElement("div"); hud.dataset.hud = "extra"; hud.style.cssText = "position:absolute;left:10px;top:54px;pointer-events:auto;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;background:rgba(18,19,14,.62);border:1.5px solid #3a3f27;border-radius:10px;padding:5px 10px;" + FONTE + "color:#e9efc0;font-size:14px;letter-spacing:.5px;"; ui.appendChild(hud); hud.title = "Clique para escolher a hora"; hud.setAttribute("role", "button");
     hud.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); alternaRelogio(); });
     painel = document.createElement("pre"); painel.style.cssText = "position:absolute;left:10px;top:92px;margin:0;pointer-events:none;background:rgba(5,6,3,.78);border:1.5px solid #8a9a3b;border-radius:10px;padding:8px 11px;display:" + (depurar ? "block" : "none") + ";line-height:1.45;" + FONTE; ui.appendChild(painel);
     M.partes.forEach(p => p.liga && p.liga(ui, ctx));
   }
-  function desliga(){ fechaRelogio(); M.partes.forEach(p => p.desliga && p.desliga()); [hud, painel].forEach(x => x && x.remove()); hud = painel = null; M.ui = null; sombras(false, null); }
+  function desliga(){ fechaRelogio(); M.partes.forEach(p => p.desliga && p.desliga());M.filaTemporal.dispose(); [hud, painel].forEach(x => x && x.remove()); hud = painel = null; M.ui = null; sombras(false, null); }
   const icone = () => { const E = ciclo.estado; return E.alt > -2 ? (E.alt > 4 ? "☀" : "🌅") : "🌙"; };
   function atualizaHud(){
     if(!hud) return;
@@ -285,6 +288,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     avisa(false);
   }
   function tecla(e){
+    if(M.transicaoTemporal){e.preventDefault();return true;}
     if(M.economia?.aberta)return M.economia.tecla(e);
     if(M.poderes?.pit.controlavel?.()&&M.poderes.pit.voando()&&M.poderes.pit.mobilidade.tecla(e))return true;
     if(M.lendas?.tecla(e)) return true;
@@ -340,7 +344,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
 
   let ultT = performance.now();
   function tick(dt){
-    if(M.preparando || M.selecionandoInicial || M.hudPausado)return;
+    if(M.preparando || M.selecionandoInicial || M.hudPausado || M.transicaoTemporal)return;
     const J = M.andando() ? M.jogador() : null;
     cam.getWorldPosition(vcam);
     const dtM = M.congelado ? 0 : dt;                                                                             // Pit parou o tempo: a simulação do mundo fica suspensa.
@@ -354,6 +358,8 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     quadros++; const t = performance.now(); if(t - tFps > 500){ fps = quadros * 1000 / (t - tFps); quadros = 0; tFps = t; atualizaHud(); atualizaPainel(); marcaHoraAtual(); }
     void ultT; void Frustum; void Matrix4;
   }
+  M.preparaLuzTemporal=()=>{cam.getWorldPosition(vcam);sombras(true,M.jogador());ciclo.tick(0,vcam);};
+  M.kml.aoCarregar(()=>{if(M.vegetacao)M.portal.precarrega().catch(e=>{M.portal.S.erroPreparo=String(e.message||e);});});
   M.tick = tick; M.liga = liga; M.desliga = desliga; M.tecla = tecla; M.depurando = () => depurar; M.fps = () => fps;
   return M;
 }

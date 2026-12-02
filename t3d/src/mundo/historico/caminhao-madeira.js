@@ -48,5 +48,5 @@ export function criarCaminhaoMadeira(tipo='toras',cor=0x6c786d,{motor=false}={})
  }
  const material=compactaGrupo(g,[carga,...rodas,...(g.userData.juntas||[])]);compactaGrupo(carga,[],material);rodas.forEach(r=>compactaGrupo(r,[],material));
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- return{g,carga,rodas,tipo,tick(dt,velMS=0){for(const w of rodas)w.rotation.x+=velMS*dt/(motor?.68:1.15);g.userData.passo=(g.userData.passo||0)+dt*(velMS>.1?4:0);const a=velMS>.1?.35:0;(g.userData.bois||[]).forEach((p,i)=>{p.rotation.x=Math.sin(g.userData.passo+(i%4<2?0:Math.PI)+(i%2)*.9)*a;});},dispose(){g.removeFromParent();const gs=new Set(),ms=new Set();g.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose());}};
+ return{g,carga,rodas,tipo,tick(dt,velMS=0){for(const w of rodas)w.rotation.x+=velMS*dt/(motor?.68:1.15);g.userData.passo=(g.userData.passo||0)+dt*(velMS>.1?4:0);const a=velMS>.1?.35:0;(g.userData.bois||[]).forEach((p,i)=>{p.rotation.x=Math.sin(g.userData.passo+(i%4<2?0:Math.PI)+(i%2)*.9)*a;});},dispose(){g.removeFromParent();const gs=new Set(),ms=new Set();g.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(x=>{if(!x.userData.compartilhada)x.dispose();});ms.forEach(x=>x.dispose());}};
 }

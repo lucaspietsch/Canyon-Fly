@@ -152,7 +152,7 @@ export function criarPit(M, X){
   }
 
   const info = () => (ativo() ? "Pit: G voo · Q holograma (" + NOME_TIPO[S.tipo] + ") " + S.holos.length + " ativos" + (S.foco?" · foco "+S.foco.nome:"") + " · energia " + Math.round(S.energia) + "/" + EMAX + " · " + d().teclas.tipo.replace(/^(Key|Digit)/, "") + " tipo · " + d().teclas.hack.replace(/^(Key|Digit)/, "") + " hackear · " + d().teclas.tempo.replace(/^(Key|Digit)/, "") + " parar tempo" + (S.parado > 0 ? " (PARADO " + S.parado.toFixed(1) + ")" : S.cdTempo > 0 ? " (" + Math.ceil(S.cdTempo) + ")" : "") : "");
-  function podeControlar(){return ativo() && (!M.andando || M.andando()) && !M.personagens?.S?.tela && !M.missoes?.S.painel && !M.missoes?.S.aberta && !M.gente?.dialogoAberto?.() && !M.ctx?.construindo?.() && !M.H?.andarMod?.emCinema?.() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");}
+  function podeControlar(){return !M.transicaoTemporal && ativo() && (!M.andando || M.andando()) && !M.personagens?.S?.tela && !M.missoes?.S.painel && !M.missoes?.S.aberta && !M.gente?.dialogoAberto?.() && !M.ctx?.construindo?.() && !M.H?.andarMod?.emCinema?.() && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");}
   let inicio=null, botoes=[];
   const down=e=>{if(e.button===0&&e.pointerType!=="touch"&&podeControlar())inicio={x:e.clientX,y:e.clientY,t:performance.now()};};
   const up=e=>{const p=inicio;inicio=null;if(p&&e.button===0&&podeControlar()&&performance.now()-p.t<500&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)M.poderes?.usa();};

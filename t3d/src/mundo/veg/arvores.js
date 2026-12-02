@@ -1,3 +1,4 @@
+import {consome} from '../portal/trabalho.js';
 import { InstancedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttribute, CylinderGeometry, IcosahedronGeometry, ConeGeometry, PlaneGeometry, DynamicDrawUsage, Color, Matrix4, Quaternion, Vector3, Euler, TubeGeometry, CatmullRomCurve3, DoubleSide, CanvasTexture, SRGBColorSpace } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { U, qualidade } from "../config.js";
@@ -71,14 +72,22 @@ export function criarArvores(M, base, vento){
   const T = {}; Object.keys(ESP).forEach(k => { T[k] = { n: 0, m: [], x: [], z: [], c: [], h: [], r: [] }; });
   let todas = 0, colisores = [], poolCol = [];
   const distTurf = (x, z) => { let d = 1e9; for(const o of base.A.turfeira){ if(x < o.bb[0] - 60 || x > o.bb[1] + 60 || z < o.bb[2] - 60 || z > o.bb[3] + 60) continue; d = Math.min(d, distPoli(o.pts, x, z)); } return d; };
-  function gera(){
-    Object.keys(T).forEach(k => { T[k] = { n: 0, m: [], x: [], z: [], c: [], h: [], r: [] }; }); todas = 0;
+  // Somente dados de distribuição ficam no cache; meshes, materiais e geometrias são únicos.
+  const cache = new Map(), ids = new WeakMap(); let serial = 0, geracoes = 0, acertos = 0;
+  const geometrias = {};
+  const chave = () => [base.antigoCfg.lista ? '1950' : '2026', ...(base.antigoCfg.foco || []), ...base.excluir.map(f => {if(!ids.has(f))ids.set(f,++serial);return ids.get(f);})].join(':');
+  function aplica(dados){Object.assign(T,dados);todas=Object.values(T).reduce((n,t)=>n+t.n,0);ultC=[1e9,1e9];ultT=0;}
+  function* preparar(){
+    const id=chave(), pronto=cache.get(id);
+    if(pronto){acertos++;aplica(pronto);yield {fase:'floresta-cache'};return;}
+    const next={};Object.keys(ESP).forEach(k => {next[k]={n:0,m:[],x:[],z:[],c:[],h:[],r:[]};});let candidatos=0;
     const cel = 5.6 * U, M4 = new Matrix4(), Qn = new Quaternion(), V = new Vector3(), S = new Vector3(), E = new Euler();
     const polis = [...base.A.mata.map(o => ({ o, baixa: false })), ...base.A.mataBaixa.map(o => ({ o, baixa: true }))];
-    polis.forEach(({ o, baixa }, pi) => {
+    for(const [pi,{o,baixa}] of polis.entries()){
       const rin = base.raioInterno(o), fo = o.denso ? base.antigoCfg.foco : null, RD = 450 * U; let [x0, x1, z0, z1] = o.bb; const celP = o.denso ? 3.4 * U : cel;
       if(fo){ x0 = Math.max(x0, fo[0] - RD); x1 = Math.min(x1, fo[0] + RD); z0 = Math.max(z0, fo[1] - RD); z1 = Math.min(z1, fo[1] + RD); }       // mata do passado: só em volta do jogador (senão seriam centenas de milhares)
       for(let cz = Math.floor(z0 / celP); cz <= Math.floor(z1 / celP); cz++) for(let cx = Math.floor(x0 / celP); cx <= Math.floor(x1 / celP); cx++){
+        if((candidatos++ & 31)===0)yield {fase:'distribuicao-floresta'};
         const r1 = hash(cx, cz, pi + 3), x = (cx + .15 + .7 * hash(cx, cz, 11 + pi)) * celP, z = (cz + .15 + .7 * hash(cx, cz, 23 + pi)) * celP;
         if(x < x0 || x > x1 || z < z0 || z > z1 || !dentroPoli(o.pts, x, z)) continue;
         if(base.tipoEm(x, z) === "turfeira") continue;                                                    // a turfeira tem prioridade: nada de árvore dentro dela
@@ -96,15 +105,23 @@ export function criarArvores(M, base, vento){
         if(dTf < 12 * U){ esp = dTf < 5 * U ? "arbusto" : (r < .6 ? "arbusto" : "pequeno"); }                 // transição natural até a turfeira: arbustos e árvores pequenas (as samambaias já engrossam aqui)
         const e = ESP[esp], hM = e.h[0] + (e.h[1] - e.h[0]) * Math.pow(hash(cx, cz, 61 + pi), .8) * (t > .6 ? 1 : .88), H = hM * U, W = H * e.k * (.9 + .25 * hash(cx, cz, 71)), tilt = (esp === "araucaria" ? .02 : .07) * (hash(cx, cz, 81) - .5) * 2;
         const y = base.alturaNo(x, z); E.set(tilt, hash(cx, cz, 91) * 6.283, tilt * .6); Qn.setFromEuler(E); V.set(x, y - .15, z); S.set(W / (esp === "araucaria" ? 1.55 : 1.55), H, W / 1.55); M4.compose(V, Qn, S);
-        const tg = T[esp]; tg.m.push(...M4.elements); tg.x.push(x); tg.z.push(z); tg.h.push(H); tg.r.push(e.tronco * U); const tint = .86 + .28 * hash(cx, cz, 101), seas = hash(cx, cz, 111) > .9 ? 1.15 : 1; tg.c.push(tint * seas, tint, tint * .96); tg.n++; todas++;
+        const tg = next[esp]; tg.m.push(...M4.elements); tg.x.push(x); tg.z.push(z); tg.h.push(H); tg.r.push(e.tronco * U); const tint = .86 + .28 * hash(cx, cz, 101), seas = hash(cx, cz, 111) > .9 ? 1.15 : 1; tg.c.push(tint * seas, tint, tint * .96); tg.n++;
       }
-    });
-    /* meshes */
-    Object.keys(ESP).forEach(k => { const g = grupo[k] || (grupo[k] = {}), n = T[k].n; [g.l0, g.l1, g.l2].forEach(m => { if(m){ cen.grupo.remove(m); m.geometry.dispose();m.dispose(); } });
-      const cap0 = Math.min(n, k === "araucaria" ? 160 : 260), cap1 = Math.min(n, 1600), cap2 = Math.min(n, 12000);
-      g.l0 = criaMesh(GEO[k](0), mats.solido, Math.max(1, cap0)); g.l1 = criaMesh(GEO[k](1), mats.solido, Math.max(1, cap1)); g.l2 = criaMesh(cruzeta(), impMat[k], Math.max(1, cap2)); });
-    ultC = [1e9, 1e9]; ultT = 0;
+    }
+    /* Geometrias reutilizadas: mudar de época não recompila árvores idênticas. */
+    for(const k of Object.keys(ESP)){
+      yield {fase:'instancias-floresta',especie:k};
+      const g=grupo[k]||(grupo[k]={}),n=next[k].n;
+      if(!geometrias[k])geometrias[k]=[GEO[k](0),GEO[k](1),cruzeta()];
+      const caps=[Math.min(n,k==='araucaria'?160:260),Math.min(n,1600),Math.min(n,12000)];
+      ['l0','l1','l2'].forEach((lod,i)=>{const cap=Math.max(1,caps[i]);if(g[lod]&&g[lod].instanceMatrix.count>=cap)return;if(g[lod]){cen.grupo.remove(g[lod]);g[lod].dispose();}g[lod]=criaMesh(geometrias[k][i],i===2?impMat[k]:mats.solido,cap);});
+    }
+    // No máximo duas distribuições leves (presente/passado), limitadas a 12 MiB.
+    cache.set(id,next);let bytes=0;for(const d of cache.values())for(const t of Object.values(d))bytes+=(t.m.length+t.x.length+t.z.length+t.c.length+t.h.length+t.r.length)*8;
+    while(cache.size>2||bytes>12*1024*1024&&cache.size>1){const k=cache.keys().next().value,d=cache.get(k);cache.delete(k);for(const t of Object.values(d))bytes-=(t.m.length+t.x.length+t.z.length+t.c.length+t.h.length+t.r.length)*8;}
+    geracoes++;aplica(next);
   }
+  function gera(){cache.clear();return consome(preparar());}
   /* LOD: reparte as árvores nos três meshes por distância ao jogador */
   let ultC = [1e9, 1e9], ultT = 0; const tmpC = new Color();
   function lod(J){
@@ -129,7 +146,7 @@ export function criarArvores(M, base, vento){
   /* árvore mais próxima (para o planejamento do quadriciclo/comboio e dos animais) */
   function perto(x, z, r){ for(const k of Object.keys(T)){ const t = T[k]; for(let i = 0; i < t.n; i++){ if(Math.abs(t.x[i] - x) < r && Math.abs(t.z[i] - z) < r) return true; } } return false; }
   gera();
-  return { grupos:grupo, especies:ESP, tick, regenera(){ gera(); }, perto, info: () => "Árvores: " + todas + " (" + Object.keys(ESP).map(k => k[0] + T[k].n).join(" ") + ")", T };
+  return { grupos:grupo, especies:ESP, tick, preparar, diagnostico:()=>({geracoes,acertos,distribuicoes:cache.size}), regenera(){ gera(); }, perto, info: () => "Árvores: " + todas + " (" + Object.keys(ESP).map(k => k[0] + T[k].n).join(" ") + ")", T };
 }
 
 export { GEO as GEOMETRIAS_FLORESTA, ESP as ESPECIES_FLORESTA };

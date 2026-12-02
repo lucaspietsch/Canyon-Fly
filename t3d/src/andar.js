@@ -350,7 +350,7 @@ export function criarAndar(c){
   /* ---- entrada: teclado, mouse e toque para olhar ---- */
   const TECLAS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
   function aoTeclaBaixo(e){
-    if(!W.on||H.mundo?.hudPausado) return;
+    if(!W.on||(H.mundo?.hudPausado||H.mundo?.transicaoTemporal)) return;
     if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||"")||e.target?.isContentEditable)return;
     if(menuMobile?.aberto){if(e.code==="Escape")menuMobile.fecha();e.preventDefault();return;}
     if(painelPc){ if(e.code === "Escape"){ fechaComputador(); e.preventDefault(); } return; }
@@ -377,9 +377,9 @@ export function criarAndar(c){
   function aoTeclaCima(e){ W.keys.delete(e.code); }
   let arrasta = null;
   const cv = renderer.domElement;
-  function aoPonteiroBaixo(e){ if(!W.on || H.mundo?.hudPausado || H.mundo?.economia?.aberta || painelPc || menuMobile?.aberto) return; if(e.pointerType === "mouse" && e.button !== 0) return; arrasta = { id: e.pointerId, x: e.clientX, y: e.clientY }; try{ cv.setPointerCapture(e.pointerId); }catch(_){ /* sem captura */ } }
+  function aoPonteiroBaixo(e){ if(!W.on || (H.mundo?.hudPausado||H.mundo?.transicaoTemporal) || H.mundo?.economia?.aberta || painelPc || menuMobile?.aberto) return; if(e.pointerType === "mouse" && e.button !== 0) return; arrasta = { id: e.pointerId, x: e.clientX, y: e.clientY }; try{ cv.setPointerCapture(e.pointerId); }catch(_){ /* sem captura */ } }
   function aoPonteiroMove(e){
-    if(!W.on || H.mundo?.hudPausado || !arrasta || e.pointerId !== arrasta.id) return;
+    if(!W.on || (H.mundo?.hudPausado||H.mundo?.transicaoTemporal) || !arrasta || e.pointerId !== arrasta.id) return;
     const dx = e.clientX - arrasta.x, dy = e.clientY - arrasta.y; arrasta.x = e.clientX; arrasta.y = e.clientY;
     W.camOff -= dx * .0065; W.manual = 2.2;
     if(W.fp) W.fpPitch = clamp(W.fpPitch - dy * .005, -1.38, 1.48); else W.camPitch = clamp(W.camPitch + dy * .005, -1.15, 1.42);
@@ -615,13 +615,17 @@ export function criarAndar(c){
   }
   function tick(dt){
     if(!W.on) return;
-    if(H.mundo?.hudPausado)return;
+    if((H.mundo?.hudPausado||H.mundo?.transicaoTemporal))return;
     if(H.mundo?.preparando || H.mundo?.selecionandoInicial){ pose(); camera(dt); return; }
     if(W.cinema){ if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); if(H.cinemaQuadro) H.cinemaQuadro(dt); return; }
     ajustesJogador?.tick();
     passo(dt); pose(dt); if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); camera(dt); mira(); constroiTick(dt); atualizaPad();
   }
+  function capturaTemporal(){return {x:W.x,y:W.y,z:W.z,yaw:W.yaw,camYaw:W.camYaw,camPitch:W.camPitch,camOff:W.camOff,fp:W.fp,fpPitch:W.fpPitch,vel:W.vel,vy:W.vy,noChao:W.noChao,pitchVoo:W.pitchVoo,rollVoo:W.rollVoo};}
+  function aplicaTemporal(q){for(const k of ['x','y','z','yaw','camYaw','camPitch','camOff','fp','fpPitch','vel','vy','noChao','pitchVoo','rollVoo'])if(q[k]!==undefined)W[k]=q[k];W.snap=true;W.velAnim=0;}
+  function preparaQuadroTemporal(){pose(0);camera(0);atualizaPad();}
   return {
+    capturaTemporal,aplicaTemporal,preparaQuadroTemporal,
     get hudEditor(){return hudMobile;},
     saltoLongo(){ if(W.noChao && !emVoo()){ W.vy = 23; W.noChao = false; } },
     ligar, desligar, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
