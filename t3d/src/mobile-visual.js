@@ -70,6 +70,11 @@ export const CSS_MOBILE_NEON=`
 `;
 
 export const CSS_HUD_EDITOR=`
+[data-hud=velocimetro]{background:linear-gradient(135deg,#0d252dec,#091b23ed)!important;border:1px solid #75dbe1aa!important;border-left:3px solid #f8be56!important;border-radius:13px 6px 13px 6px!important;box-shadow:inset 0 0 0 2px #102e35,0 3px 10px #0006!important;color:#bbf5f3!important}
+[data-hud=velocimetro] [data-n]{font-size:24px!important;color:#b4f7f6!important;animation:none!important;text-shadow:0 0 7px #50d9e65c!important}
+[data-hud=velocimetro]>div:not([data-n]):not([data-b]){font-size:9px!important;color:#a9e9eb!important}
+[data-hud=velocimetro] [data-f]{background:linear-gradient(90deg,#48c5d4,#ffc56e)!important;box-shadow:none!important}
+
 [data-cf-mobile] [data-cf-pad][data-cf-moderno]{display:block!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none;z-index:36}
 [data-cf-mobile] [data-cf-pad] .cf-b{position:absolute!important;display:grid;place-items:center;padding:8px!important;touch-action:none;overflow:visible}
 [data-cf-mobile] [data-cf-pad] .cf-icone{width:calc(var(--cf-button-size,52px)*.63);height:calc(var(--cf-button-size,52px)*.63)}

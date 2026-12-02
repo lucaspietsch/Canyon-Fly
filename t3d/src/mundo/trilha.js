@@ -1,7 +1,7 @@
 // Prioridades musicais: ação roteirizada > aparição > seleção > ambiente.
 export function escolheTrilha(c){if(c.descida)return 'tirolesa';if(c.tupaEvento)return 'tupa';if(c.sepeEvento)return 'sepe';if(c.escolha||c.transformando)return 'personagens';if(c.anhanga)return 'anhanga';if(c.boitata)return 'boitata';if(c.terror)return 'terror';if(c.personagem==='tupa')return 'tupa';if(c.personagem==='sepe')return 'sepe';if(c.personagem==='atiara')return 'atiara';return 'ambiente';}
-/* RODÍZIO (pedido do Lucas): fora das cenas especiais as músicas trocam mais vezes, começando pela de AVENTURA */
-export const RODIZIO={faixas:['tirolesa','ambiente','personagens','atiara','ambiente','sepe','tupa'],seg:150};
+/* RODÍZIO (pedido do Lucas): fora das cenas especiais as músicas trocam mais vezes, começando por Canyon Drift */
+export const RODIZIO={faixas:['ambiente','tirolesa','personagens','atiara','ambiente','sepe','tupa'],seg:150};
 export function criarTrilha(M){let cena=null,ate=0,transAte=0,rod=0,rodT0=0;
  function rodizio(id){if(id!=='ambiente')return id;const agora=performance.now(),a=window.CanyonMusic?.estado?.();if(!rodT0)rodT0=agora;const acabou=a&&a.faixa===RODIZIO.faixas[rod]&&a.src&&a.paused&&a.currentTime>1&&a.liberado&&!a.mudo;if(agora-rodT0>RODIZIO.seg*1000||acabou){rod=(rod+1)%RODIZIO.faixas.length;rodT0=agora;}return RODIZIO.faixas[rod];}
  function evento(id,seg=12){cena=id;ate=performance.now()+seg*1000;}
