@@ -4,14 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0e08">
+<meta name="application-name" content="CanyonFly">
+<meta name="canyonfly-app" content="pwa-v1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CanyonFly">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=aca9e41c55026bf3">
+<link rel="icon" type="image/x-icon" href="favicon.ico?v=d484b659dff6cab2">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-32.png?v=f3b636f62edbd8d8">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/icone-16.png?v=41f690698641738f">
+<link rel="apple-touch-icon" sizes="120x120" href="icones/icone-120.png?v=d80630b40165c399">
+<link rel="apple-touch-icon" sizes="152x152" href="icones/icone-152.png?v=82d9f1b337f7ff62">
+<link rel="apple-touch-icon" sizes="167x167" href="icones/icone-167.png?v=a8517184a1500675">
+<link rel="apple-touch-icon" sizes="180x180" href="icones/icone-180.png?v=6781d38bb2a56c7d">
 <title>CanyonFly</title>
-<link rel="stylesheet" href="jogo/abertura.css?v=a8d3d21383e1">
+<link rel="stylesheet" href="jogo/abertura.css?v=5d0a09049be6">
 </head>
 <body>
 <div id="palco"></div>
@@ -34,16 +42,17 @@
   </nav>
   <footer class="abertura-rodape"><span>CANYONFLY <b>v1.0</b></span><span>Explore as alturas. Descubra suas histórias.</span></footer>
   <section id="carregamento" aria-label="Carregamento do jogo"><h2>CARREGANDO...</h2><div class="abertura-progresso"><div id="barra" role="progressbar" aria-label="Preparação do mundo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="progresso-num" aria-hidden="true">0%</span></div><p id="status" role="status" aria-live="polite"></p><p class="abertura-dica"><b>Dica:</b> explore trilhas, observe a fauna e viva a aventura da tirolesa.</p><button id="tentar-novamente" class="abertura-acao" type="button">Tentar novamente</button></section>
-  <dialog id="configuracoes-inicio" class="abertura-modal" aria-labelledby="config-titulo"><header><h2 id="config-titulo">Configurações</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar configurações">×</button></header><p>Ajuste a experiência para o seu aparelho.</p><label>Resolução do jogo<select id="resolucao-inicial" aria-label="Resolução do jogo"><option value="auto">Automática</option><option value="alta">Alta · 100%</option><option value="media">Média · 75%</option><option value="baixa">Baixa · 50%</option><option value="minima">Mínima · 20%</option></select></label><div id="aparelho">Reconhecendo o aparelho…</div><button id="musica-config" class="abertura-acao" type="button">Música e volume</button><p class="aviso-local">O tamanho, a posição e a transparência dos controles podem ser ajustados no jogo em Menu → Personalizar HUD.</p></dialog>
+  <dialog id="configuracoes-inicio" class="abertura-modal" aria-labelledby="config-titulo"><header><h2 id="config-titulo">Configurações</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar configurações">×</button></header><p>Ajuste a experiência para o seu aparelho.</p><label>Resolução do jogo<select id="resolucao-inicial" aria-label="Resolução do jogo"><option value="auto">Automática</option><option value="alta">Alta · 100%</option><option value="media">Média · 75%</option><option value="baixa">Baixa · 50%</option><option value="minima">Mínima · 20%</option></select></label><div id="aparelho">Reconhecendo o aparelho…</div><button id="musica-config" class="abertura-acao" type="button">Música e volume</button><section class="pwa-config"><h3>App na tela inicial</h3><p data-cf-pwa-status>Adicione o CanyonFly para abrir pelo ícone do jogo.</p><button type="button" class="abertura-acao" data-cf-instalar>Adicionar à tela inicial</button><button type="button" class="abertura-acao" data-cf-pwa-update hidden>Atualizar e reiniciar o jogo</button></section><p class="aviso-local">O tamanho, a posição e a transparência dos controles podem ser ajustados no jogo em Menu → Personalizar HUD.</p></dialog>
   <dialog id="creditos-inicio" class="abertura-modal" aria-labelledby="creditos-titulo"><header><h2 id="creditos-titulo">CanyonFly</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar créditos">×</button></header><p>Os caminhos, as paisagens e as histórias dos Campos de Cima da Serra.</p><p>Ambientação em Cambará do Sul e nos cânions Fortaleza e Itaimbezinho.</p><p>Trilha de abertura: <strong>Canyon Drift</strong>.</p><p class="aviso-local">O progresso é salvo neste aparelho. A sincronização na nuvem será uma etapa futura.</p></dialog>
   <dialog id="saida-inicio" class="abertura-modal" aria-labelledby="saida-titulo"><h2 id="saida-titulo">Até a próxima aventura.</h2><p>A música foi pausada. Você pode fechar esta aba.</p><button id="retornar-inicio" class="abertura-acao" type="button">Voltar ao menu</button></dialog>
 </div>
 <script src="audio/trilha.js?v=5649b3779093"></script>
+<script src="jogo/pwa.js?v=e0471eb489ab"></script>
 <script src="jogo/abertura.js?v=ffa13e0f314d"></script>
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=f696fd75416c";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=ed5a2fef9be8";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};

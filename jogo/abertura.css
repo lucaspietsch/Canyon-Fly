@@ -28,3 +28,8 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:de
 @media(prefers-reduced-motion:reduce){#inicio *,#inicio *:before{transition:none!important}}
 
 .abertura-acao:focus-visible{background:var(--menu-ciano);color:#fff;outline:none}
+
+/* Instalação e ajuda: apenas nos menus, sem ocupar a HUD da partida. */
+.pwa-config{border-top:1px solid #b9ab6c55;margin-top:18px;padding-top:8px}.pwa-config h3{font-size:18px}.pwa-config p{font-size:15px;line-height:1.5}.pwa-config [hidden]{display:none!important}
+.pwa-ajuda{box-sizing:border-box;width:min(540px,90vw);max-height:86dvh;overflow:auto;background:#14221c;color:#f4eddb;border:1px solid #c6a762;border-radius:16px;padding:24px;font:16px/1.55 system-ui;z-index:2147483647;pointer-events:auto}.pwa-ajuda::backdrop{background:#000a}.pwa-ajuda h2{font-size:23px;margin-top:0;color:#ffbe4b}.pwa-botao{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;margin:4px 8px 4px 0;border:1px solid #bba35f;border-radius:9px;background:#294034;color:#fff;font:600 16px system-ui;text-decoration:none;cursor:pointer}.pwa-botao:focus-visible{outline:2px solid #76e7ed;outline-offset:3px}.pwa-secundario{color:#d3dccc;font-size:14px}
+@media(display-mode:standalone){html,body{overscroll-behavior:none}#inicio{min-height:100dvh}}
