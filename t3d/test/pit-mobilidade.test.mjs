@@ -14,3 +14,11 @@ test('Pit: teclas sustentadas, A/D sem giro e subida automática cancelável',()
 test('Pit mantém altitude absoluta ao sobrevoar o cânion',()=>{let h=0;const J={x:0,y:0,z:0},M={jogador:()=>J,transformacao:{S:{}},cen:{chao:()=>h,chaoNivel:0,extraChao:{}},ctx:{mostraAviso(){}}},v=criarVooPit(M,()=>true);v.voo(true);v.altura(2,1);const y=v.S.absolutaY;h=-2000;v.altura(.1);assert.equal(v.S.absolutaY,y);assert.ok(v.S.alturaM>180);});
 test('Pit recusa pouso em parede inclinada sem desligar o voo',()=>{const J={x:0,y:0,z:0},M={jogador:()=>J,transformacao:{S:{}},cen:{chao:(x)=>x*10,extraChao:{}},ctx:{mostraAviso(){}}},v=criarVooPit(M,()=>true);v.voo(true);assert.equal(v.voo(false),false);assert.ok(v.voando());});
 test('Pit: Espaço define 4.000 km/h, inclusive junto de E e Shift',()=>{const v=criarVooPit({cen:{grupo:{}},jogador:()=>null},()=>true);for(const corre of [false,true])for(const turbo of [false,true])assert.ok(Math.abs(v.velocidade(corre,true,turbo)/2.94*3.6-4000)<1e-9);assert.equal(v.velocidade(false,false,true),90*3*2.94);});
+test('Pit: subida vertical recebe Turbo 3× e hipersônico, preservando subida em voo horizontal e descida',()=>{
+ const J={x:0,y:0,z:0},M={jogador:()=>J,transformacao:{S:{}},cen:{chao:()=>0,extraChao:{}},ctx:{mostraAviso(){}}},v=criarVooPit(M,()=>true),dt=.01;
+ function velocidade({turbo=false,hipersonico=false,horizontal=false,descer=false,automatico=false}={}){v.voo(true);v.S.absolutaY=60*2.94;v.S.teclas.add(descer?'KeyS':'KeyW');if(automatico){v.S.teclas.delete('KeyW');v.S.automatico=true;}if(turbo)v.S.teclas.add('KeyE');const y=v.S.absolutaY;v.altura(dt,0,{horizontal,hipersonico});return(v.S.absolutaY-y)/2.94/dt;}
+ const perto=(v,e)=>assert.ok(Math.abs(v-e)<1e-8,`${v} ≠ ${e}`);
+ perto(velocidade(),22);perto(velocidade({turbo:true}),66);perto(velocidade({hipersonico:true}),4000/3.6);perto(velocidade({turbo:true,hipersonico:true}),4000/3.6);
+ perto(velocidade({turbo:true,horizontal:true}),22);perto(velocidade({hipersonico:true,horizontal:true}),22);perto(velocidade({turbo:true,descer:true}),-22);perto(velocidade({hipersonico:true,descer:true}),-22);perto(velocidade({turbo:true,automatico:true}),66);
+ assert.ok(v.subindo());v.S.teclas.add('KeyS');assert.equal(v.subindo(),false);v.limpa();assert.equal(v.subindo(),false);
+});

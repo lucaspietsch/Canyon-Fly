@@ -43,7 +43,7 @@
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=25d9d255469b";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=de35fe17924b";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};

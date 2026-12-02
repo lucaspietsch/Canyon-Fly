@@ -20,7 +20,7 @@ def hull(pts):
   while len(b)>1 and cross(b[-2],b[-1],p)<=0:b.pop()
   b.append(p)
  return a[:-1]+b[:-1]
-def gera(source=SOURCE,*,center=CENTER,regiao='praia-grande-sc',nome='Praia Grande SC',rotulo='Praia Grande–SC',raio=2500,larguras=False):
+def gera(source=SOURCE,*,center=CENTER,regiao='praia-grande-sc',nome='Praia Grande SC',rotulo='Praia Grande–SC',raio=2500,larguras=False,uf='SC'):
  perto=lambda p:math.hypot((p[0]-center[0])*97200,(p[1]-center[1])*110540)<raio
  features=[];res=[];allowed={'primary','secondary','tertiary','residential','unclassified','living_street','primary_link','secondary_link','tertiary_link'}
  for pm in ET.parse(source).findall('.//k:Placemark',NS):
@@ -43,7 +43,7 @@ def gera(source=SOURCE,*,center=CENTER,regiao='praia-grande-sc',nome='Praia Gran
   p=ET.SubElement(doc,'Placemark');ET.SubElement(p,'name').text=nome;ex=ET.SubElement(p,'ExtendedData');t=ET.SubElement(ex,'Data',name='regiao');ET.SubElement(t,'value').text=regiao;return p
  p=pm('Cidade '+nome);pg=ET.SubElement(p,'Polygon');outer=ET.SubElement(pg,'outerBoundaryIs');ring=ET.SubElement(outer,'LinearRing');ET.SubElement(ring,'coordinates').text=' '.join(f'{x:.8f},{y:.8f},0' for x,y in poly+[poly[0]])
  for titulo,ident,L,largura in vias:
-  p=pm(titulo+' · SC · '+ident);
+  p=pm(titulo+' · '+uf+' · '+ident);
   if larguras:
    v=ET.SubElement(p.find('ExtendedData'),'Data',name='larguraM');ET.SubElement(v,'value').text=str(largura)
   ls=ET.SubElement(p,'LineString');ET.SubElement(ls,'coordinates').text=' '.join(f'{x:.8f},{y:.8f},0' for x,y in L)

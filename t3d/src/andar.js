@@ -426,10 +426,11 @@ export function criarAndar(c){
     const vooPit=!!H.mundo?.poderes?.pit.voando();
     const espaco=W.keys.has("Space"),movendoVoo=Math.abs(iy)>.1;
     const turboE=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();
-    W.avancoVoo=vooPit&&iy>.1;W.turboVoo=vooPit&&(turboE||espaco);W.movVoo=vooPit&&(movendoVoo||espaco);
-    const direcaoVoo=espaco?(iy<0?iy:1):iy;
+    const subidaVertical=vooPit&&!movendoVoo&&H.mundo.poderes.pit.mobilidade.subindo();
+    W.avancoVoo=vooPit&&iy>.1;W.turboVoo=vooPit&&(turboE||espaco);W.movVoo=vooPit&&(movendoVoo||espaco&&!subidaVertical);
+    const direcaoVoo=espaco&&!subidaVertical?(iy<0?iy:1):iy;
     const yAnteriorVoo=vooPit?H.mundo.poderes.pit.mobilidade.S.absolutaY:0;
-    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt);
+    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt,0,{horizontal:movendoVoo,hipersonico:espaco});
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
     const alvoV = vooPit ? direcaoVoo*H.mundo.poderes.pit.mobilidade.velocidade(corre,espaco,turboE) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;

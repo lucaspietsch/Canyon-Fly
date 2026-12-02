@@ -1,0 +1,12 @@
+{
+  "fonte": "docs/cidade/referencias/jaquirana-export.kml",
+  "regiao": "Jaquirana–RS",
+  "trechos": 78,
+  "nomes": 34,
+  "vertices": 1183,
+  "contorno": "envoltória das ruas residenciais em até 2,5 km do centro; não é limite municipal",
+  "chegada": [
+    -50.35949945088824,
+    -28.883504077255758
+  ]
+}

@@ -346,6 +346,7 @@ export const VIAGEM = {
     { id: "lancamento", nome: "Mirante / Lançamento da tirolesa", ref: "lancamento", ilus: "lancamento" },
     { id: "cidade", nome: "Cambará do Sul (cidade)", ref: "cidade", ilus: "cidade" },
     { id: "praia-grande-sc", nome: "Praia Grande–SC", ref: { kml: "Chegada Praia Grande SC" }, ilus: "cidade" },
+    { id: "jaquirana-rs", nome: "Jaquirana–RS", ref: { kml: "Chegada Jaquirana RS" }, ilus: "cidade" },
     { id: "jacinto-machado-sc", nome: "Jacinto Machado–SC", ref: { kml: "Chegada Jacinto Machado SC" }, ilus: "cidade" },
     { id: "vila", nome: "Vila Oswaldo Kroeff (em construção)", ref: "vila", ilus: "vila" },
     /* tempo antigo: só aparecem para operador LOGADO (soOperador). `kmlPoli` = centro do polígono do KML com esse nome */
