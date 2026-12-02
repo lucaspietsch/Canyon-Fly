@@ -42,7 +42,7 @@ Mapa grande e minimapa usam a mesma cartografia do terreno virtual: quadrículas
 
 A passada do Pit agora acompanha o deslocamento efetivo, suaviza velocidade/intensidade e distingue postura humana e robótica. Braços, tronco, joelhos e transferência de peso acompanham a cadência; o apoio dos pés existente continua aplicado ao terreno. Isso reduz o deslizamento, mas não constitui um sistema completo de captura de movimento ou travamento de cada pé por IK.
 
-A postura aérea mantém a pilotagem anterior e suaviza braços, inclinação, curvas, voo estacionário e retorno da postura no pouso. O corpo fica predominantemente vertical ao pairar e adota postura aerodinâmica na aceleração, com pequenos ajustes de equilíbrio.
+A postura aérea guarda sua interpolação independentemente da pose terrestre, mantém a pilotagem anterior e suaviza braços, inclinação, curvas, voo estacionário e retorno da postura no pouso. O corpo fica predominantemente vertical ao pairar e adota postura aerodinâmica na aceleração, com pequenos ajustes de equilíbrio.
 
 Após mais de 5 s parado, Pit procura NPCs, veículos, animais e aves próximos em movimento. As consultas são espaçadas, usam listas carregadas, frustum e poucas verificações de oclusão. Cabeça/pescoço usam ângulos limitados e interpolados; ombros contribuem discretamente. Sem alvo, observa o horizonte com variação temporal. Movimentar, pular, usar habilidade, transformar, combater ou voar cancela a observação. Esse sistema não escreve a direção do jogador nem a câmera.
 
@@ -75,7 +75,7 @@ O Itaimbezinho fornece estados de correnteza, corredeira, floresta de fundo, ven
 
 ## Testes e limites de validação
 
-188 testes aprovados. Executados: suíte Node completa (`npm --prefix t3d test`), build esbuild, verificações de sintaxe/empacotamento e leitura de volta dos artefatos. Os testes novos cobrem:
+189 testes aprovados. Executados: suíte Node completa (`npm --prefix t3d test`), build esbuild, verificações de sintaxe/empacotamento e leitura de volta dos artefatos. Os testes novos cobrem:
 
 - Formação, proteção exata de 5 s, recarga, não empilhamento, dano real e colisão sem morte, mantendo o sólido.
 - Pool de 30, três grupos de dez, um envio por comando, alvos distintos/inválidos, alcance 3D de 30 m, interferência de 30 s, sobreposição/restauração, streaming, retorno a Pit e espera durante Mach 3.

@@ -51,10 +51,11 @@ export function criarPitVoo(M, X, P){
 
 
   /* ---------- pose em voo (roda depois da pose de caminhada) ---------- */
-  const rotSuave=(g,x,y,z,dt)=>{const k=1-Math.exp(-dt*7);g.rotation.x+=(x-g.rotation.x)*k;g.rotation.y+=(y-g.rotation.y)*k;g.rotation.z+=(z-g.rotation.z)*k;};
+  let rotacoesVoo=new WeakMap();const rotSuave=(g,x,y,z,dt)=>{let r=rotacoesVoo.get(g);if(!r){r=g.rotation.clone();rotacoesVoo.set(g,r);}const k=1-Math.exp(-dt*7);r.x+=(x-r.x)*k;r.y+=(y-r.y)*k;r.z+=(z-r.z)*k;g.rotation.copy(r);};
   function pose(dt){ const A = rig(); if(!A) return; const J = J0(); if(!S.jatos || S.jatos.av !== A.av) criaJatos(A);
     decolagemFx(A);const espaco=!!M.H?.andarMod?.teclas?.has("Space");S.chamaEspaco=espaco;
-    if(!voando()){ S.pitch+=(0-S.pitch)*(1-Math.exp(-dt*8));A.av.rotation.x=S.pitch;A.av.rotation.z*=Math.exp(-dt*8); jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
+    if(!voando()){S.animandoVoo=false; S.pitch+=(0-S.pitch)*(1-Math.exp(-dt*8));A.av.rotation.x=S.pitch;A.av.rotation.z*=Math.exp(-dt*8); jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
+    if(!S.animandoVoo){rotacoesVoo=new WeakMap();S.animandoVoo=true;}
     const velocidadePose=Math.max(0,J?.vel||0)/U*3.6,turbo=!!J?.turboVoo,mov=velocidadePose>40&&!!J?.avancoVoo,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo=inclinacaoVooPit(velocidadePose,{turbo,descendo,avancando:!!J?.avancoVoo})-(J?.avancoVoo?(J?.pitchVoo||0):0);
     S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.z=J?.rollVoo||(mov?0:Math.sin(S.t*.9)*.012);A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;A.tronco.rotation.x=0;A.tronco.rotation.y=0;
     const k = S.pitch / 1.52;
