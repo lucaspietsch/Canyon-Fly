@@ -1,3 +1,4 @@
+import {suavizaRumo,baseRumo} from './minimapa-rumo.js';
 import { Mesh, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, InstancedMesh, Object3D, MeshBasicMaterial, Group, AdditiveBlending, DoubleSide, Color } from "three";
 import { criarRota } from "./rota.js";
 import { U, MAPA, FAUNA } from "./config.js";
@@ -14,7 +15,7 @@ const NORTE = [Math.cos(-TH), Math.sin(-TH)];                          // direç
 
 export function criarMinimapa(M){
   const { cen, ciclo } = M;
-  const S = { zoom: MAPA.zoomInicial,zoomVel:1, norteFixo: false, tAcc: 0, grande: false, destino: null, el: null, cv: null, ctx: null, big: null, bigCv: null, tam: MAPA.tamanho, J: null, ui: null, escala: 1, bigInfo: null, chegou: false };
+  const S = { zoom: MAPA.zoomInicial,zoomVel:1, rumo:null,norteFixo: false, tAcc: 0, grande: false, destino: null, el: null, cv: null, ctx: null, big: null, bigCv: null, tam: MAPA.tamanho, J: null, ui: null, escala: 1, bigInfo: null, chegou: false };
   const ROTA = criarRota(M);                                              // caminho a pé até o destino (trilhas, estrada, ruas)
   const PX = [.1, .17, .28, .45, .75];                                    // px por unidade (zoom)
   const FONTE = "font:700 11px ui-monospace,Consolas,'Courier New',monospace;";
@@ -32,7 +33,7 @@ export function criarMinimapa(M){
   const camionetes = () => (M.camionetes ? M.camionetes.lista.map(v => [v.x, v.z]) : []);
 
   /* ---- transformação mundo → mapa ---- */
-  const base = () => { const J = S.J || { x: 0, z: 0, camYaw: 0 }; const f = S.norteFixo || S.grande ? NORTE : [-Math.sin(J.camYaw || 0), -Math.cos(J.camYaw || 0)]; return { f, r: [-f[1], f[0]] }; };
+  const base = () => { const J = S.J || { x: 0, z: 0, camYaw: 0 }; return baseRumo(S.rumo??J.yaw??0,NORTE,S.norteFixo||S.grande); };
   const proj = (x, z, cx, cy, esc, ox, oz, B) => { const dx = x - ox, dz = z - oz; return [cx + (dx * B.r[0] + dz * B.r[1]) * esc, cy - (dx * B.f[0] + dz * B.f[1]) * esc]; };
   const inv = (px, py, cx, cy, esc, ox, oz, B) => { const sx = (px - cx) / esc, sy = -(py - cy) / esc; return [ox + sx * B.r[0] + sy * B.f[0], oz + sx * B.r[1] + sy * B.f[1]]; };
 
@@ -113,14 +114,15 @@ export function criarMinimapa(M){
       else if(S.J && !grande){ c.strokeStyle = "rgba(255,215,0,.85)"; c.lineWidth = 2; c.setLineDash([5, 4]); c.beginPath(); c.moveTo(cx, cy); c.lineTo(alvo[0], alvo[1]); c.stroke(); c.setLineDash([]); }
       c.fillStyle = "#ffd700"; c.beginPath(); c.moveTo(alvo[0], alvo[1] - 12); c.lineTo(alvo[0] + 8, alvo[1] - 5); c.lineTo(alvo[0], alvo[1]); c.closePath(); c.fill(); c.strokeStyle = "#000"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(alvo[0], alvo[1]); c.lineTo(alvo[0], alvo[1] - 14); c.stroke(); }
     /* jogador (seta na direção em que ele anda/olha) */
-    if(S.J){ const q = proj(S.J.x, S.J.z, cx, cy, esc, ox, oz, B), f = [Math.sin(S.J.yaw), Math.cos(S.J.yaw)]; const fx = f[0] * B.r[0] + f[1] * B.r[1], fy = -(f[0] * B.f[0] + f[1] * B.f[1]); const a = Math.atan2(fy, fx);
+    if(S.J){ const q = proj(S.J.x, S.J.z, cx, cy, esc, ox, oz, B), f = [Math.sin(S.J.yaw), Math.cos(S.J.yaw)]; const fx = f[0] * B.r[0] + f[1] * B.r[1], fy = -(f[0] * B.f[0] + f[1] * B.f[1]); const a = !grande&&!S.norteFixo?-Math.PI/2:Math.atan2(fy, fx);
       c.save(); c.translate(q[0], q[1]); c.rotate(a); const t = grande ? 1.5 : 1.05; c.fillStyle = "#ff4a3a"; c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(9 * t, 0); c.lineTo(-6 * t, 6 * t); c.lineTo(-3 * t, 0); c.lineTo(-6 * t, -6 * t); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     /* noite: escurece */
     if(noite > .02){ c.fillStyle = "rgba(4,8,28," + (.5 * noite).toFixed(3) + ")"; c.fillRect(0, 0, W, Hh); }
     return B;
   }
   /* N no contorno */
-  function letraN(c, W, Hh){ const B = base(), r = Math.min(W, Hh) / 2 - 9, cx = W / 2, cy = Hh / 2, q = proj(cen.campo.BORDA * 0 + NORTE[0] * 1000 + (S.J ? S.J.x : 0), NORTE[1] * 1000 + (S.J ? S.J.z : 0), cx, cy, 1, S.J ? S.J.x : 0, S.J ? S.J.z : 0, B); const dx = q[0] - cx, dy = q[1] - cy, d = Math.hypot(dx, dy) || 1; const x = cx + dx / d * r, y = cy + dy / d * r; c.fillStyle = "#e0883a"; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.fillStyle = "#101010"; c.font = "800 11px system-ui"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("N", x, y + .5); }
+  function letraN(c,W,Hh){const B=base(),r=Math.min(W,Hh)/2-12,cx=W/2,cy=Hh/2;for(const [texto,x,z]of [['N',...NORTE],['S',-NORTE[0],-NORTE[1]],['L',-NORTE[1],NORTE[0]],['O',NORTE[1],-NORTE[0]]]){const dx=x*B.r[0]+z*B.r[1],dy=-(x*B.f[0]+z*B.f[1]);c.font='800 12px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=texto==='N'?'#ffe08b':'#e0eee6';c.strokeStyle='#15251e';c.lineWidth=3;c.strokeText(texto,cx+dx*r,cy+dy*r);c.fillText(texto,cx+dx*r,cy+dy*r);}}
+
 
   /* ---- minimapa ---- */
   function monta(ui){
@@ -258,6 +260,7 @@ export function criarMinimapa(M){
 
   function tick(dt, J){
     const alvoZoom=1/(1+Math.min(6,Math.abs(J?.vel||0)/(18*U)));S.zoomVel+=(alvoZoom-S.zoomVel)*(1-Math.exp(-dt*2.2));
+    if(J){const yaw=J.yaw||0;S.rumo=suavizaRumo(S.rumo,yaw,dt);if(S.el)S.el.dataset.rumo=String(S.rumo);}
     S.J = J; if(S.destino && J){ const d = Math.hypot(S.destino.x - J.x, S.destino.z - J.z);
       if(d < 12 * U * .5 && !S.chegou){ S.chegou = true; if(M.ctx) M.ctx.mostraAviso("Você chegou ao destino"); limpaDestino(); }
       else if(S.destino){ S.rotaT = (S.rotaT || 0) + dt; if(!S.rota || (S.rotaT > 1.5 && Math.hypot(J.x - S.rotaDe[0], J.z - S.rotaDe[1]) > 4 * U)) refazRota(J); poeMarcas(J);

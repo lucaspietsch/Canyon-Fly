@@ -1,9 +1,10 @@
+import {criaManche,pilota,lePilotagem} from './pilotagem.js';
 import {criarHudMobile} from './mobile-hud.js';
 import {direcaoAnalogica} from './mobile-layout.js';
 import {criarTelaCheia} from './tela-cheia.js';
 import {acoesMobile} from './mobile-acoes.js';
 import {ligaBotaoToque} from './mobile-input.js';
-import {CSS_MOBILE_NEON,CSS_HUD_EDITOR,decoraAcaoMobile,decoraControleMobile,pulsaBotao} from './mobile-visual.js';
+import {CSS_MOBILE_NEON,CSS_HUD_EDITOR,CSS_PILOTAGEM,decoraAcaoMobile,decoraControleMobile,pulsaBotao} from './mobile-visual.js';
 import {criarColisaoVoo} from './mundo/poderes/pit-colisao.js';
 import {U} from './mundo/config.js';
 import {apoiaPes} from './mundo/superficie.js';
@@ -73,6 +74,7 @@ export function criarAndar(c){
     P.av.position.set(o.x, o.y, o.z); P.av.rotation.y = o.yaw; if(P.nome) P.nome.rotation.y = o.nome; P._st = null;
   };
   const W = { on: false, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), vy: 0, noChao: true, yaw: INI.yaw, camYaw: Math.PI, camOff: 0, manual: 0, camPitch: .34, dist: 5*U, fp: false, fpPitch: 0, correr: false, vel: 0, fase: 0, joy: { x: 0, y: 0 }, keys: new Set() };
+  const manche=criaManche();let prefsVoo=lePilotagem(),prefsTempo=0;
   const lookAt = new Vector3(), camPos = new Vector3(), tmp = new Vector3(), ray = new Raycaster();
   const toque = ehToque();                                                  // decidido na tela inicial pelo tamanho da tela (modo.js)
 
@@ -217,7 +219,7 @@ export function criarAndar(c){
     if(toque){const b=document.createElement('button');b.type='button';b.dataset.cfTelaCheia='';b.style.cssText=BTN+'position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 54px);width:44px;height:44px;border-radius:50%;font-size:24px;z-index:32;';ui.append(b);telaCheiaMobile=criarTelaCheia({botao:b,pai:ui,antes:soltaControles});decoraControleMobile(b,'expandir');b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.preventDefault();e.stopPropagation();telaCheiaMobile.alterna();};}
     pad = toque ? mk("position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:300px;height:250px;pointer-events:none;", undefined, ui) : null; if(pad)pad.dataset.cfPad="";padSig = "";      // notebook/PC: sem botões na tela, só teclado
     try{ hudCompleto = localStorage.getItem(HUD_CHAVE) === "1"; }catch(_){ hudCompleto = false; }
-    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['🪙','Loja e inventário',()=>H.mundo?.economia.abre()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['⛶','Tela cheia',()=>telaCheiaMobile?.alterna()],['◉','Câmera',alternaCamera],['◉','Personalizar HUD',()=>hudMobile?.abre()],['⚙','Desempenho',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Comandos',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
+    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['🪙','Loja e inventário',()=>H.mundo?.economia.abre()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['⛶','Tela cheia',()=>telaCheiaMobile?.alterna()],['◉','Câmera',alternaCamera],['◉','Personalizar HUD',()=>hudMobile?.abre()],['⚙','Configurações',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Comandos',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
     if(toque)hudMobile=criarHudMobile({pai:el,ui,H,joy:joyBase,pad,status:()=>statusToque,aoSoltar:soltaControles,atualiza:atualizaPad,aoTelaCheia:()=>{if(!document.fullscreenElement){try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{});}catch(_){}}}});
     aplicaHud(); atualizaPad();
     if(!toque) setTimeout(() => { if(W.on) mostraAviso("Setas andam · Shift corre · Espaço pula · E interage · V Y U I = poderes · ☰ menu"); }, 1200);
@@ -238,7 +240,7 @@ export function criarAndar(c){
       ".cf-b:active,.cf-b.on{transform:scale(.93);border-color:#ffd166;background:radial-gradient(circle at 50% 35%,rgba(224,136,58,.95),rgba(80,40,10,.9))}" +
       ".cf-b .k{position:absolute;top:-6px;right:-4px;font:800 10px ui-monospace,monospace;background:#ffd166;color:#1b1f12;border-radius:6px;padding:1px 5px}" +
       ".cf-b .cd{position:absolute;inset:0;border-radius:50%;pointer-events:none}";
-    s.textContent += `[data-cf-mobile] [data-hud=mapa],[data-cf-mobile] [data-hud=extra]{display:none!important}
+    s.textContent += `[data-cf-mobile] [data-hud=extra]{display:none!important}
 [data-cf-mobile] [data-mobile-ajuda]{display:block!important;inset:70px 16px auto!important;max-height:60dvh;overflow:auto;pointer-events:auto!important;font-size:11px;z-index:80}
 [data-cf-mobile] [aria-label^="Menu:"]{min-width:44px;min-height:44px}
 [data-cf-mobile] .cf-b{width:54px!important;height:54px!important;border:1px solid #adc6a085;background:#182b23cc;box-shadow:0 3px 12px #0004;font-size:10px;border-radius:50%;position:relative;left:auto!important;top:auto!important;}
@@ -254,10 +256,10 @@ export function criarAndar(c){
 [data-cf-mobile] [data-cf-ajustes][open]{top:60px;max-width:90vw}
 [data-cf-mobile] [data-hud=velocimetro]{top:8px!important;left:12px;right:auto!important}
 @media(max-height:420px){[data-cf-mobile] [data-cf-pad]{bottom:max(12px,env(safe-area-inset-bottom))!important}[data-cf-mobile] [data-mobile-ajuda]{max-height:65dvh;}}`;
-    s.textContent+=CSS_MOBILE_NEON+CSS_HUD_EDITOR;document.head.appendChild(s);
+    s.textContent+=CSS_MOBILE_NEON+CSS_HUD_EDITOR+CSS_PILOTAGEM;document.head.appendChild(s);
   }
   function aplicaHud(){ if(!ui) return; if(hudCompleto) ui.removeAttribute("data-cf-limpo"); else ui.setAttribute("data-cf-limpo", ""); if(bMenu&&!toque) bMenu.textContent = hudCompleto ? "✕" : "☰"; }
-  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit: toque em Transformar ou Voar. No ar, segure Subir/Descer para ajustar a altura.', 'Segure Hipersônico para acelerar até 4.000 km/h. Pairar interrompe o movimento.', 'Turbo 3× funciona enquanto você segura. Holograma invoca; Lançar enxame envia à mira.', 'Trocar holo alterna o poder. Os botões mudam conforme o personagem e sua forma.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
+  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 no mesmo botão (até 4.000 km/h horizontal, 400 km/h vertical).', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
   function alternaHud(){if(toque&&menuMobile){menuMobile.alterna();return;} hudCompleto = !hudCompleto; try{ localStorage.setItem(HUD_CHAVE, hudCompleto ? "1" : "0"); }catch(_){ /* sem armazenamento */ } aplicaHud(); }
   function tecla(code, tipo){ const key = code.startsWith("Key") ? code.slice(3).toLowerCase() : code === "Space" ? " " : code; window.dispatchEvent(new KeyboardEvent(tipo, { code, key, bubbles: true, cancelable: true })); }
   function botaoTecla(rot, code, css, letra){
@@ -290,18 +292,18 @@ export function criarAndar(c){
     const tf = esc < 1 ? `scale(${esc.toFixed(3)})` : ""; if(pad.style.transform !== tf){ pad.style.transform = tf; pad.style.transformOrigin = "100% 100%"; }
     if(recarga && P && P.S){ const k = P.S.cd > 0 ? Math.min(1, P.S.cd / (P.S.cdMax || 1)) : 0; const v = k > 0 ? `conic-gradient(rgba(0,0,0,.62) ${Math.round(k * 360)}deg,transparent 0)` : "none"; if(recarga.style.background !== v) recarga.style.background = v; }
   }
-  const botoesToque=new Map();let statusToque=null,ultimoToque=null;
+  const botoesToque=new Map();let statusToque=null,ultimoToque=null,ataquesAbertos=false;
   function atualizaPadMobile(P,d){
     const M=H.mundo,id=M?.personagens.ativo,armado=id==='pit'&&M.transformacao.ativa()&&M.transformacao.S.id==='pit',voando=hudMobile?.modoPreview?hudMobile.modoPreview==='aerea':!!P?.pit.voando();
-    const acoes=acoesMobile({id,def:d,transformado:armado,voando,forma:P?.gauderio.forma(),montado:P?.gauderio.montado(),enxame:P?.pit.vooPoderes.S.enxameEstado==='formacao',tipo:P?.pit.S.tipo,especial:!!P?.chefePerto?.()});
+    const acoes=acoesMobile({id,def:d,transformado:armado,voando,forma:P?.gauderio.forma(),montado:P?.gauderio.montado(),enxame:P?.pit.vooPoderes.S.enxameEstado==='formacao',tipo:P?.pit.S.tipo,especial:!!P?.chefePerto?.(),mach:!!P?.pit.mobilidade.turbo()});
     const sig=id+'|'+acoes.map(a=>a.id+':'+a.code).join('|');
     if(sig!==padSig){
       for(const b of botoesToque.values())b.input.solta();botoesToque.clear();padSig=sig;pad.textContent='';pad.dataset.cfModerno='';
       statusToque=mk('',undefined,pad);statusToque.className='cf-pad-status';
       for(const a of acoes){const b=document.createElement('button');b.type='button';b.className='cf-b';b.dataset.action=a.id;if(a.code)b.dataset.key=a.code;pad.append(b);const decoracao=decoraAcaoMobile(b,a,id);if(ultimoToque?.id===a.id&&performance.now()<ultimoToque.ate)pulsaBotao(b);
-        const input=ligaBotaoToque(b,{segurar:a.segurar,pressiona:()=>{ultimoToque={id:a.id,ate:performance.now()+300};if(a.id==='pairar'){soltaControles();return;}if(id==='pit'&&!['forma','pular'].includes(a.id)&&!M.transformacao.ativa())M.transformacao.liga('pit',true);tecla(a.code,'keydown');},solta:()=>{if(a.code)tecla(a.code,'keyup');}});botoesToque.set(a.id,{b,input,decoracao});}
+        const input=ligaBotaoToque(b,{segurar:a.segurar,pressiona:()=>{ultimoToque={id:a.id,ate:performance.now()+300};if(a.id==='ataques'){ataquesAbertos=!ataquesAbertos;M.poderes.pit.mobilidade.eventos.emite(ataquesAbertos?'ataques:ativacao':'ataques:encerramento');return;}if(a.id==='turbo'){P.pit.mobilidade.preparaTurbo();return;}if(id==='pit'&&!['forma','pular'].includes(a.id)&&!M.transformacao.ativa())M.transformacao.liga('pit',true);if(a.code)tecla(a.code,'keydown');},solta:()=>{if(a.code)tecla(a.code,'keyup');}});botoesToque.set(a.id,{b,input,decoracao});}
     }
-    for(const a of acoes){const o=botoesToque.get(a.id);if(!o)continue;o.decoracao.atualiza(a);const rotulo=a.nome+(a.segurar?' (segurar)':'');if(o.b.getAttribute('aria-label')!==rotulo)o.b.setAttribute('aria-label',rotulo);o.b.title=a.segurar?'Mantenha pressionado':a.nome;}
+    for(const a of acoes){const o=botoesToque.get(a.id);if(!o)continue;o.decoracao.atualiza(a);o.b.classList.toggle('cf-ataque-fechado',!!a.ataque&&!ataquesAbertos&&!hudMobile?.editando);o.b.classList.toggle('cf-habilidade-ativa',a.id==='ataques'&&ataquesAbertos||a.id==='turbo'&&!!P.pit.mobilidade.turbo());if(a.id==='ataques')o.b.setAttribute('aria-expanded',String(ataquesAbertos));const rotulo=a.nome+(a.segurar?' (segurar)':'');if(o.b.getAttribute('aria-label')!==rotulo)o.b.setAttribute('aria-label',rotulo);o.b.title=a.segurar?'Mantenha pressionado':a.nome;}
     const tipos={clones:'Clones',lobo:'Lobo-guará',humano:'Humano',assombracao:'Água-viva',tupa:'Tupã',enxame:'Enxame',aviao:'Avião',drones:'Drones',caes:'Cães-robô'};
     const status=id==='pit'?(voando?'Voo · ':'')+(tipos[P.pit.S.tipo]||'Holograma')+(P.pit.mobilidade.S.automatico?' · subida automática':''):nomeP;
     if(statusToque.textContent!==status)statusToque.textContent=status;
@@ -314,7 +316,7 @@ export function criarAndar(c){
     joyKnob = mk("position:absolute;left:34px;top:34px;width:36px;height:36px;border-radius:50%;background:rgba(224,136,58,.85);border:2px solid #ffd7a8;pointer-events:none;", undefined, joyBase);
     let pid = null;
     const mover = (e) => { const r = joyBase.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let dx = (e.clientX - cx) / (r.width*.33), dy = (e.clientY - cy) / (r.height*.33); const n = Math.hypot(dx, dy); W.joyCorre = n > 1.12; if(n > 1){ dx /= n; dy /= n; }      // empurrar até a borda = correr
-      joyKnob.style.transform = `translate(${dx * r.width*.33}px,${dy * r.height*.33}px)`; W.joy.x = n < .12 ? 0 : dx; W.joy.y = n < .12 ? 0 : -dy; };
+      joyKnob.style.transform = `translate(${dx * r.width*.33}px,${dy * r.height*.33}px)`; W.joy.x = dx; W.joy.y = -dy; };
     joyBase.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if(pid!==null)return; pid = e.pointerId;joyBase.dataset.pid=String(pid); try{ joyBase.setPointerCapture(pid); }catch(_){ /* sem captura */ } mover(e); });
     joyBase.addEventListener("pointermove", e => { if(e.pointerId === pid) mover(e); });
     const fim = (e) => { if(e.pointerId !== pid) return; pid = null;delete joyBase.dataset.pid; joyKnob.style.transform = ""; W.joy.x = W.joy.y = 0; W.joyCorre = false; };
@@ -419,21 +421,25 @@ export function criarAndar(c){
   function passo(dt){
     /* estilo 3ª pessoa de jogo: ← → giram o Pit (a câmera acompanha por trás), ↑ anda para a frente, ↓ dá ré. Sem precisar do mouse. */
     let { ix, iy, corre } = entrada();
-    if(toque&&Math.hypot(W.joy.x,W.joy.y)>.12&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>W.keys.has(k))){const d=cam.getWorldDirection(new Vector3()),a=direcaoAnalogica(W.joy.x,W.joy.y,Math.atan2(d.x,d.z));W.yaw+=Math.atan2(Math.sin(a.yaw-W.yaw),Math.cos(a.yaw-W.yaw))*Math.min(1,dt*10);ix=0;iy=a.forca;}else W.yaw += -ix * (corre ? 2.6 : 2.2) * dt;
+    const vooPit=!!H.mundo?.poderes?.pit.voando(),mobPit=H.mundo?.poderes?.pit.mobilidade,piloto=toque&&vooPit;
+    if(!piloto&&toque&&Math.hypot(W.joy.x,W.joy.y)>.12&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>W.keys.has(k))){const d=cam.getWorldDirection(new Vector3()),a=direcaoAnalogica(W.joy.x,W.joy.y,Math.atan2(d.x,d.z));W.yaw+=Math.atan2(Math.sin(a.yaw-W.yaw),Math.cos(a.yaw-W.yaw))*Math.min(1,dt*10);ix=0;iy=a.forca;}else if(!piloto)W.yaw += -ix * (corre ? 2.6 : 2.2) * dt;
     const fv = cen.extraChao && cen.extraChao.fatorVel ? cen.extraChao.fatorVel(W.x, W.z, W.y) : 1;                         // turfeira: lento e encharcado
     const fa = cen.extraChao && cen.extraChao.fatorAgua ? cen.extraChao.fatorAgua(W.x, W.z, W.y) : 1;                         // água rasa: lento (canela/joelho)
     const fm = cen.extraChao && cen.extraChao.velMult ? cen.extraChao.velMult() : 1;                                           // transformação do operador (ex.: Krig 2×)
-    const vooPit=!!H.mundo?.poderes?.pit.voando();
-    const espaco=W.keys.has("Space"),movendoVoo=Math.abs(iy)>.1;
-    const turboE=vooPit&&!!H.mundo.poderes.pit.mobilidade.turbo();
-    const subidaVertical=vooPit&&!movendoVoo&&H.mundo.poderes.pit.mobilidade.subindo();
-    W.avancoVoo=vooPit&&iy>.1;W.turboVoo=vooPit&&(turboE||espaco);W.movVoo=vooPit&&(movendoVoo||espaco&&!subidaVertical);
-    const direcaoVoo=espaco&&!subidaVertical?(iy<0?iy:1):iy;
-    const yAnteriorVoo=vooPit?H.mundo.poderes.pit.mobilidade.S.absolutaY:0;
-    if(vooPit)H.mundo.poderes.pit.mobilidade.altura(dt,0,{horizontal:movendoVoo,hipersonico:espaco});
+    const espaco=W.keys.has("Space"),turboE=vooPit&&mobPit.turbo();
+    prefsTempo+=dt;if(prefsTempo>.25){prefsVoo=lePilotagem();prefsTempo=0;}
+    let verticalPilotagem=null;
+    if(piloto){const p=pilota(manche,{x:ix,y:iy,vel:W.vel/U,propulsao:espaco&&!mobPit.S.decolando,dt,prefs:hudMobile?.preferenciasPilotagem||prefsVoo});W.yaw+=p.yawDelta;W.pitchVoo=p.pitch;W.rollVoo=p.roll;verticalPilotagem=p.vertical;}
+    const movendoVoo=piloto?false:Math.abs(iy)>.1;
+    const subidaVertical=vooPit&&(mobPit.S.decolando||!movendoVoo&&mobPit.subindo());
+    W.avancoVoo=vooPit&&(piloto?Math.abs(W.vel)/U*3.6>40:iy>.1);W.turboVoo=vooPit&&espaco;W.movVoo=vooPit&&(movendoVoo||espaco&&!subidaVertical);
+    const pronto=vooPit&&!['preparacao','ignicao'].includes(mobPit.S.fase);
+    const direcaoVoo=piloto?(espaco&&!subidaVertical?Math.cos(manche.pitch):0):espaco&&!subidaVertical?(iy<0?iy:1):iy;
+    const yAnteriorVoo=vooPit?mobPit.S.absolutaY:0;
+    if(vooPit)mobPit.altura(dt,0,{horizontal:movendoVoo,hipersonico:espaco,pilotagem:piloto,verticalMS:verticalPilotagem,intervencao:piloto&&Math.abs(iy)>prefsVoo.zonaMorta});
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
-    const alvoV = vooPit ? direcaoVoo*H.mundo.poderes.pit.mobilidade.velocidade(corre,espaco,turboE) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
+    const alvoV = vooPit ? (pronto?direcaoVoo:0)*H.mundo.poderes.pit.mobilidade.velocidade(corre,espaco,turboE) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
     // No ar, mantém embalo ao soltar o acelerador. Setas continuam controlando a direção.
     const resposta=vooPit&&Math.abs(alvoV)<Math.abs(W.vel)&&Math.sign(alvoV||W.vel)===Math.sign(W.vel)?1.05:vooPit&&espaco?2.6:9;
     W.vel += (alvoV - W.vel) * (1-Math.exp(-dt*resposta));if(Math.abs(W.vel)<.05)W.vel=0;else if(vooPit&&Math.abs(alvoV-W.vel)<.02*2.94)W.vel=alvoV;
@@ -615,7 +621,7 @@ export function criarAndar(c){
     get hudEditor(){return hudMobile;},
     saltoLongo(){ if(W.noChao && !emVoo()){ W.vy = 23; W.noChao = false; } },
     ligar, desligar, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
-    estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, turboVoo: !!W.turboVoo, avancoVoo: !!W.avancoVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
+    estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, pitchVoo:toque?W.pitchVoo:undefined,rollVoo:toque?W.rollVoo:undefined,turboVoo: !!W.turboVoo, avancoVoo: !!W.avancoVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
     dbgPerto: () => reg().map(r => { B.box.setFromObject(r.obj); return [r.id, B.box.isEmpty() ? null : [B.box.min.toArray().map(v => +v.toFixed(1)), B.box.max.toArray().map(v => +v.toFixed(1))]]; }).filter(x => /trolley|escada/.test(x[0])),
     colisoresEm: (x, z) => C.filter(k => x > k.x0 - R && x < k.x1 + R && z > k.z0 - R && z < k.z1 + R).map(k => ({ peca: k.peca, x0: +k.x0.toFixed(1), x1: +k.x1.toFixed(1), z0: +k.z0.toFixed(1), z1: +k.z1.toFixed(1), y1: k.y1, ativo: !k.ativo || !!k.ativo() })),
     camLivre: (v) => { W.camLivre = !!v; }, vista: (fp, pitch) => { if(fp !== undefined) W.fp = !!fp; if(pitch !== undefined){ W.camPitch = clamp(pitch, -1.15, 1.42); W.fpPitch = clamp(pitch - .34, -1.38, 1.48); } },  /* depuração/testes: câmera em 1ª pessoa e inclinação */     trocaPersonagem, escolhePersonagem, trocaLugar, teclas: W.keys, colocar: (x, z, giro) => { W.x = x; W.z = z; W.y = cen.chao(x, z); W.vy = 0; W.noChao = true; if(giro !== undefined){ W.camYaw = giro; W.camOff = 0; W.yaw = giro + Math.PI; } W.snap = true; }

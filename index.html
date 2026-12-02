@@ -43,7 +43,7 @@
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=de35fe17924b";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=1500704a04f8";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};
@@ -104,7 +104,7 @@
   if(modo !== "toque" && modo !== "teclado") modo = DET.modo;
   function mostraModo(){
     const tela = DET.w + "×" + DET.h, tipo = modo === "toque" ? (DET.menor >= 600 ? "📱 Tablet" : "📱 Celular") : "💻 Notebook / PC";
-    $("aparelho").innerHTML = "<b>" + tipo + "</b> · tela " + tela + "<br>" + (modo === "toque" ? "Controles na tela: joystick à esquerda e botões de ataque à direita." : "Controle pelo teclado: setas andam · Shift corre · Espaço pula. Pit voando: Espaço acelera até 4.000 km/h · W/S ajustam altitude · Q usa o poder.")
+    $("aparelho").innerHTML = "<b>" + tipo + "</b> · tela " + tela + "<br>" + (modo === "toque" ? "Controles na tela: joystick à esquerda e botões de ataque à direita." : "Controle pelo teclado: setas andam · Shift corre · Espaço pula. Pit voando: Espaço acelera · E + Espaço ativa Mach 3 até 4.000 km/h · W/S ajustam altitude · Q usa o poder.")
       + (modo !== DET.modo ? " <i>(escolhido por você)</i>" : "") + "<br><button id=\"trocaModo\" type=\"button\">" + (modo === "toque" ? "Estou num notebook/PC" : "Estou num celular/tablet") + "</button>";
     $("trocaModo").onclick = () => { modo = modo === "toque" ? "teclado" : "toque"; try{ localStorage.setItem("canyonfly:modo", modo); }catch(_){ /* sem armazenamento */ } mostraModo(); };
   }

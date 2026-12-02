@@ -24,7 +24,7 @@ function textura(nome){
   const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(nome === "reggae" ? 1 : 3, nome === "reggae" ? 1 : 3); t.colorSpace = SRGBColorSpace; TEXTURAS[nome] = t; return t;
 }                                                        // uniforme da tirolesa (constroiOperador / Pit)
 export function criarTransformacao(M){
-  const S = { ativa: false, id: null, luz: null, bolha: null, t: 0, cor: 0xffffff, alt: 0, alvoAlt: 0 };
+  const S = { escolhaManualPit:false, ativa: false, id: null, luz: null, bolha: null, t: 0, cor: 0xffffff, alt: 0, alvoAlt: 0 };
   const def = (id) => M.personagens && M.personagens.def(id);
   const operadorLogado = () => { const id = sessao.operador(); return id && M.personagens && M.personagens.ativo === id && def(id) && def(id).operador ? id : null; };
   const avatarDe = () => { const am = M.H && M.H.andarMod; const A = am && am.avatar ? am.avatar() : (M.ctx && M.ctx.avatar ? M.ctx.avatar() : null); return A && A.av ? A.av : null; };
@@ -46,7 +46,7 @@ export function criarTransformacao(M){
 
   function liga(id,manual=false){
     const d = def(id), T = d && d.transformacao, av = avatarDe(); if(!T || !av || (!(manual && id === "pit" && M.personagens.ativo === "pit") && !(PODER_SEMPRE && M.personagens.ativo === id) && (operadorLogado() !== id || M.lugares?.epoca?.() !== "1950"))) return false;
-    S.manualPit=manual&&id==="pit";if(S.manualPit)S.escolhaManualPit=true;M.trilha?.transformou();S.ativa = true; S.id = id; S.cor = T.cor; veste(av, T); clarao(av, T.cor);
+    S.manualPit=manual&&id==="pit";if(S.manualPit)S.escolhaManualPit=true;M.trilha?.transformou();S.ativa = true; S.id = id;if(id==='pit')M.poderes?.pit.mobilidade.eventos.emite('transformacao:robotica'); S.cor = T.cor; veste(av, T); clarao(av, T.cor);
     const r = M.personagens.rig(id); if(r && r.fx) r.fx.liga(T); S.alvoAlt = (T.flutuaM || 0) * U; S.velMultExtra = 1;                                 // partículas/luzes do rig e flutuação (Diully: 2 m)
     if(M.terminal) M.terminal.msg("sobrenatural", d.nome + " se transforma: " + T.nome + ". " + (T.texto || ""));
     if(M.ctx) M.ctx.mostraAviso(T.nome + " — poderes ativos");
@@ -58,7 +58,7 @@ export function criarTransformacao(M){
     const r = M.personagens.rig(S.id); if(r && r.fx) r.fx.desliga(); S.alvoAlt = 0;
     if(M.terminal && d) M.terminal.msg("info", d.nome + " volta ao uniforme de trabalho da tirolesa. Poderes desativados.");
     if(M.poderes && M.poderes.aoTransformar) M.poderes.aoTransformar(S.id, false);
-    S.ativa = false; S.id = null; S.manualPit=false;av?.userData && delete av.userData._trajeDe;
+    if(S.id==='pit')M.poderes?.pit.mobilidade.eventos.emite('transformacao:humana');S.ativa = false; S.id = null; S.manualPit=false;av?.userData && delete av.userData._trajeDe;
   }
   /* chamado pelos lugares quando a época muda ("1950" / "2026") e pelos personagens quando o jogador troca de boneco */
   function aoEpoca(e){ if(PODER_SEMPRE){ sempre(); return; } if(S.manualPit){if(M.personagens.ativo!=="pit")desliga();else return;}const id = operadorLogado(); if(e === "1950" && id){ if(!S.ativa || S.id !== id){ if(S.ativa) desliga(); liga(id); } } else if(S.ativa) desliga(); }

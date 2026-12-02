@@ -1,6 +1,9 @@
 // Ícones vetoriais locais: a interface não baixa imagens nem usa animação contínua.
 const pessoa='<circle cx="24" cy="10" r="4"/><path d="M19 17h10l4 14-4 1-2-9v18h-5V29h-2v12h-4V23l-3 9-4-1 5-14z" fill="currentColor" fill-opacity=".25"/>';
 const ICONES={
+ ataques:'<path d="M8 5l29 29-6 6L4 9zM40 5L11 34l6 6L44 9zM28 31l14 12M20 31L6 43M24 35l-9 9M24 35l9 9"/>',
+ mach:'<path d="M8 31L37 12l-9 26-5-12z" fill="currentColor" fill-opacity=".35"/><path d="M16 7c-8 12-8 21 0 34M24 4c-10 15-10 27 0 40M5 24h12M2 32h9"/>',
+
  humano:pessoa+'<ellipse cx="24" cy="36" rx="17" ry="4"/><path d="M9 23c-8 8 3 10 15 10s23-2 15-10"/>',
  clones:'<g opacity=".3" transform="translate(-9 3) scale(.9)">'+pessoa+'</g><g opacity=".3" transform="translate(14 3) scale(.9)">'+pessoa+'</g>'+pessoa+'<ellipse cx="24" cy="40" rx="16" ry="3"/>',
  voo:'<path d="M24 5l4 12-1 15h-6l-1-15z" fill="currentColor" fill-opacity=".4"/><path d="M20 20L5 10l4 12 10 5M28 20l15-10-4 12-10 5M18 29L9 25l4 8 6 1M30 29l9-4-4 8-6 1M21 35l3 8 3-8M15 37l-1 6M33 37l1 6"/>',
@@ -34,8 +37,8 @@ const ICONES={
 export function iconeMobile(id){return '<svg class="cf-icone" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(ICONES[id]||ICONES.poder)+'</svg>';}
 const drones=Array.from({length:3},(_,i)=>'<g transform="translate('+[[-7,0],[14,-3],[5,18]][i].join(' ')+') scale(.62)"><path d="M13 13l15 15M28 13L13 28"/><ellipse cx="20" cy="21" rx="6" ry="7" fill="currentColor" fill-opacity=".3"/>'+[[11,11],[30,11],[11,31],[30,31]].map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="6" ry="3"/>').join('')+'</g>').join('');
 ICONES.enxame=drones+'<ellipse cx="25" cy="39" rx="18" ry="5" opacity=".6"/>';
-function chave(a,personagem){if(a.id==='poder')return personagem==='pit'?(/enxame/i.test(a.nome)?'enxame':'clones'):personagem==='gauderio'?(/Garras/.test(a.nome)?'garra':'arma'):'poder';if(a.id==='forma')return /Lobisomem/.test(a.nome)?'lobo':'humano';if(a.id==='voo')return a.code==='KeyL'?'pousar':'voo';return{tipo:'clones',esquerda:'garra',direita:'garra',uivo:'lobo',lobo:'lobo',prata:'arma'}[a.id]||a.id;}
-export function decoraAcaoMobile(b,acao,personagem){const icone=document.createElement('span'),nome=document.createElement('span');icone.className='cf-icone-wrap';nome.className='cf-rotulo';const cd=document.createElement('span');cd.className='cf-cd-anel';cd.setAttribute('aria-hidden','true');b.append(icone,nome,cd);let atual='';return{atualiza(a){const c=chave(a,personagem);if(c!==atual){icone.innerHTML=iconeMobile(c);atual=c;}if(nome.textContent!==a.nome)nome.textContent=a.nome;const acento=['hack','tipo','pairar','descer'].includes(a.id)?'ciano':'ouro';if(b.dataset.acento!==acento)b.dataset.acento=acento;}};}
+function chave(a,personagem){if(a.id==='hiper'&&a.nome==='Mach 3')return 'mach';if(a.id==='poder')return personagem==='pit'?(/enxame/i.test(a.nome)?'enxame':'clones'):personagem==='gauderio'?(/Garras/.test(a.nome)?'garra':'arma'):'poder';if(a.id==='forma')return /Lobisomem/.test(a.nome)?'lobo':'humano';if(a.id==='voo')return a.code==='KeyL'?'pousar':'voo';return{tipo:'clones',esquerda:'garra',direita:'garra',uivo:'lobo',lobo:'lobo',prata:'arma'}[a.id]||a.id;}
+export function decoraAcaoMobile(b,acao,personagem){const icone=document.createElement('span'),nome=document.createElement('span');icone.className='cf-icone-wrap';nome.className='cf-rotulo';const cd=document.createElement('span');cd.className='cf-cd-anel';cd.setAttribute('aria-hidden','true');b.append(icone,nome,cd);let atual='';return{atualiza(a){const c=chave(a,personagem);if(c!==atual){icone.innerHTML=iconeMobile(c);atual=c;}if(nome.textContent!==a.nome)nome.textContent=a.nome;const acento=a.id==='ataques'?'vermelho':a.nome==='Mach 3'?'roxo':['hack','tipo','pairar','descer'].includes(a.id)?'ciano':'ouro';if(b.dataset.acento!==acento)b.dataset.acento=acento;}};}
 const ligados=new WeakSet();
 export function pulsaBotao(b){if(!ligados.has(b)){b.addEventListener('animationend',()=>b.classList.remove('cf-pulso'));ligados.add(b);}if(b.classList.contains('cf-pulso')){b.classList.remove('cf-pulso');void b.offsetWidth;}b.classList.add('cf-pulso');}
 export function decoraControleMobile(b,id){b.classList.add('cf-top-control');b.innerHTML=iconeMobile(id);b.addEventListener('pointerdown',()=>pulsaBotao(b),{passive:true});}
@@ -105,4 +108,25 @@ export const CSS_HUD_EDITOR=`
 .cf-editor-aviso{position:absolute;left:50%;top:65px;transform:translateX(-50%);max-width:70vw;z-index:142;pointer-events:none;background:#15271ddd;color:#f0dfab;border-radius:9px;padding:6px 10px;font:12px system-ui;text-align:center}
 .cf-editor-barra[hidden],.cf-editor-fundo[hidden],.cf-editor-inspector[hidden],.cf-editor-disponiveis[hidden],.cf-editor-voltar[hidden],.cf-hud-tooltip[hidden],.cf-editor-aviso[hidden]{display:none!important}
 @media(max-height:360px){.cf-editor-inspector{max-height:58dvh;width:230px}.cf-editor-aviso{top:60px;font-size:10px}}
+`;
+
+export const CSS_PILOTAGEM=`
+[data-cf-mobile] .cf-ataque-fechado{visibility:hidden!important;pointer-events:none!important}
+[data-hud-editor] .cf-ataque-fechado{visibility:visible!important;pointer-events:auto!important}
+[data-cf-mobile] [data-acento=vermelho]{--cf-neon:255,54,63;--cf-luz:#ff5b66;border-color:#f94050!important}
+[data-cf-mobile] [data-acento=roxo]{--cf-neon:185,92,255;--cf-luz:#ddb1ff;border-color:#bb74ff!important}
+[data-cf-mobile] [data-action=tipo]{--cf-neon:60,197,255;--cf-luz:#70d6ff}
+[data-cf-mobile] [data-action=tempo]{--cf-neon:255,193,48;--cf-luz:#ffce63}
+[data-cf-mobile] [data-action=poder]{--cf-neon:122,246,105;--cf-luz:#b0ff87}
+[data-cf-mobile] [data-action=hack]{--cf-neon:48,236,202;--cf-luz:#6ffff0}
+[data-cf-mobile] [data-hud=mapa]{display:flex!important;pointer-events:auto;border-radius:50%;overflow:hidden;z-index:30}
+[data-cf-mobile] [data-hud=mapa]>div:first-child{width:100%!important;height:100%!important;box-sizing:border-box;border:2px solid #58d5b1!important}
+[data-cf-mobile] [data-hud=velocimetro]{border-radius:50%!important;border:2px solid var(--cf-speed,#88e6fa)!important;display:flex;align-content:center;padding:8px 2px!important;min-width:0!important}
+[data-hud=velocimetro] [data-n]{color:var(--cf-speed,#b4f7f6)!important}
+[data-hud=velocimetro][data-estagio=aceleracao]{--cf-speed:#ffb345}
+[data-hud=velocimetro][data-estagio=mach3]{--cf-speed:#c88bff}
+[data-cf-mobile] [data-hud=mapa].cf-hud-oculto{display:none!important}
+[data-cf-mobile] [data-pilotagem] select{max-width:100%;min-height:40px;background:#132a22;color:#fff}
+[data-cf-mobile] [data-pilotagem] label{display:grid;font:12px system-ui;gap:4px}
+[data-cf-mobile] .cf-b[data-hud-nome-visivel=true] .cf-rotulo{font-size:10px!important;max-height:2.2em}
 `;
