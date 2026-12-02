@@ -144,7 +144,7 @@ export function criarPit(M, X){
   function tick(dt){ S.t += dt;escudo.tick(dt);sincronizaLegados();hackNano.tick(dt);escudoVisual.tick();S.proximaMira=(S.proximaMira||0)-dt;if(S.proximaMira<=0){S.proximaMira=.15;S.miraNanoAtual=ativo()?miraNano():null;}hackVisual.tick(dt,S.miraNanoAtual);observacao.tick(dt); S.cdHack=Math.max(0,S.cdHack-dt);S.focoT=Math.max(0,S.focoT-dt);if(S.focoT===0||S.foco?.morto)S.foco=null; S.cdTempo = Math.max(0, S.cdTempo - dt); if(S.parado > 0){ S.parado -= dt; const e = el(); if(e) e.style.transform = Math.random() < .12 ? "translateX(" + ((Math.random() - .5) * 4).toFixed(1) + "px)" : ""; if(S.parado <= 0) liberaTempo(); }
     S.hacks = S.hacks.filter(h => { h.t -= M.congelado ? 0 : dt; if(h.t <= 0){ mobilidade.eventos.emite('ataque:encerramento',{tipo:'hack'});h.luzes.forEach(([n, v, em]) => { if(em) n.emissiveIntensity = v; else n.intensity = v; }); if(h.g) h.g.userData.hack = false; h.restaura?.(); X.msg("info", "Os sistemas hackeados voltam a funcionar."); return false; } return true; });
     controle();
-    if(!S.ativo) return;
+    if(!S.ativo){VOO.retornaPose(dt);return;}
     const J=M.jogador();
     if(!M.congelado){S.energia=Math.max(0,Math.min(EMAX,S.energia+(S.holos.length?-d().holoConsumoSeg*S.holos.length:d().holoRecarga)*dt));if(J)tickHolos(dt,J);}
     if(!S.arm&&ativo())veste();S.arm?.tick(dt,S.energia/EMAX*100,S.tipo); VOO.tick(dt);

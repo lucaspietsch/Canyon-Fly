@@ -625,6 +625,7 @@ export function criarAndar(c){
     get hudEditor(){return hudMobile;},
     saltoLongo(){ if(W.noChao && !emVoo()){ W.vy = 23; W.noChao = false; } },
     ligar, desligar, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
+    pilotagem:()=>hudMobile?.preferenciasPilotagem||prefsVoo,
     estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, pitchVoo:toque?W.pitchVoo:undefined,rollVoo:toque?W.rollVoo:undefined,turboVoo: !!W.turboVoo, avancoVoo: !!W.avancoVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
     dbgPerto: () => reg().map(r => { B.box.setFromObject(r.obj); return [r.id, B.box.isEmpty() ? null : [B.box.min.toArray().map(v => +v.toFixed(1)), B.box.max.toArray().map(v => +v.toFixed(1))]]; }).filter(x => /trolley|escada/.test(x[0])),
     colisoresEm: (x, z) => C.filter(k => x > k.x0 - R && x < k.x1 + R && z > k.z0 - R && z < k.z1 + R).map(k => ({ peca: k.peca, x0: +k.x0.toFixed(1), x1: +k.x1.toFixed(1), z0: +k.z0.toFixed(1), z1: +k.z1.toFixed(1), y1: k.y1, ativo: !k.ativo || !!k.ativo() })),

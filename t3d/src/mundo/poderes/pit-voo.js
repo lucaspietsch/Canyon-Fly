@@ -1,4 +1,5 @@
-import {inclinacaoVooPit} from './pit-pose.js';
+import {criarPosturaVooPit} from './pit-postura.js';
+import {lePilotagem} from '../../pilotagem.js';
 import {criarRastrosPit} from './pit-rastros.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedMesh, Matrix4, Ray, Box3, Group, Mesh, SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, PlaneGeometry, MeshBasicMaterial, MeshStandardMaterial, AdditiveBlending, DoubleSide, RingGeometry, PointLight, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3 } from "three";
@@ -50,20 +51,38 @@ export function criarPitVoo(M, X, P){
   function animaAura(on=S.aura){if(!on||!S.auraFx)return;S.auraFx.aura.material.opacity=.14+.06*Math.sin(S.t*6);S.auraFx.choques.forEach((c,k)=>{c.rotation.y=S.t*.8+k;c.rotation.z=Math.sin(S.t*2+k)*.12;c.material.opacity=.45+.5*Math.abs(Math.sin(S.t*17+k*2.3));});}
 
 
-  /* ---------- pose em voo (roda depois da pose de caminhada) ---------- */
+  /* ---------- animação visual, separada do jogador físico e da câmera ---------- */
+  const postura=criarPosturaVooPit();let rigPostura=null,rumoRig=0;
   let rotacoesVoo=new WeakMap();const rotSuave=(g,x,y,z,dt)=>{let r=rotacoesVoo.get(g);if(!r){r=g.rotation.clone();rotacoesVoo.set(g,r);}const k=1-Math.exp(-dt*7);r.x+=(x-r.x)*k;r.y+=(y-r.y)*k;r.z+=(z-r.z)*k;g.rotation.copy(r);};
-  function pose(dt){ const A = rig(); if(!A) return; const J = J0(); if(!S.jatos || S.jatos.av !== A.av) criaJatos(A);
-    decolagemFx(A);const espaco=!!M.H?.andarMod?.teclas?.has("Space");S.chamaEspaco=espaco;
-    if(!voando()){S.animandoVoo=false; S.pitch+=(0-S.pitch)*(1-Math.exp(-dt*8));A.av.rotation.x=S.pitch;A.av.rotation.z*=Math.exp(-dt*8); jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
-    if(!S.animandoVoo){rotacoesVoo=new WeakMap();S.animandoVoo=true;}
-    const velocidadePose=Math.max(0,J?.vel||0)/U*3.6,turbo=!!J?.turboVoo,mov=velocidadePose>40&&!!J?.avancoVoo,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo=inclinacaoVooPit(velocidadePose,{turbo,descendo,avancando:!!J?.avancoVoo})-(J?.avancoVoo?(J?.pitchVoo||0):0);
-    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.z=J?.rollVoo||(mov?0:Math.sin(S.t*.9)*.012);A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;A.tronco.rotation.x=0;A.tronco.rotation.y=0;
-    const k = S.pitch / 1.52;
-    for(const q of A.pernasA.quadril){ q.rotation.x = -.03 * (1 - k); q.rotation.z = 0; } for(const j of A.pernasA.joelho) j.rotation.x = .06 * (1 - k);
-    if(turbo){ rotSuave(A.bD.pv,.15, 0, -.18,dt); rotSuave(A.bE.pv,.15, 0, .18,dt); rotSuave(A.bD.co,0, 0, 0,dt); rotSuave(A.bE.co,0, 0, 0,dt); }
-    else if(mov){ rotSuave(A.bD.pv,.35, 0, -.35,dt); rotSuave(A.bE.pv,.35, 0, .35,dt); rotSuave(A.bD.co,-.2, 0, 0,dt); rotSuave(A.bE.co,-.2, 0, 0,dt); }
-    else { rotSuave(A.bD.pv,-.15, 0, -.55,dt); rotSuave(A.bE.pv,-.15, 0, .55,dt); rotSuave(A.bD.co,-.3, 0, 0,dt); rotSuave(A.bE.co,-.3, 0, 0,dt); }
-    const kmh=Math.hypot((J?.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia; auraVis(S.aura||turbo); animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J?.yaw||0); }
+  function limpaPostura(){if(rigPostura){rigPostura.av.rotation.set(0,rumoRig,0);rigPostura.cab.rotation.x=0;}rigPostura=null;postura.reset();rotacoesVoo=new WeakMap();S.animandoVoo=false;S.pitch=S.roll=S.aerodinamica=0;}
+  function aplicaCorpo(A,J,dt,on){
+    if(rigPostura&&rigPostura!==A)limpaPostura();rigPostura=A;
+    const prefs=M.H?.andarMod?.pilotagem?.()||lePilotagem(),V=P.mobilidade.S;
+    const Q=postura.tick(dt,{x:J.x/U,y:(J.y+(M.transformacao?.S.alt||0))/U,z:J.z/U,yaw:J.yaw,velocidadeMS:(J.vel||0)/U,verticalMS:V.verticalMS,voando:on,decolando:V.decolando,fase:V.fase},prefs);
+    rumoRig=Q.rumo;S.pitch=Q.inclinacao;S.roll=Q.roll;S.aerodinamica=Q.aero;
+    // A.av é a raiz VISUAL. Colisão, velocidade, posição física e câmera usam J/W.
+    A.av.rotation.order='YXZ';A.av.quaternion.copy(Q.quaternion);
+    A.av.position.y=J.y+(M.transformacao?.S.alt||0)+Math.sin(S.pitch)*2.2;
+    // O peito aponta para baixo; a cabeça olha ao longo do eixo de voo.
+    rotSuave(A.cab,-Q.aero*Math.PI/2,0,0,dt);
+    return Q;
+  }
+  function pose(dt){const A=rig(),J=J0();if(!A||!J)return;if(!S.jatos||S.jatos.av!==A.av)criaJatos(A);
+    decolagemFx(A);const espaco=!!M.H?.andarMod?.teclas?.has('Space');S.chamaEspaco=espaco;
+    if(!voando()){
+      if(S.animandoVoo){aplicaCorpo(A,J,dt,false);for(const b of [A.bD,A.bE])for(const g of [b.pv,b.co]){const r=g.rotation;rotSuave(g,r.x,r.y,r.z,dt);}if(postura.neutra){S.animandoVoo=false;rotacoesVoo=new WeakMap();}}
+      jatosVis(espaco?1.8:0);auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false);return;
+    }
+    if(!S.animandoVoo){rotacoesVoo=new WeakMap();postura.reset();S.animandoVoo=true;}
+    const Q=aplicaCorpo(A,J,dt,true),turbo=!!J.turboVoo,mov=Q.aero>.1,k=Q.aero;
+    A.tronco.rotation.set(0,0,0);
+    for(const q of A.pernasA.quadril){q.rotation.x=-.03*(1-k);q.rotation.z=0;}for(const j of A.pernasA.joelho)j.rotation.x=.06*(1-k);
+    if(turbo){rotSuave(A.bD.pv,.15,0,-.18,dt);rotSuave(A.bE.pv,.15,0,.18,dt);rotSuave(A.bD.co,0,0,0,dt);rotSuave(A.bE.co,0,0,0,dt);}
+    else if(mov){rotSuave(A.bD.pv,.35,0,-.35,dt);rotSuave(A.bE.pv,.35,0,.35,dt);rotSuave(A.bD.co,-.2,0,0,dt);rotSuave(A.bE.co,-.2,0,0,dt);}
+    else{rotSuave(A.bD.pv,-.15,0,-.55,dt);rotSuave(A.bE.pv,-.15,0,.55,dt);rotSuave(A.bD.co,-.3,0,0,dt);rotSuave(A.bE.co,-.3,0,0,dt);}
+    const kmh=Math.hypot((J.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia;auraVis(S.aura||turbo);animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J.yaw||0);
+  }
+  function retornaPose(dt){if(!S.animandoVoo)return;if(M.personagens?.ativo!=='pit'){limpaPostura();return;}pose(dt);jatosVis(0);auraVis(false);}
 
   /* ---------- Q: enxame de 50 microdrones-mosca explosivos ---------- */
   const corpoMosca = new SphereGeometry(.12 * U, 6, 4), matMosca = new MeshStandardMaterial({ color: 0x1a1d22, metalness: .7, roughness: .4, emissive: 0x2a60ff, emissiveIntensity: .6 }), asaMosca = new PlaneGeometry(.22 * U, .1 * U), matAsa = new MeshBasicMaterial({ color: 0x9ec8ff, transparent: true, opacity: .5, side: DoubleSide, depthWrite: false });
@@ -181,6 +200,6 @@ export function criarPitVoo(M, X, P){
     const J = J0(); if(J){ if(ultP && dt > 0){ const alt=J.y+(M.transformacao?.S.alt||0); const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], alt-ultP[2]) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y+(M.transformacao?.S.alt||0)]; }
     vel.dataset.estagio=P.mobilidade.turbo()&&M.H?.andarMod?.teclas?.has('Space')?'mach3':M.H?.andarMod?.teclas?.has('Space')?'aceleracao':'normal';vel.querySelector("[data-n]").textContent = Math.round(kmh); if(kmh>=1200&&!rompeuSom){P.mobilidade.eventos.emite('onda:choque',{kmh});rompeuSom=true;}if(kmh<1100)rompeuSom=false;vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 40) + "%"; }
   function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
-  function dispose(){energiaGeo.dispose();energia.material.dispose();ar.geometry.dispose();ar.material.dispose();rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
-  return { S,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
+  function dispose(){limpaPostura();energiaGeo.dispose();energia.material.dispose();ar.geometry.dispose();ar.material.dispose();rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
+  return { S,postura,retornaPose,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
 }
