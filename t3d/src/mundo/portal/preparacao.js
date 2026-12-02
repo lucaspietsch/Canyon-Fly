@@ -19,6 +19,6 @@ export async function preparaMateriais(M,raiz,{quadro=()=>new Promise(requestAni
 /** Diagnóstico do fluxo real; ausência de API de memória/longtask é registrada como null. */
 export function criaMedicaoTemporal(agora=()=>performance.now()){
  const t=agora(),etapas=[],quadros=[],bloqueios=[];let marca=t,obs=null;
- if(typeof PerformanceObserver!=='undefined')try{obs=new PerformanceObserver(l=>{for(const e of l.getEntries())bloqueios.push({inicio:e.startTime,ms:e.duration});});obs.observe({type:'longtask',buffered:false});}catch{}
+ if(typeof PerformanceObserver!=='undefined')try{obs=new PerformanceObserver(l=>{for(const e of l.getEntries())bloqueios.push({inicio:e.startTime,ms:e.duration});});obs.observe({type:'longtask',buffered:false});}catch{obs=null;}
  return {etapa(nome){const a=agora();etapas.push({nome,ms:a-marca});marca=a;},quadro(dt){if(dt>0)quadros.push(dt*1000);},fim(renderer,fila){for(const e of obs?.takeRecords?.()||[])bloqueios.push({inicio:e.startTime,ms:e.duration});obs?.disconnect();return {observacaoLongTasks:!!obs,tempoMS:agora()-t,etapas,quadros:quadros.length,fps:quadros.length?1000/(quadros.reduce((a,b)=>a+b,0)/quadros.length):null,maxQuadroMS:quadros.length?Math.max(...quadros):null,bloqueios,heapBytes:globalThis.performance?.memory?.usedJSHeapSize??null,gpu:renderer?.info?{geometrias:renderer.info.memory.geometries,texturas:renderer.info.memory.textures,programas:renderer.info.programs?.length??null}:null,fila:fila?{...fila.metricas}:null};}};
 }

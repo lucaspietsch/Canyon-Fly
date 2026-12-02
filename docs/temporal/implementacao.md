@@ -54,7 +54,7 @@ Os JSON nesta pasta contêm os números efetivamente observados. São amostras d
 
 ## Testes realizados e limites
 
-249 testes Node passaram, incluindo fila/prioridade/cancelamento, cache/registro idempotente, descarte compartilhado, pose aerodinâmica, primeira ida, retorno, nova ida, erro/retorno à origem, compilação em lotes e uma construção real da Raia com ticks de cavalos e gaúchos. Nos testes de orquestração, renderer/entrada são substitutos controlados: não são testes WebGL nem multitoque em aparelho.
+250 testes Node passaram, incluindo fila/prioridade/cancelamento, cache/registro idempotente, descarte compartilhado, pose aerodinâmica, primeira ida, retorno, nova ida, erro/retorno à origem, compilação em lotes e uma construção real da Raia com ticks de cavalos e gaúchos. Nos testes de orquestração, renderer/entrada são substitutos controlados: não são testes WebGL nem multitoque em aparelho.
 
 O build passou. Persistem os dois avisos anteriores de chaves duplicadas `ceu` e `zq`.
 

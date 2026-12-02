@@ -1,5 +1,5 @@
 /* Fonte do service worker. tools/gerar-pwa.cjs emite /sw.js após o build. */
-const BUILD = "db7cde2ec7a70c3a";
+const BUILD = "9a256e7d80ab0130";
 const CORE = ["./","offline.html","manifest.webmanifest","icones/icone-192.png","icones/abertura-canyon.webp","manifest.webmanifest?v=aca9e41c55026bf3","favicon.ico?v=d484b659dff6cab2","icones/icone-32.png?v=f3b636f62edbd8d8","icones/icone-16.png?v=41f690698641738f","icones/icone-120.png?v=d80630b40165c399","icones/icone-152.png?v=82d9f1b337f7ff62","icones/icone-167.png?v=a8517184a1500675","icones/icone-180.png?v=6781d38bb2a56c7d","jogo/abertura.css?v=5d0a09049be6","jogo/pwa.js?v=e0471eb489ab","jogo/abertura.js?v=ffa13e0f314d"];
 const BASE = self.registration.scope;
 const PREFIX = "canyonfly-pwa:" + new URL(BASE).pathname + ":";
