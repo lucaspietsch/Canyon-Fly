@@ -3,7 +3,7 @@ export function criarTelaCheia({botao,pai=document.body,antes=()=>{}}={}){
  let ajuda=null,ocupado=false;
  const nativa=()=>document.fullscreenElement||document.webkitFullscreenElement;
  const instalada=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
- function atualiza(){if(!botao)return;const on=!!nativa()||instalada();botao.textContent='⛶';botao.setAttribute('aria-label',nativa()?'Sair da tela cheia':on?'Tela cheia ativa':'Entrar em tela cheia');botao.setAttribute('aria-pressed',String(on));botao.title=on?'Sair da tela cheia':'Tela cheia para jogar e gravar';}
+ function atualiza(){if(!botao)return;const on=!!nativa()||instalada();if(!botao.querySelector('.cf-icone'))botao.textContent='⛶';botao.setAttribute('aria-label',nativa()?'Sair da tela cheia':on?'Tela cheia ativa':'Entrar em tela cheia');botao.setAttribute('aria-pressed',String(on));botao.title=on?'Sair da tela cheia':'Tela cheia para jogar e gravar';}
  function fecha(){ajuda?.remove();ajuda=null;botao?.focus();}
  function orienta(){fecha();ajuda=document.createElement('dialog');ajuda.dataset.telaCheiaAjuda='';ajuda.style.cssText='width:min(380px,82vw);max-height:75dvh;overflow:auto;box-sizing:border-box;border:1px solid #8a9a3b;border-radius:16px;padding:22px;background:#172a22;color:#f2edd9;font:15px/1.5 system-ui;';
   const titulo=document.createElement('h2');titulo.textContent='Jogar sem a barra do navegador';titulo.style.cssText='font-size:19px;margin:0 0 12px';ajuda.append(titulo);

@@ -49,7 +49,7 @@ function uvCaixa(g, wM, dM, hM, soLongos = false){ const uv = g.attributes.uv; f
 
 export function criarCentro(M, u, dados = null){
   /* dados (opcional): { predios, origem, extras:false } — mesmo montador para as VILAS (ex.: dados/vila-ok.js); sem dados = centro da cidade com igreja, antenas e Rua Coberta */
-  const PRED = dados ? dados.predios : PREDIOS_CENTRO, O = dados ? dados.origem : O0, EXTRAS = !dados || dados.extras;
+  const PRED = dados ? dados.predios : [...PREDIOS_CENTRO].sort((a,b)=>Number(['costaneira','casa-do-mel','casarao'].includes(tipoEdificioReferencia(b[0])))-Number(['costaneira','casa-do-mel','casarao'].includes(tipoEdificioReferencia(a[0])))), O = dados ? dados.origem : O0, EXTRAS = !dados || dados.extras;
   const { cen } = M, G = new Group(), T = u.T || [0, 0];
   const mundo = (x, y) => { const p = latLonParaMundo(O.lat + y / O.mLat, O.lon + x / O.mLon); return [p[0] + T[0], p[1] + T[1]]; };
   const Y = (x, z) => cen.relevo(x, z);
@@ -63,16 +63,20 @@ export function criarCentro(M, u, dados = null){
   /* ---------- prédios em blocos ---------- */
   let pulados = 0;const lotes=[],viasLotes=[...(dados?.ruasMundo||u.ruas||[]),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];G.userData.lotes=lotes;G.userData.viasLotes=viasLotes;const paroquia=dados?[]:lotesParoquia(u);
   for(const [nome, x, y, w, d, alt, tipo, angG, fx0, fy0] of PRED){
-    if(!dados&&/Casa genérica branca #106/.test(nome)){pulados++;continue;}
+    if(!dados&&(nome==='Prédio de concreto inacabado'||/Casa genérica branca #106/.test(nome))){pulados++;continue;}
     const a = angG * Math.PI / 180, centroOriginal = mundo(x, y), ex0 = eixo(x, y, a), le = Math.hypot(ex0[0], ex0[1]);
     const ruas=viasLotes,recuo=(CIDADE.ruas.larguraM/2+CIDADE.ruas.calcadaM+1)*U;
+    const referenciaLote=!dados?tipoEdificioReferencia(nome):null;
     const preservado=paroquia.find(p=>p.nome===nome);
-    const lote=preservado||encaixaLote(ruas,{x:centroOriginal[0],z:centroOriginal[1],w:w*le*1.1,d:d*le*1.1,yaw:Math.atan2(-ex0[1],ex0[0])},recuo,{passo:U,max:65*U,livre:q=>!lotes.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<(Math.min(q.w,q.d)+Math.min(b.w,b.d))*.45)&&!paroquia.some(b=>lotesSobrepostos(q,b,.25*U))});
+    const baseLote={x:centroOriginal[0],z:centroOriginal[1],w:w*le*1.1,d:d*le*1.1,yaw:Math.atan2(-ex0[1],ex0[0])},livre=q=>!lotes.some(b=>Math.hypot(q.x-b.x,q.z-b.z)<(Math.min(q.w,q.d)+Math.min(b.w,b.d))*.45||((referenciaLote||b.modelo)&&lotesSobrepostos(q,b,.25*U)))&&!paroquia.some(b=>lotesSobrepostos(q,b,.25*U));
+    let lote=preservado||encaixaLote(ruas,baseLote,recuo,{passo:U,max:65*U,livre});
+    // Fachadas de referência: procurar também ao longo da quadra quando o corredor perpendicular termina num cruzamento.
+    if(!lote&&!dados&&tipoEdificioReferencia(nome)){const via=ruaMaisProxima(ruas,baseLote.x,baseLote.z);if(via)for(const t of [8,-8,16,-16,24,-24,32,-32]){lote=encaixaLote(ruas,{...baseLote,x:baseLote.x+via.tx*t*U,z:baseLote.z+via.tz*t*U},recuo,{passo:U,max:40*U,livre});if(lote)break;}}
     if(!lote){pulados++;continue;}
     lotes.push({...lote,nome,tipo});const cx=lote.x,cz=lote.z,yaw=lote.yaw,ex=[Math.cos(yaw)*le,-Math.sin(yaw)*le];
     if(dados && M.estrada && M.estrada.ocupa){ const ey0 = [-ex[1], ex[0]]; if([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([i, j]) => M.estrada.ocupa(cx + (ex[0] * w * i + ey0[0] * d * j) / 2, cz + (ex[1] * w * i + ey0[1] * d * j) / 2))){ pulados++; continue; } }   // vila: nada em cima da estrada do jogo
     const W = w * le, D = d * le, H = alt * U, ey = [-ex[1], ex[0]], amostra = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => Y(cx + (ex[0] * w * i + ey[0] * d * j) / 2, cz + (ex[1] * w * i + ey[1] * d * j) / 2));
-    const referencia=!dados?tipoEdificioReferencia(nome):null;
+    const referencia=referenciaLote;
     const temInterior = /Du Perau|Brentano|Thewes/.test(nome), y0 = (temInterior||referencia) ? Math.max(...amostra) + .05 : Math.min(...amostra.slice(0, 3)) - .3;   /* com interior: piso acima do terreno mais alto (o gramado não atravessa o chão) */
     const cTelha = /Sabores/.test(nome) ? 0x5f8a3a : /Galpão|rosa-avermelhada/.test(nome) ? 0x8f9296 : /tábuas brancas/.test(nome) ? 0x6a2a2a : (COR[tipo] || COR.casa)[1], cParede = corDe(nome, tipo), texP = tipo === "casa" && /madeira|tábuas|Chalé|chalé|Galpão/.test(nome) ? "madeira" : tipo;
     e.set(0, yaw, 0); q.setFromEuler(e);
