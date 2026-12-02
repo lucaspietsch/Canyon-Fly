@@ -11,7 +11,7 @@ import { mundoParaLatLon } from "../resgate/kml.js";
 export function criarDEM(M){
   const S = { pronto: false, meta: null, g: null, erro: "", ouvintes: [], regioes: [] };
   const alt = (lat, lon) => {
-    let m = S.meta,g=S.g; if(!m) return 0; for(const r of S.regioes){const a=r.meta;if(lon>=a.lon0&&lon<=a.lon0+(a.nx-1)*a.dlon&&lat<=a.lat0&&lat>=a.lat0-(a.nz-1)*a.dlat){m=a;g=r.g;break;}} const i = (lon - m.lon0) / m.dlon, j = (m.lat0 - lat) / m.dlat; const i0 = Math.max(0, Math.min(m.nx - 2, Math.floor(i))), j0 = Math.max(0, Math.min(m.nz - 2, Math.floor(j))), fx = Math.max(0, Math.min(1, i - i0)), fy = Math.max(0, Math.min(1, j - j0)), nx = m.nx, k = j0 * nx + i0;
+    let m=S.meta,g=S.g;if(!m)return 0;const cobre=a=>lon>=a.lon0&&lon<=a.lon0+(a.nx-1)*a.dlon&&lat<=a.lat0&&lat>=a.lat0-(a.nz-1)*a.dlat;let resolucao=cobre(m)?m.dlon*m.dlat:Infinity;for(const r of S.regioes){const a=r.meta,p=a.dlon*a.dlat;if(cobre(a)&&p<resolucao){m=a;g=r.g;resolucao=p;}} const i = (lon - m.lon0) / m.dlon, j = (m.lat0 - lat) / m.dlat; const i0 = Math.max(0, Math.min(m.nx - 2, Math.floor(i))), j0 = Math.max(0, Math.min(m.nz - 2, Math.floor(j))), fx = Math.max(0, Math.min(1, i - i0)), fy = Math.max(0, Math.min(1, j - j0)), nx = m.nx, k = j0 * nx + i0;
     return ((g[k] * (1 - fx) + g[k + 1] * fx) * (1 - fy) + (g[k + nx] * (1 - fx) + g[k + nx + 1] * fx) * fy) / m.escala;
   };
   const altReal = (x, z) => { const [la, lo] = mundoParaLatLon(x, z); return alt(la, lo); };

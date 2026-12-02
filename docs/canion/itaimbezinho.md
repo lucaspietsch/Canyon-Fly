@@ -1,0 +1,13 @@
+# Bordas Fortaleza → Itaimbezinho
+
+Fontes: KML (4), (5) e (6) enviados pelo jogador, preservados nesta pasta. O arquivo (6) contém as duas linhas anteriores e uma terceira: deduplicação por coordenadas, 13 + 137 + 125 = **275 vértices**. A cópia canônica fica em `data/kml/bordas-itaimbezinho.kml`. Não se fecha artificialmente esse traçado: continuam sendo linhas abertas. Somente os intervalos menores que 100 m entre extremos consecutivos são unidos.
+
+A linha é densificada e arredondada antes da geração do terreno; extremos preservados, quinas suavizadas dentro de poucos metros da referência. Elevação regional SRTM, amostrada a 60 m e armazenada em Int16, cobre todos os vértices e margem de 2 km. Esse DEM estabelece alturas; a borda KML fornece a posição mais precisa dos paredões, perdida em uma grade grossa. Na cabeceira estreita do Itaimbezinho, o DEM praticamente preenche o vão: aplica-se um perfil de referência visual de 350 m, aumentando gradualmente até 700 m para jusante, somente nessa região do traçado. Essa profundidade é uma aproximação artística explícita, passível de substituição por levantamento mais preciso. O perfil concentra o desnível do lábio em 5 m horizontais e faz transição gradual para o talude e vale. As alturas e o detalhe fino são aproximações, não levantamento topográfico nem fotogrametria.
+
+A triangulação inclui pontos dos lábios e interseções compartilhadas nas divisas das células de 450 m. O piso caminhável interpola os mesmos triângulos do desenho. Preservam-se os polígonos originais do Fortaleza. Fora do corredor conhecido, continua valendo o terreno anterior; não se inventam novas bordas para os trechos ainda não enviados.
+
+Células próximas recebem árvores e piso detalhado. Uma faixa distante mantém somente terreno, agrupado em lotes para reduzir chamadas à GPU. Monta-se uma célula por quadro; ao sair do raio ativo, geometrias e instâncias são liberadas. Materiais e modelos de árvores são compartilhados. Folhosas ocupam encostas e vale; araucárias exigem planalto, distância mínima do lábio e declive baixo. A mata segue a referência visual fornecida, sem transferir araucárias para os paredões.
+
+Acesso: Menu → Viajar → Cânion Itaimbezinho. A chegada fica 35 m para dentro do planalto, próxima à referência do usuário. O ponto não representa construção de mirante ou trilha nova.
+
+Validação: testes de deduplicação, extremos e arredondamento, perfil vertical, cobertura do DEM, vértices compartilhados entre células e piso coincidente com os triângulos. O teste em navegador verifica carregamento por proximidade, descarte, araucárias restritas ao topo e captura do cenário.

@@ -1,3 +1,4 @@
+import {reconciliaCarteira,recompensaMissao,compraItem,valorMissao} from '../economia/regras.js';
 import { Group, Mesh, OctahedronGeometry, RingGeometry, CylinderGeometry, MeshBasicMaterial, DoubleSide, AdditiveBlending } from "three";
 import { U } from "../config.js";
 import { MISSOES, MISSOES_CFG } from "../../../../data/missoes/index.js";
@@ -17,14 +18,17 @@ class Aborta extends Error {}
 export function criarMissoes(M){
   const hs = new Map(), ouvintes = [];
   const emite2 = (tipo, d) => ouvintes.forEach(f => { try{ f(tipo, d); }catch(err){ console.warn("ouvinte de missão:", err); } });
-  const S = { prog: carrega(), ativa: null, etapa: 0, cenas: {}, fila: [], el: null, tracker: null, dica: null, tela: null, painel: null, marcador: null, alvo: null, token: 0, x: 0, t: 0, sel: null, ui: null, aberta: false, sim: null };
+  const S = { prog: carrega(), ativa: null, etapa: 0, cenas: {}, fila: [], el: null, tracker: null, dica: null, tela: null, painel: null, marcador: null, alvo: null, token: 0, x: 0, t: 0, sel: null, ui: null, aberta: false, sim: null, salvamentoPendente:false, salvoEm:null };
+  S.restaurando=!!S.prog.atual;
   const mapa = new Map(MISSOES.map(m => [m.id, m]));
   const J = () => M.jogador();
   const hora = () => M.ciclo.hora(), dia = () => M.ciclo.diaJogo();
 
   /* ---------- persistência ---------- */
-  function carrega(){ try{ const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if(o && o.v === 1) return o; }catch(_){ /* sem armazenamento */ } return { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null }; }
-  function salva(){ try{ S.prog.atual = S.ativa ? { id: S.ativa.id, etapa: S.etapa } : null; localStorage.setItem(CHAVE, JSON.stringify(S.prog)); }catch(_){ /* sem armazenamento */ } }
+  function carrega(){ try{ const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if(o && o.v === 1&&o.concl&&typeof o.concl==='object'&&!Array.isArray(o.concl))return {...o,falhas:o.falhas||{},flags:o.flags||{},viagem:o.viagem||{}}; }catch(_){ /* sem armazenamento */ } return { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null }; }
+  function salva(){try{if(!S.restaurando)S.prog.atual=S.ativa?{id:S.ativa.id,etapa:S.etapa}:null;localStorage.setItem(CHAVE,JSON.stringify(S.prog));S.salvamentoPendente=false;S.salvoEm=Date.now();return true;}catch(_){S.salvamentoPendente=true;return false;}}
+  S.prog.economia=reconciliaCarteira(S.prog,MISSOES);salva();
+  function comprar(id){const r=compraItem(S.prog.economia,id);if(!r.ok)return r;const anterior=S.prog.economia;S.prog.economia=r.estado;if(!salva()){S.prog.economia=anterior;return{ok:false,erro:'Não foi possível salvar. A compra foi cancelada e seu saldo foi mantido.'};}emite2('compra',{item:r.item});return r;}
   const flag = (n, v) => { if(v !== undefined){ S.prog.flags[n] = v; salva(); } return S.prog.flags[n]; };
 
   /* ---------- estado das missões ---------- */
@@ -66,7 +70,7 @@ export function criarMissoes(M){
     if(S.ativa){ if(!MISSOES_CFG.livres || S.ativa.id === id) return false; abandonaSilencioso(); }      // modo livre: trocar de missão abandona a atual
     if(!opc.forca && estadoDe(m) !== "disponivel" && !(MISSOES_CFG.livres && !m.emBreve)) return false;
     if(MISSOES_CFG.livres){ const p = m.prereq || {}, h = hora(); if((p.horaMin !== undefined && h < p.horaMin) || (p.horaMax !== undefined && h > p.horaMax)){ const alvoH = p.horaMin !== undefined ? p.horaMin + .1 : p.horaMax - 1; M.ciclo.irParaHora && M.ciclo.irParaHora(alvoH); M.terminal.msg("info", "Relógio ajustado para " + fmtHora(alvoH) + " (horário da missão)."); } }
-    delete S.prog.falhas[id]; S.ativa = m; S.etapa = 0; S.diaInicio = dia(); S.horaInicio = hora(); S.token++; S.alvo = null; S.x = 0; seguraRelogio(m); salva();
+    S.restaurando=false;delete S.prog.falhas[id]; S.ativa = m; S.etapa = 0; S.diaInicio = dia(); S.horaInicio = hora(); S.token++; S.alvo = null; S.x = 0; seguraRelogio(m); salva();
     M.terminal.msg("missao", "Missão " + (m.numero || "") + " iniciada: " + m.titulo);
     M.ctx && M.ctx.mostraAviso("Nova missão: " + m.titulo);
     if(m.aoIniciar && S.cenas[m.aoIniciar]) rodaGancho(m.aoIniciar);
@@ -95,15 +99,17 @@ export function criarMissoes(M){
   }
   function conclui(){ hs.clear();
     const m = S.ativa; if(!m) return; soltaRelogio(); S.prog.concl[m.id] = { dia: dia(), hora: hora() }; S.ativa = null; S.token++; S.alvo = null; atualizaAlvo();
+    const premio=recompensaMissao(S.prog.economia,m);S.prog.economia=premio.estado;
     const r = m.recompensas || {};
     (r.flags || []).forEach(f => { S.prog.flags[f] = true; });
     (r.viagem || []).forEach(v => { S.prog.viagem[v] = true; });
     (r.personagens || []).forEach(p => M.personagens && M.personagens.desbloqueia(p, "Missão " + (m.numero || "") + " concluída"));
     salva();
-    M.terminal.msg("missao", "Missão " + (m.numero || "") + " concluída: " + m.titulo); emite2("conclui", { m });
+    M.terminal.msg("missao", "Missão " + (m.numero || "") + " concluída: " + m.titulo); emite2("conclui", { m, moedas:premio.credito });
     if(r.texto) M.terminal.msg("missao", r.texto);
     (r.viagem || []).forEach(v => M.terminal.msg("info", "Viagem rápida liberada: " + v));
-    M.ctx && M.ctx.mostraAviso("Missão concluída: " + m.titulo);
+    if(premio.credito)M.terminal.msg('missao','Recompensa: +'+premio.credito+' Pinhões. Saldo: '+S.prog.economia.saldo+'.');
+    M.ctx && M.ctx.mostraAviso('Missão concluída: '+m.titulo+(premio.credito?' · +'+premio.credito+' Pinhões':''));
     if(m.aoConcluir && S.cenas[m.aoConcluir]) rodaGancho(m.aoConcluir);
     const prox = MISSOES.find(q => q.serie === m.serie && !q.emBreve && estadoDe(q) === "disponivel" && (q.prereq || {}).missoes && q.prereq.missoes.includes(m.id));
     if(prox) M.terminal.msg("missao", "Próxima missão disponível: " + prox.titulo + " (J)");
@@ -230,12 +236,14 @@ export function criarMissoes(M){
   function atualizaTela(){
     if(!S.tela) return; const c = S.tela.querySelector("#ms-c"); c.textContent = "";
     const topo = document.createElement("div"); topo.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#ffd36a;font-size:16px;"; topo.innerHTML = "<span>MISSÕES</span><span style='cursor:pointer;font-size:12px;opacity:.8'>✕ fechar (J / Esc)</span>"; topo.lastChild.onclick = fechaTela; c.appendChild(topo);
+    const saldo=document.createElement('div');saldo.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px';saldo.append(document.createTextNode('Saldo: '+S.prog.economia.saldo+' Pinhões'));saldo.append(botao('Loja e inventário',()=>M.economia?.abre()));c.append(saldo);
     const ordem = ["ativa", "disponivel", "falhou", "bloqueada", "concluida", "embreve"], grupos = {};
     MISSOES.forEach(m => { (grupos[estadoDe(m)] = grupos[estadoDe(m)] || []).push(m); });
     ordem.forEach(k => { const L = grupos[k]; if(!L) return; const h = document.createElement("div"); h.style.cssText = "margin:10px 0 4px;font-size:11px;letter-spacing:1px;color:" + NOMEST[k][1] + ";"; h.textContent = NOMEST[k][0] + " (" + L.length + ")"; c.appendChild(h);
       L.forEach(m => { const caixa = document.createElement("div"); caixa.style.cssText = "border:1.5px solid " + (k === "ativa" ? "#6aa84a" : "#394225") + ";border-radius:10px;padding:7px 10px;margin:4px 0;background:" + (k === "ativa" ? "rgba(70,110,40,.22)" : "rgba(255,255,255,.03)") + ";opacity:" + (k === "bloqueada" || k === "embreve" ? .66 : 1) + ";";
         const t = document.createElement("div"); t.style.cssText = "display:flex;justify-content:space-between;gap:8px;"; t.innerHTML = "<span>" + (m.numero ? "Missão " + m.numero + " · " : "") + esc(m.titulo) + (m.serie === "secundaria" ? " <i style='opacity:.6'>(secundária)</i>" : "") + "</span>"; caixa.appendChild(t);
         const d = document.createElement("div"); d.style.cssText = "font-weight:500;opacity:.8;font-size:12px;"; d.textContent = m.descricao || ""; caixa.appendChild(d);
+        if(!m.emBreve){const p=document.createElement('div');p.style.cssText='color:#e6ca81;font-size:12px;margin-top:5px';p.textContent=Object.hasOwn(S.prog.economia.recompensas,m.id)?'Recompensa já recebida. Repetir não gera novos Pinhões.':'Primeira conclusão: +'+valorMissao(m)+' Pinhões';caixa.append(p);}
         if(k === "bloqueada"){ const r = document.createElement("div"); r.style.cssText = "font-size:11.5px;color:#d8c07a;"; r.textContent = "🔒 " + motivoBloqueio(m); caixa.appendChild(r); }
         if(k === "falhou"){ const r = document.createElement("div"); r.style.cssText = "font-size:11.5px;color:#ff9a8a;"; r.textContent = "✖ " + (S.prog.falhas[m.id].motivo || "falhou") + " — tente novamente amanhã."; caixa.appendChild(r); }
         if(k === "ativa"){ m.etapas.forEach((e, i) => { const r = document.createElement("div"); r.style.cssText = "font-size:12px;margin-top:2px;color:" + (i < S.etapa ? "#8c9a7c" : i === S.etapa ? "#bff0a0" : "#d4d4c8") + ";" + (i === S.etapa ? "font-weight:800;" : ""); r.textContent = (i < S.etapa ? "✔ " : i === S.etapa ? "▸ " : "○ ") + e.texto; caixa.appendChild(r); });
@@ -302,16 +310,17 @@ export function criarMissoes(M){
     const e = etapaAtual(); S.token++;                                                  // cancela a cena em curso e passa para a próxima etapa
     M.ctx && M.ctx.mostraAviso("Debug: objetivo concluído — " + (e ? e.texto : "")); avanca(); return true;
   }
-  function reinicia(){ abandonaSilencioso(); S.prog = { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null }; salva(); desenhaTracker(); atualizaTela(); M.ctx && M.ctx.mostraAviso("Debug: progresso das missões apagado"); }
+  function reinicia(){ S.restaurando=false;abandonaSilencioso(); S.prog = { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null, economia:S.prog.economia }; salva(); desenhaTracker(); atualizaTela(); M.ctx && M.ctx.mostraAviso("Debug: progresso das missões apagado"); }
 
   /* ---------- API usada por outros sistemas ---------- */
   const SEMPRE = new Set(MISSOES_CFG.viagemSempre);
   const viagemPermitida = (id) => !MISSOES_CFG.bloqueiaViagemAteLiberar || SEMPRE.has(id) || !!S.prog.viagem[id] || !!S.prog.viagem["*"] || (S.ativa && etapaAtual() && (etapaAtual().viagem || []).includes(id));
   function restaura(){
-    const a = S.prog.atual; if(a && mapa.get(a.id) && !S.prog.concl[a.id]){ S.ativa = mapa.get(a.id); S.etapa = Math.min(a.etapa, S.ativa.etapas.length - 1); S.diaInicio = dia(); S.horaInicio = hora(); seguraRelogio(S.ativa); entraEtapa(); }
+    const a = S.prog.atual;S.restaurando=false; if(a && mapa.get(a.id) && !S.prog.concl[a.id]){ S.ativa = mapa.get(a.id); S.etapa = Math.min(a.etapa, S.ativa.etapas.length - 1); S.diaInicio = dia(); S.horaInicio = hora(); seguraRelogio(S.ativa); entraEtapa(); }
   }
   let restaurado = false;
   return {
+    salvar:salva,comprar,recompensa:valorMissao,
     liga: (ui) => { monta(ui); if(!restaurado){ restaurado = true; setTimeout(restaura, 1500); } },
     desliga: () => { fechaTela(); [S.tracker, S.dicaEl].forEach(x => x && x.remove()); S.tracker = S.dicaEl = null; if(S.painel) S.painel.remove(); if(S.marcador){ S.marcador.parent && S.marcador.parent.remove(S.marcador); S.marcador = null; } },
     tick, tecla, info: () => "Missões: " + (S.ativa ? "M" + (S.ativa.numero || S.ativa.id) + " etapa " + (S.etapa + 1) + "/" + S.ativa.etapas.length : "nenhuma ativa") + " · " + Object.keys(S.prog.concl).length + " concluídas",

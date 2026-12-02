@@ -340,6 +340,7 @@ export const VIAGEM = {
   velocidadeKmh: 38,                       // estacionamento → cidade ≈ 15 min de jogo (a estrada tem ~9,5 km comprimida)
   minimoMin: 1, fadeSeg: .5, cartaoSeg: 1.5,
   destinos: [
+    { id: "itaimbezinho", nome: "Cânion Itaimbezinho", ref: "itaimbezinho", ilus: "lancamento" },
     { id: "estacionamento", nome: "Estacionamento", ref: "estacionamento", ilus: "estacionamento" },
     { id: "recebimento", nome: "Recebimento (início da tirolesa)", ref: "recebimento", ilus: "recebimento" },
     { id: "lancamento", nome: "Mirante / Lançamento da tirolesa", ref: "lancamento", ilus: "lancamento" },

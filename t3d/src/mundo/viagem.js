@@ -25,6 +25,7 @@ export function criarViagem(M){
 
   /* ---------- onde fica cada destino ---------- */
   const resolvedores = {
+    itaimbezinho: () => M.bordasItaimbezinho?.destino() || null,
     estacionamento: () => { const [x, z] = E.PKW(-60, -10); return { x, z, yaw: Math.atan2(-1, 0) }; },
     recebimento: () => ({ x: cen.spawn.x, z: cen.spawn.z, yaw: cen.spawn.yaw }),
     lancamento: () => (cen.spawnLan ? { x: cen.spawnLan.x, z: cen.spawnLan.z, yaw: cen.spawnLan.yaw } : null),

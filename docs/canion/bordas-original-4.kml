@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2" xmlns:kml="http://www.opengis.net/kml/2.2" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ex="http://earth.google.com/kml/ext">
+<Document id="document">
+	<ex:extension>base64;CooBCoEBCn8KAggBEnkKdwokCiAKAwjQDxoHCNLtZRD_ASEAAAAAAADwPykAAAAAAAAAABgAEg8KCAitgO8HEP8BEKAfGAAaGgoHCP___wcQQBIICK2A7wcQ_wEYoB8gACgAIgkIARIFCP___wcqFwgBEggI____BxD_ARkAAAAAAADwPyAAEgQIARAA</ex:extension>
+	<name>Arquivo KML sem título</name>
+	<gx:CascadingStyle kml:id="__managed_style_0197B1B05F436998BA20_highlight">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<scale>1.2</scale>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>6</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<gx:CascadingStyle kml:id="__managed_style_0197B1B05F436998BA20_normal">
+		<ex:extension>base64;EgIYAQ</ex:extension>
+		<Style>
+			<IconStyle>
+				<Icon>
+					<href>https://earth.google.com/earth/document/icon?color=1976d2&amp;id=2000&amp;scale=4</href>
+				</Icon>
+				<hotSpot x="64" y="128" xunits="pixels" yunits="insetPixels"/>
+			</IconStyle>
+			<LabelStyle>
+			</LabelStyle>
+			<LineStyle>
+				<color>ff2dc0fb</color>
+				<width>4</width>
+			</LineStyle>
+			<PolyStyle>
+				<color>40ffffff</color>
+			</PolyStyle>
+			<BalloonStyle>
+				<displayMode>hide</displayMode>
+			</BalloonStyle>
+		</Style>
+	</gx:CascadingStyle>
+	<StyleMap id="__managed_style_0197B1B05F436998BA20">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0197B1B05F436998BA20_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0197B1B05F436998BA20_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<Placemark id="0EDB0337A7436998B9F3">
+		<name>Caminho sem título</name>
+		<LookAt>
+			<longitude>-49.95904427148959</longitude>
+			<latitude>-29.07230637817385</latitude>
+			<altitude>955.3146635437281</altitude>
+			<heading>0</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>6997.531593153253</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0197B1B05F436998BA20</styleUrl>
+		<LineString>
+			<coordinates>
+				-49.94912504675292,-29.06854066870504,0 -49.95261943753203,-29.0686782018565,0 -49.95651884406178,-29.06786014859695,0 -49.95803606711001,-29.06925363272047,0 -49.96019612244366,-29.07038726548052,0 -49.95962234650597,-29.0723379545143,0 -49.95904427227794,-29.07448671369011,0 -49.95566651279374,-29.07529052442848,0 -49.95443772734617,-29.07724439086847,0 -49.95618183286332,-29.07977990681266,0 -49.95639284979774,-29.081355787639,0 -49.95498371099892,-29.08285705062871,0 -49.95644652842873,-29.08457160552413,0 
+			</coordinates>
+		</LineString>
+	</Placemark>
+</Document>
+</kml>

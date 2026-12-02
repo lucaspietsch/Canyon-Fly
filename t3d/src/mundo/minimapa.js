@@ -51,6 +51,7 @@ export function criarMinimapa(M){
       c.strokeStyle = "#b8b6a4"; c.lineWidth = Math.max(.8, 26 * esc); (u.ruas || []).forEach(R => { caminho(c, R, cx, cy, esc, ox, oz, B, false); c.stroke(); }); });
     /* borda do cânion */
     c.strokeStyle = "#c9b98a"; c.lineWidth = grande ? 3 : 2; caminho(c, BORDA_PTS, cx, cy, esc, ox, oz, B, false); c.stroke();
+    if(M.bordasItaimbezinho?.S.pronto){c.strokeStyle='#c9b98a';c.lineWidth=grande?2:1.3;for(const P of M.bordasItaimbezinho.S.mapa){caminho(c,P,cx,cy,esc,ox,oz,B,false);c.stroke();}}
     /* rios */
     c.strokeStyle = "#5aa9e0"; c.lineWidth = grande ? 3 : 2; c.lineJoin = "round"; caminho(c, A, cx, cy, esc, ox, oz, B, false); c.stroke();
     c.strokeStyle = "#3b86c2"; c.lineWidth = grande ? 4 : 2.4; [cen.rios.TIGRE, cen.rios.FORT].forEach(L => { if(L) { caminho(c, L, cx, cy, esc, ox, oz, B, false); c.stroke(); } });

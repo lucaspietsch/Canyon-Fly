@@ -1,3 +1,5 @@
+import {criarBordasItaimbezinho} from './terreno/bordas-itaimbezinho.js';
+import {criarEconomia} from './economia/index.js';
 import {criarPontosReais} from './cidade/pontos-reais.js';
 import {criarVidaVilas} from './historico/vida-vilas.js';
 import {criarTransporteVilas} from './historico/transporte-vilas.js';
@@ -128,6 +130,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.transformacao = criarTransformacao(M); M.registra({ semCongelar: true, tick: (dt) => M.transformacao.tick(dt), info: () => M.transformacao.info(), tecla:(e)=>M.transformacao.tecla(e), desliga: () => M.transformacao.desligaTudo() }); M.cen.extraChao.velMult = () => M.transformacao.velMult() * (M.poderes?.gauderio?.velMult?.() || 1) * (M.lendas?.lentidao ?? 1) * (M.lendas?.velMontaria ?? 1); M.cen.extraChao.alturaExtra = () => M.transformacao.alturaExtra() + (M.poderes?.gauderio?.altura?.() || 0) + (M.lendas?.alturaMontaria ?? 0);   /* Gaudério: cavalo branco (mais rápido e na sela) */ M.cen.extraChao.escalaJogador = () => (M.poderes && M.poderes.kauling ? M.poderes.kauling.escala() : 1);
   M.login = { sessao, confereLogin, modoDebug };                                                                       // depuração no console: M.login.confereLogin("login", "senha")
   M.terminal = criarTerminal(M);
+  M.economia=criarEconomia(M);M.registra({tick:()=>M.economia.tick(),tecla:e=>M.economia.tecla(e),desliga:()=>M.economia.desliga()});
   M.missoes = criarMissoes(M); M.registra({ tick: (dt) => M.missoes.tick(dt), tecla: (e) => M.missoes.tecla(e), liga: (ui) => M.missoes.liga(ui), info: () => M.missoes.info(), desliga: () => M.missoes.desliga() }); M.operacao = criarOperacao(M); M.coordenacao = criarCoordenacao(M); M.registra({ tick: (dt) => M.operacao.tick(dt), desliga: () => M.operacao.desliga() });
   M.dia1 = criarDia1(M); H.nomeJogador = () => M.dia1.nomeJogador(); M.registra(M.terminal);                                                  // abaixo do minimapa: missões, tirolesa, emergências, natureza, geral
   /* agenda de eventos (aviões e meteoros) */
@@ -171,6 +174,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO]); }catch(e){ console.warn("KML padrão:", e); }
+  M.bordasItaimbezinho=criarBordasItaimbezinho(M);M.registra(M.bordasItaimbezinho);
   M.dadosProntos=M.dem.carrega();                                                                                    // elevação real (data/terrain): chega em segundo plano e refaz a estrada/cidade
   /* o arquivo data/kml/parque.kml (se o servidor entregar) tem prioridade sobre a cópia embutida: troque o arquivo e recarregue a página */
   try{ if(typeof fetch === "function" && /^https?:/.test(location.protocol)){ const ler = (u) => fetch(u, { cache: "no-cache" }).then(r => r.ok ? r.text() : null).catch(() => null);
@@ -273,6 +277,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     avisa(false);
   }
   function tecla(e){
+    if(M.economia?.aberta)return M.economia.tecla(e);
     if(M.poderes?.pit.controlavel?.()&&M.poderes.pit.voando()&&M.poderes.pit.mobilidade.tecla(e))return true;
     if(M.lendas?.tecla(e)) return true;
     if(M.gente && M.gente.dialogoAberto()){ if(e.code === "Escape" || e.code === "KeyE"){ M.gente.fechaDialogo(); } e.preventDefault(); return true; }

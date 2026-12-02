@@ -1,0 +1,31 @@
+import Delaunator from 'delaunator';
+const mix=(a,b,t)=>a+(b-a)*t;
+export const suave=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+// Densificar ANTES de arredondar limita o corte das quinas a 12 m. Extremos abertos preservados.
+export function suavizaBorda(P,passo=35){
+ let a=[];for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i],n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/passo));for(let k=0;k<n;k++)a.push([mix(p[0],q[0],k/n),mix(p[1],q[1],k/n)]);}a.push([...P.at(-1)]);
+ for(let k=0;k<2;k++){const b=[a[0]];for(let i=1;i<a.length;i++){const p=a[i-1],q=a[i];b.push([mix(p[0],q[0],.25),mix(p[1],q[1],.25)],[mix(p[0],q[0],.75),mix(p[1],q[1],.75)]);}b.push(a.at(-1));a=b;}
+ const out=[a[0]];for(let i=1;i<a.length-1;i++){const u=[a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]],v=[a[i+1][0]-a[i][0],a[i+1][1]-a[i][1]],curva=Math.abs(u[0]*v[1]-u[1]*v[0])/(Math.hypot(...u)*Math.hypot(...v)||1);if(curva>.01||Math.hypot(a[i][0]-out.at(-1)[0],a[i][1]-out.at(-1)[1])>=passo*.6)out.push(a[i]);}out.push(a.at(-1));return out;
+}
+export function juntaBordas(linhas,gap=294){const out=[];for(const l of linhas){const a=out.at(-1);if(a&&Math.hypot(a.at(-1)[0]-l[0][0],a.at(-1)[1]-l[0][1])<=gap)a.push(...l);else out.push(l.map(p=>[...p]));}return out;}
+export function indiceBordas(linhas,raio=2200,cel=1200){
+ const grade=new Map(),segmentos=[];for(const pts of linhas)for(let i=1;i<pts.length;i++){
+  const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz;if(l2<1e-8)continue;const s={a,b,dx,dz,l2,id:segmentos.length};segmentos.push(s);
+  for(let x=Math.floor((Math.min(a.x,b.x)-raio)/cel);x<=Math.floor((Math.max(a.x,b.x)+raio)/cel);x++)for(let z=Math.floor((Math.min(a.z,b.z)-raio)/cel);z<=Math.floor((Math.max(a.z,b.z)+raio)/cel);z++){const k=x+','+z;if(!grade.has(k))grade.set(k,[]);grade.get(k).push(s);}
+ }
+ function proximo(x,z){let q=null,d2=raio*raio;for(const s of grade.get(Math.floor(x/cel)+','+Math.floor(z/cel))||[]){const t=Math.max(0,Math.min(1,((x-s.a.x)*s.dx+(z-s.a.z)*s.dz)/s.l2)),px=s.a.x+s.dx*t,pz=s.a.z+s.dz*t,d=(x-px)**2+(z-pz)**2;if(d<d2){d2=d;const nx=mix(s.a.nx,s.b.nx,t),nz=mix(s.a.nz,s.b.nz,t);q={s,t,x:px,z:pz,d:Math.sqrt(d),lado:(x-px)*nx+(z-pz)*nz,topo:mix(s.a.topo,s.b.topo,t),base:mix(s.a.base,s.b.base,t),itaim:s.a.itaim||s.b.itaim};}}return q;}
+ return{grade,segmentos,proximo};
+}
+export function perfilBorda(q,dem,U=2.94){if(!q)return dem;const d=q.lado/U;if(d<0)return mix(q.topo,dem,suave(20,170,-d));const parede=mix(q.topo,q.base,suave(0,5,d));if(q.itaim)return d<=5?parede:Math.min(dem,q.base-suave(5,140,d)*18*U);return mix(parede,dem,suave(70,450,d));}
+// Nuvem triangulada inclui ambos os lábios (0 / 5 m) e todas as interseções com as bordas das células.
+// As duas células vizinhas recebem os mesmos vértices na divisa, sem frestas de carregamento.
+export function triangulaCelula(ix,iz,tamanho,passo,segmentos,altura){
+ const x0=ix*tamanho,z0=iz*tamanho,x1=x0+tamanho,z1=z0+tamanho,pts=[],keys=new Set();const add=(x,z)=>{if(x<x0-1e-4||x>x1+1e-4||z<z0-1e-4||z>z1+1e-4)return;const k=Math.round((x-x0)*1000)+','+Math.round((z-z0)*1000);if(!keys.has(k)){keys.add(k);pts.push([x,z]);}};
+ const n=Math.ceil(tamanho/passo);for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)add(x0+tamanho*i/n,z0+tamanho*j/n);
+ for(const s of segmentos){if(Math.max(s.a.x,s.b.x)<x0-520||Math.min(s.a.x,s.b.x)>x1+520||Math.max(s.a.z,s.b.z)<z0-520||Math.min(s.a.z,s.b.z)>z1+520)continue;for(const d of [-400,-80,0,3,7,15,55,160,380]){const a=[s.a.x+s.a.nx*d,s.a.z+s.a.nz*d],b=[s.b.x+s.b.nx*d,s.b.z+s.b.nz*d];add(...a);add(...b);for(const [axis,bound]of [[0,x0],[0,x1],[1,z0],[1,z1]]){const den=b[axis]-a[axis];if(Math.abs(den)<1e-9)continue;const t=(bound-a[axis])/den;if(t>=0&&t<=1)add(mix(a[0],b[0],t),mix(a[1],b[1],t));}}}
+ const tris=Delaunator.from(pts).triangles,pos=new Float32Array(pts.length*3);for(let i=0;i<pts.length;i++){pos[i*3]=pts[i][0];pos[i*3+1]=altura(...pts[i]);pos[i*3+2]=pts[i][1];}
+ // Buckets de triângulos tornam apoio/colisão independente do número total de vértices.
+ const buckets=new Map(),bin=tamanho/n;for(let i=0;i<tris.length;i+=3){const p=[tris[i],tris[i+1],tris[i+2]].map(k=>[pos[k*3],pos[k*3+2]]);for(let x=Math.floor((Math.min(...p.map(v=>v[0]))-x0)/bin);x<=Math.floor((Math.max(...p.map(v=>v[0]))-x0)/bin);x++)for(let z=Math.floor((Math.min(...p.map(v=>v[1]))-z0)/bin);z<=Math.floor((Math.max(...p.map(v=>v[1]))-z0)/bin);z++){const k=x+','+z;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(i);}}
+ function piso(x,z){for(const i of buckets.get(Math.floor((x-x0)/bin)+','+Math.floor((z-z0)/bin))||[]){const a=tris[i]*3,b=tris[i+1]*3,c=tris[i+2]*3,ax=pos[a],az=pos[a+2],bx=pos[b],bz=pos[b+2],cx=pos[c],cz=pos[c+2],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-10)continue;const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/den,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/den,w=1-u-v;if(Math.min(u,v,w)>=-1e-5)return u*pos[a+1]+v*pos[b+1]+w*pos[c+1];}return altura(x,z);}
+ return{pos,tris,pts,piso};
+}
