@@ -1,4 +1,4 @@
-import {Group,Mesh,BoxGeometry,CylinderGeometry,ConeGeometry,IcosahedronGeometry,SphereGeometry,TubeGeometry,CatmullRomCurve3,MeshStandardMaterial,Vector3,BufferGeometry,Float32BufferAttribute} from 'three';
+import {Group,Mesh,InstancedMesh,BoxGeometry,CylinderGeometry,ConeGeometry,IcosahedronGeometry,SphereGeometry,TubeGeometry,CatmullRomCurve3,MeshStandardMaterial,Vector3,BufferGeometry,Float32BufferAttribute} from 'three';
 import {compactaGrupo} from '../compactacao.js';
 import {U} from '../config.js';
 import {ruaMaisProxima} from './ruas.js';
@@ -36,9 +36,7 @@ export function criarCanteiroAvenida(M,u,avenida,outras){
  for(const p of postes){const k={x0:p.x-.25*U,x1:p.x+.25*U,z0:p.z-.25*U,z1:p.z+.25*U,peca:'poste-getulio-vargas'};M.cen.colisores.push(k);bases.push(k);}
  const piso=(x,z)=>{for(const [a,b]of superficie){if(x<Math.min(a[0],b[0])-U||x>Math.max(a[0],b[0])+U||z<Math.min(a[1],b[1])-U||z>Math.max(a[1],b[1])+U)continue;const p=ruaMaisProxima([[a,b]],x,z);if(p.d<.73*U)return M.cen.relevo(x,z)+.21*U;}return null;};piso.pisoFixo=true;
  M.cen.extraChao?.superficies?.push(piso);
- const vidroGeo=lampadas.children.length?compactaGrupo(lampadas,[],luz):null;
- // As lanternas compartilham uma única malha/material e não criam luzes dinâmicas.
- if(vidroGeo)lampadas.traverse(o=>{if(o.isMesh)o.onBeforeRender=()=>{const h=M.ciclo?.hora?.()??12;luz.emissiveIntensity=h<6||h>=18?.85:.06;};});
+ if(lampadas.children.length){const itens=[...lampadas.children],geo=itens[0].geometry,im=new InstancedMesh(geo,luz,itens.length);im.userData.eletronico={nome:'Lanterna da avenida',tipo:'iluminacao',instancias:true};itens.forEach((o,i)=>{o.updateMatrix();im.setMatrixAt(i,o.matrix);if(i)o.geometry.dispose();});lampadas.clear();lampadas.add(im);im.onBeforeRender=()=>{const h=M.ciclo?.hora?.()??12;luz.emissiveIntensity=h<6||h>=18?.85:.06;};}
  const compacto=compactaGrupo(G,[lampadas]);mats.forEach(m=>m.dispose());G.userData.postes=postes;G.userData.trechos=trechos;G.userData.plantas=plantas;G.userData.larguraM=1.4;
  G.userData.descartar=()=>{for(const k of bases){const i=M.cen.colisores.indexOf(k);if(i>=0)M.cen.colisores.splice(i,1);}const L=M.cen.extraChao?.superficies,i=L?.indexOf(piso);if(i>=0)L.splice(i,1);luz.dispose();compacto?.dispose();};return G;
 }

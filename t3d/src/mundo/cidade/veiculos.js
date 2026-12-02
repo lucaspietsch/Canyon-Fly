@@ -10,7 +10,7 @@ export function apoiaVeiculo(g,cen,{entreEixos=2.6*U,bitola=1.5*U}={}){
  g.position.y=h.reduce((a,b)=>a+b)/4+.035;return true;
 }
 export function criarCarroBrasileiro(tipo=0,cor=0x7a3338){
- const g=new Group(),rodas=[],m=c=>new MeshStandardMaterial({color:c,roughness:.65}),pintura=m(cor),borracha=m(0x181c20),vidro=m(0x688b9a),metal=m(0xb2b4ae),luz=m(0xf2db9d),traseira=m(0x982e2d);g.name=MODELOS_BRASILEIROS[tipo];g.userData.modelo=g.name;
+ const g=new Group(),rodas=[],m=c=>new MeshStandardMaterial({color:c,roughness:.65}),pintura=m(cor),borracha=m(0x181c20),vidro=m(0x688b9a),metal=m(0xb2b4ae),luz=m(0xf2db9d),traseira=m(0x982e2d);g.name=MODELOS_BRASILEIROS[tipo];g.userData.modelo=g.name;g.userData.eletronico={nome:g.name,tipo:"veiculo"};
  const box=(w,h,d,mat,x,y,z)=>{const o=new Mesh(new BoxGeometry(w*U,h*U,d*U),mat);o.position.set(x*U,y*U,z*U);g.add(o);return o;};
  const kombi=tipo===3,uno=tipo===1,compr=kombi?4.35:tipo===2?4.1:3.8;
  box(1.65,.58,compr,pintura,0,.73,0);box(1.44,kombi?1.2:.74,kombi?3.65:uno?2.5:2.05,pintura,0,kombi?1.45:1.27,kombi?-.1:-.22);

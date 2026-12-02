@@ -58,5 +58,5 @@ export function criarNpcsCentro(M){
   }R.fim();
   if(S.t-S.prosa>24){const perto=S.pessoas.find(b=>!b.rua&&Math.hypot(b.x-J.x,b.z-J.z)<8*U&&!b.pose.legL);if(perto){S.prosa=S.t;M.terminal?.msg('info',perto.nome+': “'+PROSAS_CAMBARA[perto.fala++%PROSAS_CAMBARA.length]+'”');}}
  }
- return{g,S,tick,desliga:limpa};
+ return{g,S,tick,reageFalha(p){for(const b of S.pessoas)if(Math.hypot(b.x-p.x,b.z-p.z)<12*U)b.conversa=S.t+2;},desliga:limpa};
 }

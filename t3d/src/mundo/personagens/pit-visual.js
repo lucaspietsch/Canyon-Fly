@@ -109,7 +109,7 @@ export function personalizaPit(rig, modelo={}){
   let ultimo='',armado=false,t=0;
   function screen(energia=100,tipo='lobo'){const txt=Math.round(energia)+'|'+tipo;if(txt===ultimo)return;ultimo=txt;ctx.fillStyle='#03141e';ctx.fillRect(0,0,256,160);ctx.strokeStyle='#2385ac';for(let y=0;y<160;y+=12){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(256,y);ctx.stroke();}ctx.fillStyle='#6bdbff';ctx.font='bold 22px monospace';ctx.fillText('PIT / CARDPUTER',12,28);ctx.font='16px monospace';ctx.fillText('ENERGIA '+Math.round(energia)+'%',12,66);ctx.fillRect(12,78,Math.max(0,Math.min(100,energia))*2.2,10);ctx.fillText(tipo.toUpperCase(),12,120);ctx.fillText('SISTEMA ATIVO',12,147);tex.needsUpdate=true;}
   function forma(on){armado=!!on;normais.forEach(g=>g.visible=!armado);armaduras.forEach(g=>g.visible=armado);if(!armado){rig.bE.pv.rotation.set(.04,0,.08);rig.bE.co.rotation.set(-.1,0,0);}screen();}
-  function tick(dt,energia,tipo){t+=dt;if(!armado)return;azul.emissiveIntensity=1.4+.7*(.5+.5*Math.sin(t*3.2));violeta.emissiveIntensity=1.1+.8*(.5+.5*Math.sin(t*3.2+1.7));rig.bE.pv.rotation.set(-.48,0,.16);rig.bE.co.rotation.set(-1.05,0,0);screen(energia,tipo);}
+  function tick(dt,energia,tipo){t+=dt;if(!armado)return;azul.emissiveIntensity=1.4+.7*(.5+.5*Math.sin(t*3.2));violeta.emissiveIntensity=1.1+.8*(.5+.5*Math.sin(t*3.2+1.7));if(!rig.pitMovendo){rig.bE.pv.rotation.set(-.48,0,.16);rig.bE.co.rotation.set(-1.05,0,0);}screen(energia,tipo);}
   const visual={forma,tick,screen,normais,armaduras,luzes,cardputer:cpG,tela,get armado(){return armado;}};rig.pitVisual=visual;VISUAIS.set(rig.av,visual);forma(false);return visual;
 }
 

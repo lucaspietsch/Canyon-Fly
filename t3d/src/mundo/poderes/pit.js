@@ -1,3 +1,10 @@
+import {criarObservacaoPit} from '../nano/observacao.js';
+import {criarEstadoEscudo} from '../nano/escudo.js';
+import {criarEscudoVisual} from '../nano/escudo-visual.js';
+import {criarHackNano} from '../nano/hack-estado.js';
+import {criarHackVisual} from '../nano/hack-visual.js';
+import {criarDispositivos} from '../nano/dispositivos.js';
+import {criarColisaoVoo} from './pit-colisao.js';
 import {criarVooPit} from './pit-mobilidade.js';
 import { criarPitVoo } from './pit-voo.js';
 import { Group, Mesh, BoxGeometry, SphereGeometry, CylinderGeometry, MeshBasicMaterial, MeshStandardMaterial, CanvasTexture, RepeatWrapping, AdditiveBlending, NormalBlending, PointLight, SRGBColorSpace, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3, DoubleSide } from "three";
@@ -15,6 +22,12 @@ export function criarPit(M, X){
   const mobilidade=criarVooPit(M,ativo);
   const VOO = criarPitVoo(M, X, { mobilidade });                                   // poses e poderes do Pit voando (enxame, avião, drones, cães-robô, aura)
   const avatar = () => { const am = M.H && M.H.andarMod; return am && am.avatar ? am.avatar() : (M.ctx && M.ctx.avatar ? M.ctx.avatar() : null); };
+  const observacao=criarObservacaoPit(M,avatar);let escudoVisual=null;const escudo=criarEstadoEscudo({evento:(n,meta)=>{mobilidade.eventos.emite(n,meta);if(n.startsWith('escudo:impacto'))escudoVisual?.impacto(meta);}});escudoVisual=criarEscudoVisual(()=>M.personagens.ativo==='pit'?avatar():null,escudo);
+  const registro=M.eletronica||(M.eletronica=criarDispositivos()),colisaoNano=criarColisaoVoo(M);
+  const posPit=()=>{if(M.personagens.ativo!=='pit')return null;const J=M.jogador();return J?{x:J.x,y:J.y+(M.transformacao?.S.alt||0)+1.6*U,z:J.z,yaw:J.yaw}:null;};
+  const hackNano=criarHackNano({registro,pit:posPit,alvo:()=>miraNano(),evento:(n,d)=>mobilidade.eventos.emite(n,d),obstaculo:(a,b)=>!!colisaoNano.testa(a,b,S.t)}),hackVisual=criarHackVisual(M,hackNano,avatar);
+  function miraNano(){const J=posPit();if(!J)return null;const yaw=(M.jogador().camYaw??J.yaw-Math.PI)+Math.PI;return registro.perto(J,d().hackM*U).map(o=>{const p=o.pos(),dx=p.x-J.x,dz=p.z-J.z,dist=Math.hypot(dx,dz),cos=dist?(dx*Math.sin(yaw)+dz*Math.cos(yaw))/dist:1;return{...o,dist,cos};}).filter(o=>o.cos>Math.cos(d().cone*Math.PI/180)).sort((a,b)=>b.cos-a.cos||a.dist-b.dist)[0]||null;}
+  function sincronizaLegados(){for(const [id,o]of S.hackeaveis)if(!registro.itens.has(id))registro.registra(id,{nome:o.nome||id,tipo:o.tipo||'dispositivo de missão',eletronico:o.eletronico!==false,imune:o.imune,g:o.g,o,pos:()=>{const p=typeof o.pos==='function'?o.pos():o.pos;return p?{x:p.x,y:p.y??M.cen.chao(p.x,p.z,1e9)+U,z:p.z}:null;},valido:()=>S.hackeaveis.has(id)&&(!o.g||!!o.g.parent),aoHack:()=>{o.hackear?.();o.abre?.();M.missoes?.emite?.('poder:hack',{alvo:id});},desativa(){o.pausar?.(true);return null;},restaura(){o.pausar?.(false);o.religar?.();}});}
   /* ---- material holográfico: cor aditiva + linhas de varredura + tremulação ---- */
   const scan = (() => { const c = document.createElement("canvas"); c.width = 8; c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#ffffff"; x.fillRect(0, 0, 8, 64); x.fillStyle = "#5a5a5a"; for(let k = 0; k < 64; k += 4) x.fillRect(0, k, 8, 2); const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(1, 6); t.colorSpace = SRGBColorSpace; return t; })();
   const holoMat = (cor) => new MeshBasicMaterial({ color: cor, map: scan, transparent: true, opacity: .6, blending: AdditiveBlending, depthWrite: false });
@@ -99,7 +112,7 @@ export function criarPit(M, X){
       return true; }); }
   /* ---- hackear ---- */
   // Missões podem cadastrar portões/máquinas sem acoplar o poder ao módulo da missão.
-  function registraHackeavel(id, alvo){ S.hackeaveis.set(id,alvo); return ()=>S.hackeaveis.delete(id); }
+  function registraHackeavel(id, alvo){ S.hackeaveis.set(id,alvo); return ()=>{S.hackeaveis.delete(id);registro.remove(id);}; }
   function alvoHack(J){
     const yaw=Number.isFinite(J.camYaw)?J.camYaw+Math.PI:J.yaw;
     const candidatos=[...S.hackeaveis].map(([id,o])=>({id,o,pos:typeof o.pos==="function"?o.pos():o.pos}));
@@ -110,20 +123,7 @@ export function criarPit(M, X){
     });
     return candidatos.filter(c=>{if(!c.pos||c.o.g?.userData.hack)return false;const dx=c.pos.x-J.x,dz=c.pos.z-J.z;c.dist=Math.hypot(dx,dz);return c.dist<=d().hackM*U && (c.dist<.01 || (dx*Math.sin(yaw)+dz*Math.cos(yaw))/c.dist>=Math.cos(d().cone*Math.PI/180));}).sort((a,b)=>a.dist-b.dist)[0];
   }
-  function hackeia(J){
-    if(!ativo())return false;
-    if(S.cdHack>0){M.ctx?.mostraAviso("Hack recarregando: "+Math.ceil(S.cdHack)+" s");return false;}
-    const c=alvoHack(J);if(!c){M.ctx?.mostraAviso("Mire um portão, máquina ou luz hackeável");return false;}
-    const o=c.o,luzes=[];
-    if(c.portao)o.abre();else {
-      o.g?.traverse(n=>{if(n.isLight){luzes.push([n,n.intensity]);n.intensity=0;}const mats=Array.isArray(n.material)?n.material:[n.material];for(const m of mats){if(m?.emissive&&m.emissiveIntensity>0){luzes.push([m,m.emissiveIntensity,"em"]);m.emissiveIntensity=0;}}});
-      if(o.g)o.g.userData.hack=true;
-      o.hackear?.();o.pausar?.(true);
-      S.hacks.push({g:o.g,luzes,t:d().hackSeg,restaura:()=>{o.pausar?.(false);o.religar?.();}});
-    }
-    mobilidade.eventos.emite('ataque:ativacao',{tipo:'hack'});S.cdHack=d().hackRecarga;M.missoes?.emite?.("poder:hack",{alvo:c.id});
-    X.luzFx(J.x,J.y+3*U,J.z,0x4fd8ff,8,14*U,.5);X.msg("sobrenatural","CardPuter: "+c.id+" hackeado.");M.ctx?.mostraAviso("Hackeado: "+c.id);return true;
-  }
+  function hackeia(J){if(!ativo())return false;sincronizaLegados();registro.atualiza(0);const ok=hackNano.aciona();if(!ok)M.ctx?.mostraAviso('Mire um dispositivo eletrônico virtual ou aguarde o retorno de um pelotão');return ok;}
   /* ---- parar o tempo ---- */
   const el = () => M.renderer && M.renderer.domElement;
   function paraTempo(){ if(!ativo())return false; if(S.cdTempo > 0 || S.parado > 0){ if(M.ctx) M.ctx.mostraAviso("Parar o tempo: recarga " + Math.ceil(S.cdTempo) + " s"); return; } mobilidade.eventos.emite('ataque:ativacao',{tipo:'tempo'});S.parado = d().pararSeg; S.cdTempo = d().pararRecarga; M.congelado = true; S.filtro0=el()?.style.filter||""; S.transform0=el()?.style.transform||""; if(el()) el().style.filter = "saturate(.35) contrast(1.12)"; X.msg("sobrenatural", "O CardPuter congela o tempo por " + d().pararSeg + " s: aves, água, partículas e inimigos param — só o Pit se move."); if(M.ctx) M.ctx.mostraAviso("TEMPO PARADO"); }
@@ -134,14 +134,14 @@ export function criarPit(M, X){
   const vesteEm=av=>{const v=visualPitDe(av);v?.forma(true);v?.tick(.4,S.energia/EMAX*100,S.tipo);};
   const despeEm=av=>visualPitDe(av)?.forma(false);
   const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="tupa"?corpoTupa():tipo==="clone"?corpoClone(0):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
-  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else { mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
-  function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;
+  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else {escudo.cancela();hackNano.recolhe(); mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
+  function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;observacao.interrompe();
     if(mobilidade.tecla(e)||VOO.tecla(e)) return true;
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}
     if(e.code==="KeyQ"){e.preventDefault();if(VOO.S.enxameEstado==='formacao')VOO.enxame(J);else projeta(J,d());return true;}
     if([k.tipo,"KeyY","Digit1"].includes(e.code)){ e.preventDefault(); S.tipo = TIPOS[(TIPOS.indexOf(S.tipo) + 1) % TIPOS.length];mobilidade.eventos.emite('holograma:troca',{tipo:S.tipo}); M.ctx?.mostraAviso("Holograma escolhido: " + NOME_TIPO[S.tipo] + " (Q projeta)"); return true; }
-    if(["KeyR","KeyU"].includes(e.code)){ e.preventDefault();if(alvoHack(J))hackeia(J);else M.ctx?.mostraAviso("Nenhum sistema na mira para hackear");return true; } if(["KeyT","KeyI"].includes(e.code)){ e.preventDefault(); paraTempo(); return true; } return false; }
-  function tick(dt){ S.t += dt; S.cdHack=Math.max(0,S.cdHack-dt);S.focoT=Math.max(0,S.focoT-dt);if(S.focoT===0||S.foco?.morto)S.foco=null; S.cdTempo = Math.max(0, S.cdTempo - dt); if(S.parado > 0){ S.parado -= dt; const e = el(); if(e) e.style.transform = Math.random() < .12 ? "translateX(" + ((Math.random() - .5) * 4).toFixed(1) + "px)" : ""; if(S.parado <= 0) liberaTempo(); }
+    if(e.code==='KeyF'){e.preventDefault();return escudo.ativa();}if(["KeyR","KeyU"].includes(e.code)){e.preventDefault();hackeia(J);return true;} if(["KeyT","KeyI"].includes(e.code)){ e.preventDefault(); paraTempo(); return true; } return false; }
+  function tick(dt){ S.t += dt;escudo.tick(dt);sincronizaLegados();hackNano.tick(dt);escudoVisual.tick();S.proximaMira=(S.proximaMira||0)-dt;if(S.proximaMira<=0){S.proximaMira=.15;S.miraNanoAtual=ativo()?miraNano():null;}hackVisual.tick(dt,S.miraNanoAtual);observacao.tick(dt); S.cdHack=Math.max(0,S.cdHack-dt);S.focoT=Math.max(0,S.focoT-dt);if(S.focoT===0||S.foco?.morto)S.foco=null; S.cdTempo = Math.max(0, S.cdTempo - dt); if(S.parado > 0){ S.parado -= dt; const e = el(); if(e) e.style.transform = Math.random() < .12 ? "translateX(" + ((Math.random() - .5) * 4).toFixed(1) + "px)" : ""; if(S.parado <= 0) liberaTempo(); }
     S.hacks = S.hacks.filter(h => { h.t -= M.congelado ? 0 : dt; if(h.t <= 0){ mobilidade.eventos.emite('ataque:encerramento',{tipo:'hack'});h.luzes.forEach(([n, v, em]) => { if(em) n.emissiveIntensity = v; else n.intensity = v; }); if(h.g) h.g.userData.hack = false; h.restaura?.(); X.msg("info", "Os sistemas hackeados voltam a funcionar."); return false; } return true; });
     controle();
     if(!S.ativo) return;
@@ -158,6 +158,6 @@ export function criarPit(M, X){
   const up=e=>{const p=inicio;inicio=null;if(p&&e.button===0&&podeControlar()&&performance.now()-p.t<500&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<6)M.poderes?.usa();};
   const canvas=el();canvas?.addEventListener("pointerdown",down);canvas?.addEventListener("pointerup",up);
   function controle(){const pad=typeof navigator!=="undefined"?navigator.getGamepads?.()?.find(p=>p?.connected && p.mapping==="standard"):null;const novos=pad?pad.buttons.map(b=>b.pressed):[];if(podeControlar()&&pad){const J=M.jogador();if(novos[7]&&!botoes[7])M.poderes?.usa();for(const [i,code]of [[5,d().teclas.tipo],[4,d().teclas.hack],[3,d().teclas.tempo]])if(novos[i]&&!botoes[i])tecla({code,preventDefault(){}});}botoes=novos;}
-  function dispose(){mobilidade.dispose();VOO.dispose();aoTransformar("pit",false);canvas?.removeEventListener("pointerdown",down);canvas?.removeEventListener("pointerup",up);S.hacks.forEach(h=>{h.luzes.forEach(([n,v,em])=>{if(em)n.emissiveIntensity=v;else n.intensity=v;});if(h.g)h.g.userData.hack=false;h.restaura?.();});S.hacks=[];S.hackeaveis.clear();scan.dispose();}
-  return { controlavel:podeControlar,vooAura: () => VOO.aura(), vooPoderes: VOO, mobilidade,voo:mobilidade.voo,voando:mobilidade.voando,projeta, hackeia, alvoHack, registraHackeavel, paraTempo, liberaTempo, tecla, tick, aoTransformar, info, S, vesteEm, despeEm, corpo, controle, dispose };
+  function dispose(){hackNano.limpa();hackVisual.dispose();escudoVisual.dispose();mobilidade.dispose();VOO.dispose();aoTransformar("pit",false);canvas?.removeEventListener("pointerdown",down);canvas?.removeEventListener("pointerup",up);S.hacks.forEach(h=>{h.luzes.forEach(([n,v,em])=>{if(em)n.emissiveIntensity=v;else n.intensity=v;});if(h.g)h.g.userData.hack=false;h.restaura?.();});S.hacks=[];S.hackeaveis.clear();scan.dispose();}
+  return { observacao,escudo,hackNano,hackVisual,miraNano,controlavel:podeControlar,vooAura: () => VOO.aura(), vooPoderes: VOO, mobilidade,voo:mobilidade.voo,voando:mobilidade.voando,projeta, hackeia, alvoHack, registraHackeavel, paraTempo, liberaTempo, tecla, tick, aoTransformar, info, S, vesteEm, despeEm, corpo, controle, dispose };
 }

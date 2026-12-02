@@ -1,6 +1,8 @@
 // Ícones vetoriais locais: a interface não baixa imagens nem usa animação contínua.
 const pessoa='<circle cx="24" cy="10" r="4"/><path d="M19 17h10l4 14-4 1-2-9v18h-5V29h-2v12h-4V23l-3 9-4-1 5-14z" fill="currentColor" fill-opacity=".25"/>';
 const ICONES={
+ escudo:'<path d="M24 4L41 12v14L24 44 7 26V12z"/><path d="M24 13l9 5v11l-9 5-9-5V18zM7 12l8 6M41 12l-8 6M24 34v10M15 29l-8-3M33 29l8-3"/><circle cx="24" cy="24" r="3"/>',
+
  ataques:'<path d="M8 5l29 29-6 6L4 9zM40 5L11 34l6 6L44 9zM28 31l14 12M20 31L6 43M24 35l-9 9M24 35l9 9"/>',
  mach:'<path d="M8 31L37 12l-9 26-5-12z" fill="currentColor" fill-opacity=".35"/><path d="M16 7c-8 12-8 21 0 34M24 4c-10 15-10 27 0 40M5 24h12M2 32h9"/>',
 
@@ -36,9 +38,10 @@ const ICONES={
 };
 export function iconeMobile(id){return '<svg class="cf-icone" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(ICONES[id]||ICONES.poder)+'</svg>';}
 const drones=Array.from({length:3},(_,i)=>'<g transform="translate('+[[-7,0],[14,-3],[5,18]][i].join(' ')+') scale(.62)"><path d="M13 13l15 15M28 13L13 28"/><ellipse cx="20" cy="21" rx="6" ry="7" fill="currentColor" fill-opacity=".3"/>'+[[11,11],[30,11],[11,31],[30,31]].map(([x,y])=>'<ellipse cx="'+x+'" cy="'+y+'" rx="6" ry="3"/>').join('')+'</g>').join('');
+ICONES.hack='<path d="M7 8h6M5 15h8M35 8h7M35 15h8M7 34h8M35 34h8"/>'+drones;
 ICONES.enxame=drones+'<ellipse cx="25" cy="39" rx="18" ry="5" opacity=".6"/>';
 function chave(a,personagem){if(a.id==='hiper'&&a.nome==='Mach 3')return 'mach';if(a.id==='poder')return personagem==='pit'?(/enxame/i.test(a.nome)?'enxame':'clones'):personagem==='gauderio'?(/Garras/.test(a.nome)?'garra':'arma'):'poder';if(a.id==='forma')return /Lobisomem/.test(a.nome)?'lobo':'humano';if(a.id==='voo')return a.code==='KeyL'?'pousar':'voo';return{tipo:'clones',esquerda:'garra',direita:'garra',uivo:'lobo',lobo:'lobo',prata:'arma'}[a.id]||a.id;}
-export function decoraAcaoMobile(b,acao,personagem){const icone=document.createElement('span'),nome=document.createElement('span');icone.className='cf-icone-wrap';nome.className='cf-rotulo';const cd=document.createElement('span');cd.className='cf-cd-anel';cd.setAttribute('aria-hidden','true');b.append(icone,nome,cd);let atual='';return{atualiza(a){const c=chave(a,personagem);if(c!==atual){icone.innerHTML=iconeMobile(c);atual=c;}if(nome.textContent!==a.nome)nome.textContent=a.nome;const acento=a.id==='ataques'?'vermelho':a.nome==='Mach 3'?'roxo':['hack','tipo','pairar','descer'].includes(a.id)?'ciano':'ouro';if(b.dataset.acento!==acento)b.dataset.acento=acento;}};}
+export function decoraAcaoMobile(b,acao,personagem){const icone=document.createElement('span'),nome=document.createElement('span');icone.className='cf-icone-wrap';nome.className='cf-rotulo';const cd=document.createElement('span');cd.className='cf-cd-anel';cd.setAttribute('aria-hidden','true');b.append(icone,nome,cd);let atual='';return{atualiza(a){const c=chave(a,personagem);if(c!==atual){icone.innerHTML=iconeMobile(c);atual=c;}if(nome.textContent!==a.nome)nome.textContent=a.nome;const acento=a.id==='ataques'?'vermelho':a.nome==='Mach 3'?'roxo':['hack','tipo','pairar','descer','escudo'].includes(a.id)?'ciano':'ouro';if(b.dataset.acento!==acento)b.dataset.acento=acento;}};}
 const ligados=new WeakSet();
 export function pulsaBotao(b){if(!ligados.has(b)){b.addEventListener('animationend',()=>b.classList.remove('cf-pulso'));ligados.add(b);}if(b.classList.contains('cf-pulso')){b.classList.remove('cf-pulso');void b.offsetWidth;}b.classList.add('cf-pulso');}
 export function decoraControleMobile(b,id){b.classList.add('cf-top-control');b.innerHTML=iconeMobile(id);b.addEventListener('pointerdown',()=>pulsaBotao(b),{passive:true});}
@@ -119,7 +122,7 @@ export const CSS_PILOTAGEM=`
 [data-cf-mobile] [data-action=tempo]{--cf-neon:255,193,48;--cf-luz:#ffce63}
 [data-cf-mobile] [data-action=poder]{--cf-neon:122,246,105;--cf-luz:#b0ff87}
 [data-cf-mobile] [data-action=hack]{--cf-neon:48,236,202;--cf-luz:#6ffff0}
-[data-cf-mobile] [data-hud=mapa]{display:flex!important;pointer-events:auto;border-radius:50%;overflow:hidden;z-index:30}
+[data-cf-mobile] [data-hud=mapa]{display:flex!important;pointer-events:auto;border-radius:0;overflow:visible;z-index:30}
 [data-cf-mobile] [data-hud=mapa]>div:first-child{width:100%!important;height:100%!important;box-sizing:border-box;border:2px solid #58d5b1!important}
 [data-cf-mobile] [data-hud=velocimetro]{border-radius:50%!important;border:2px solid var(--cf-speed,#88e6fa)!important;display:flex;align-content:center;padding:8px 2px!important;min-width:0!important}
 [data-hud=velocimetro] [data-n]{color:var(--cf-speed,#b4f7f6)!important}
@@ -130,3 +133,5 @@ export const CSS_PILOTAGEM=`
 [data-cf-mobile] [data-pilotagem] label{display:grid;font:12px system-ui;gap:4px}
 [data-cf-mobile] .cf-b[data-hud-nome-visivel=true] .cf-rotulo{font-size:10px!important;max-height:2.2em}
 `;
+
+export const CSS_NANO=`.cf-pelotoes{position:absolute;display:flex;gap:3px;top:-8px;pointer-events:none}.cf-pelotoes i{width:12px;height:12px;border-radius:50%;background:var(--pelotao,#a5ed80);border:1px solid #0b1725;box-shadow:0 0 3px var(--pelotao);font:8px system-ui;color:#fff;text-align:center;font-style:normal}.cf-protecao .cf-cd-anel{display:block;background:conic-gradient(#57edff var(--cf-recarga),transparent 0)}`;

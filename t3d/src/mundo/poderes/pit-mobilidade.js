@@ -40,7 +40,8 @@ export function criarVooPit(M,ativo){
  function preparaTurbo(){S.turboPreparado=!S.turboPreparado;eventos.emite('turbo3x',{ativo:S.turboPreparado});return S.turboPreparado;}
  function deslocamento(de,ate,vel){
   const hit=colisao.testa(de,ate,S.t);if(!hit)return null;
-  if(Math.abs(vel)/U*3.6>=120&&S.t>S.imuneAte){S.mortes++;S.imuneAte=S.t+2;M.status?.dano(M.status.vidaMax());M.status?.cura(M.status.vidaMax());M.missoes?.emite?.('pit:colisao',{x:hit.ponto.x,y:hit.ponto.y,z:hit.ponto.z,mortes:S.mortes});M.ctx?.mostraAviso('Colisão em alta velocidade · Pit renasceu em voo no local');M.poderes?.pit.vooPoderes.impacto?.(hit.ponto);}
+  const protegido=M.poderes?.pit.escudo?.absorve(Math.abs(vel)/U,{ponto:hit.ponto,tipo:'impacto-fisico'});
+  if(!protegido&&Math.abs(vel)/U*3.6>=120&&S.t>S.imuneAte){S.mortes++;S.imuneAte=S.t+2;M.status?.dano(M.status.vidaMax());M.status?.cura(M.status.vidaMax());M.missoes?.emite?.('pit:colisao',{x:hit.ponto.x,y:hit.ponto.y,z:hit.ponto.z,mortes:S.mortes});M.ctx?.mostraAviso('Colisão em alta velocidade · Pit renasceu em voo no local');M.poderes?.pit.vooPoderes.impacto?.(hit.ponto);}
   S.absolutaY=hit.y;S.automatico=false;S.decolando=false;S.fase="voo";S.verticalMS=0;S.teclas.clear();return hit;
  }
  function desliga(){if(S.voando)pousa(true);S.voando=false;limpa();}

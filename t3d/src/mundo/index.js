@@ -1,3 +1,4 @@
+import {criarEletronicaMundo} from './nano/dispositivos.js';
 import {criarCampos} from './terreno/campos.js';
 import { KML_JAQUIRANA } from './dados/kml-jaquirana.js';
 import {criarBordasItaimbezinho} from './terreno/bordas-itaimbezinho.js';
@@ -152,6 +153,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.registra({ tick: (dt, J, E) => M.fauna.antigo.tick(dt, J, E), info: () => M.fauna.antigo.info(), desliga: () => M.fauna.antigo.desliga() });                  // bichos do passado (só com o portal violeta), em qualquer zona
   M.portal = criarPortal(M); M.registra({ tick: (dt, J) => M.portal.tick(dt, J), desliga: () => M.portal.desliga() });
   if(PODER_SEMPRE){ M.status = criarStatus(M); M.registra({ tick: (dt) => M.status.tick(dt), desliga: () => M.status.desliga(), info: () => M.status.info() }); }   // barras de Vida / Stamina / Mana e regras novas de combate (desligadas com ?poder=normal)
+  M.eletronica=criarEletronicaMundo(M);
   M.poderes = criarPoderes(M); M.registra({ semCongelar: true, liga: () => M.poderes.liga(), tick: (dt, J) => M.poderes.tick(dt, J), tecla: (e) => M.poderes.tecla(e), info: () => M.poderes.info(), desliga: () => M.poderes.desliga() });
   M.anhanga = criarAnhangaMundo(M); registraCenasTupa(M); M.registra({ tick: (dt) => M.anhanga.tick(dt), desliga: () => M.anhanga.some() });
   M.lugares = criarLugares(M); M.zonas.aoMudar(() => M.lugares.monta()); M.registra({ tick: (dt, J) => M.lugares.tick(dt, J), tecla: (e) => M.lugares.tecla(e), info: () => M.lugares.info(), desliga: () => M.lugares.desliga() });
@@ -209,6 +211,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.registra({ tick: (dt, J, E) => M.resgate.tick(dt, J, E), liga: () => M.kml.liga(el), desliga: () => { M.kml.desliga(); M.resgate.desliga(); }, info: () => M.resgate.info(), aoSalto: () => M.resgate.aoSalto() });
   M.agenda.registra({ id: "emergencia", cfg: EMERGENCIA, dispara: (i) => { if(M.dia1 && M.dia1.suprimeEmergencia() && i.origem !== "debug") return; M.resgate.inicia(i); } });
 
+  M.registra({semCongelar:true,tick:(dt,J)=>M.eletronica.tick(dt,J),desliga:()=>M.eletronica.desliga()});
   /* ---- clima do cenário ↔ ciclo ---- */
   ciclo.ao("salto", () => { nevoa.reajusta(ciclo.estado); M.partes.forEach(p => p.aoSalto && p.aoSalto(ciclo.estado)); });
   const aoClima = () => { const modo = cen.climaAtual(); ciclo.ligar(modo === "ciclo"); };

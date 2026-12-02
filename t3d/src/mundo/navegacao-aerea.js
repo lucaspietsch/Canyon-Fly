@@ -1,0 +1,4 @@
+import {Vector3,Matrix4} from 'three';
+import {U} from './config.js';
+export function matrizSetaTerreno(x,z,dx,dz,altura,escala=1){const h=altura(x,z),hx=altura(x+U,z),hz=altura(x,z+U);if(![h,hx,hz].every(Number.isFinite))return null;const normal=new Vector3(-(hx-h)/U,1,-(hz-h)/U).normalize();if(normal.y<.55)return null;const frente=new Vector3(dx,0,dz).normalize();frente.addScaledVector(normal,-frente.dot(normal)).normalize();const lateral=new Vector3().crossVectors(frente,normal).normalize(),m=new Matrix4().makeBasis(lateral,frente,normal);m.scale(new Vector3(escala,escala,escala));m.setPosition(x,h+.15*U,z);return m;}
+export function rotaCanion(rio,a,b){if(!rio)return null;const q=rio.amostra(a.x,a.z),r=rio.amostra(b.x,b.z);if(!q||!r||q.d>180*U||r.d>180*U)return null;const menor=Math.min(q.s,r.s),maior=Math.max(q.s,r.s),L=rio.L.filter(p=>p.s>menor&&p.s<maior);if(q.s>r.s)L.reverse();return[[a.x,a.z],...L.map(p=>[p.x,p.z]),[b.x,b.z]];}

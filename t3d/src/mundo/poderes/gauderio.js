@@ -130,7 +130,7 @@ export function criarGauderio(M, X){
     S.cdAdaga = Math.max(0, S.cdAdaga - dt); S.escudo = Math.max(0, S.escudo - dt); S.cdUivo = Math.max(0, S.cdUivo - dt); S.cdGarra = Math.max(0, S.cdGarra - dt);
     S.pendentes = S.pendentes.filter(p => { p.t -= dt; if(p.t <= 0){ if(ativo()) p.fn(); return false; } return true; });
     /* escudo do pala: dano recebido pela metade enquanto a esgrima dura */
-    if(M.status && !M.status._gauderio){ const orig = M.status.dano; M.status.dano = (n) => orig(ativo() && S.escudo > 0 ? n * .5 : n); M.status._gauderio = true; }
+    if(M.status && !M.status._gauderio){ const orig = M.status.dano; M.status.dano = (n,meta) => orig(ativo() && S.escudo > 0 ? n * .5 : n,meta); M.status._gauderio = true; }
     if(!ativo()){ if(S.forma === "lobo") vira(false); if(S.montado || S.chegando) apeia(true); }
     const J = M.jogador();
     if(J){ S.vel = Math.hypot(J.x - S.ultX, J.z - S.ultZ) / Math.max(dt, 1e-3); S.ultX = J.x; S.ultZ = J.z; }

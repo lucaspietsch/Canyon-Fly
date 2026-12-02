@@ -1,5 +1,6 @@
+import {matrizSetaTerreno,rotaCanion} from './navegacao-aerea.js';
 import {suavizaRumo,baseRumo} from './minimapa-rumo.js';
-import { Mesh, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, InstancedMesh, Object3D, MeshBasicMaterial, Group, AdditiveBlending, DoubleSide, Color } from "three";
+import { BufferGeometry, Float32BufferAttribute,Mesh, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, InstancedMesh, Object3D, MeshBasicMaterial, Group, AdditiveBlending, DoubleSide, Color } from "three";
 import { criarRota } from "./rota.js";
 import { U, MAPA, FAUNA } from "./config.js";
 
@@ -52,7 +53,7 @@ export function criarMinimapa(M){
       c.strokeStyle = "#b8b6a4"; c.lineWidth = Math.max(.8, 26 * esc); (u.ruas || []).forEach(R => { caminho(c, R, cx, cy, esc, ox, oz, B, false); c.stroke(); }); });
     /* borda do cânion */
     c.strokeStyle = "#c9b98a"; c.lineWidth = grande ? 3 : 2; caminho(c, BORDA_PTS, cx, cy, esc, ox, oz, B, false); c.stroke();
-    if(M.bordasItaimbezinho?.S.pronto){c.strokeStyle='#c9b98a';c.lineWidth=grande?2:1.3;for(const P of M.bordasItaimbezinho.S.mapa){caminho(c,P,cx,cy,esc,ox,oz,B,false);c.stroke();}}
+    if(M.bordasItaimbezinho?.S.pronto){const T=M.bordasItaimbezinho;for(const a of T.S.cartografia||[]){const q=proj(a.x,a.z,cx,cy,esc,ox,oz,B),tam=160*U*esc;if(q[0]<-tam||q[0]>W+tam||q[1]<-tam||q[1]>Hh+tam)continue;c.fillStyle=a.cor;caminho(c,[[a.x,a.z],[a.x+160*U,a.z],[a.x+160*U,a.z+160*U],[a.x,a.z+160*U]],cx,cy,esc,ox,oz,B,true);c.fill();}if(T.S.rio){c.strokeStyle='#3eabc9';c.lineWidth=grande?2.5:1.8;caminho(c,T.S.rio.L.map(p=>[p.x,p.z]),cx,cy,esc,ox,oz,B,false);c.stroke();}c.strokeStyle='#c9b98a';c.lineWidth=grande?2:1.3;for(const P of M.bordasItaimbezinho.S.mapa){caminho(c,P,cx,cy,esc,ox,oz,B,false);c.stroke();}}
     /* rios */
     c.strokeStyle = "#5aa9e0"; c.lineWidth = grande ? 3 : 2; c.lineJoin = "round"; caminho(c, A, cx, cy, esc, ox, oz, B, false); c.stroke();
     c.strokeStyle = "#3b86c2"; c.lineWidth = grande ? 4 : 2.4; [cen.rios.TIGRE, cen.rios.FORT].forEach(L => { if(L) { caminho(c, L, cx, cy, esc, ox, oz, B, false); c.stroke(); } });
@@ -239,32 +240,35 @@ export function criarMinimapa(M){
   const anel = new Mesh(new RingGeometry(3.2, 4.2, 28), new MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: .8, depthWrite: false, side: DoubleSide })); anel.rotation.x = -Math.PI / 2; anel.position.y = .4; mundoDest.add(anel);
   const seta = new Mesh(new ConeGeometry(1.5, 4.5, 4), new MeshBasicMaterial({ color: 0xffd34a })); seta.visible = false; cen.grupo.add(seta);
   /* o caminho no mundo: marcas luminosas no chão ao longo da rota, à frente do jogador */
-  const NM = 36, ESP = 2.3 * U, marcas = new InstancedMesh(new CircleGeometry(1.5, 14), new MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: .85, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }), NM);
+  const geoSeta=new BufferGeometry();geoSeta.setAttribute('position',new Float32BufferAttribute([-1,-.4,0,0,.5,0,0,1.2,0,-1,-.4,0,0,1.2,0,-1,.3,0,0,.5,0,1,-.4,0,1,.3,0,0,.5,0,1,.3,0,0,1.2,0],3));const geoMarcas=new CircleGeometry(1.5,14);
+  const NM = 36, ESP = 2.3 * U, marcas = new InstancedMesh(geoMarcas, new MeshBasicMaterial({ color: 0xffd34a, transparent: true, opacity: .85, depthWrite: false, blending: AdditiveBlending, side: DoubleSide }), NM);
   marcas.frustumCulled = false; marcas.count = 0; marcas.visible = false; cen.grupo.add(marcas); const _o = new Object3D();
-  function refazRota(J){ if(!S.destino || !J) return; S.rota = ROTA.calcula(J.x, J.z, S.destino.x, S.destino.z); S.rotaDe = [J.x, J.z]; S.rotaT = 0; }
+  function refazRota(J){ if(!S.destino || !J) return; S.rota = (M.poderes?.pit.voando()?rotaCanion(M.bordasItaimbezinho?.S.rio,J,S.destino):null)||ROTA.calcula(J.x, J.z, S.destino.x, S.destino.z); S.rotaDe = [J.x, J.z]; S.rotaT = 0; }
   function proximoPonto(J){ const R = S.rota; if(!R) return null; for(let i = 1; i < R.length; i++) if(Math.hypot(R[i][0] - J.x, R[i][1] - J.z) > 8 * U) return R[i]; return R[R.length - 1]; }
   function poeMarcas(J){                                                // a partir do ponto da rota mais perto do jogador, uma marca a cada ESP
+    const ar=!!M.poderes?.pit.voando();marcas.geometry=ar?geoSeta:geoMarcas;marcas.material.color.setHex(ar?0x42cfff:0xffd34a);marcas.material.opacity=ar?.56:.85;
     const R = S.rota; if(!R || R.length < 2){ marcas.visible = false; return; }
     /* ponto do caminho mais perto do jogador (projeção no trecho) — as marcas começam um pouco À FRENTE dele, nunca atrás/colado na câmera */
     let i0 = 0, t0 = 0, md = Infinity; for(let i = 0; i < R.length - 1; i++){ const a = R[i], b = R[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1;
       const t = Math.max(0, Math.min(1, ((J.x - a[0]) * vx + (J.z - a[1]) * vz) / L2)), d = Math.hypot(a[0] + vx * t - J.x, a[1] + vz * t - J.z); if(d < md){ md = d; i0 = i; t0 = t; } }
     let n = 0, t = performance.now() / 1000, sobra = Math.hypot(R[i0 + 1][0] - R[i0][0], R[i0 + 1][1] - R[i0][1]) * t0 + 3.5 * U;
     for(let i = i0; i < R.length - 1 && n < NM; i++){ const a = R[i], b = R[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let s = sobra;
-      while(s <= L && n < NM){ const x = a[0] + (b[0] - a[0]) * s / L, z = a[1] + (b[1] - a[1]) * s / L; _o.position.set(x, cen.chao(x, z, 1e9) + .25, z); _o.rotation.set(-Math.PI / 2, 0, 0);
-        _o.scale.setScalar(1 + .25 * Math.sin(t * 4 - n * .55)); _o.updateMatrix(); marcas.setMatrixAt(n++, _o.matrix); s += ESP; }
+      while(s <= L && n < NM){ const x = a[0] + (b[0] - a[0]) * s / L, z = a[1] + (b[1] - a[1]) * s / L; if(ar){const escala=Math.min(5,1+Math.sqrt(Math.max(0,M.transformacao?.S.alt||0)/U)*.15)*(1+.12*Math.sin(t*3-n*.6)),m=matrizSetaTerreno(x,z,b[0]-a[0],b[1]-a[1],(x,z)=>cen.chao(x,z,1e9),escala);if(m)marcas.setMatrixAt(n++,m);}else{_o.position.set(x, cen.chao(x,z,1e9)+.25,z);_o.rotation.set(-Math.PI/2,0,0);_o.scale.setScalar(1+.25*Math.sin(t*4-n*.55));_o.updateMatrix();marcas.setMatrixAt(n++,_o.matrix);}s+=ESP; }
       sobra = s - L; }
     marcas.count = n; marcas.instanceMatrix.needsUpdate = true; marcas.visible = n > 0;
   }
-  function marcaDestino(x, z){ S.destino = { x, z }; S.chegou = false; mundoDest.position.set(x, cen.chao(x, z, 1e9), z); mundoDest.visible = true; refazRota(S.J); if(M.ctx) M.ctx.mostraAviso("Destino marcado: siga o caminho amarelo no chão e no mapa"); fechaGrande(); }
+  function marcaDestino(x, z){ S.destino = { x, z }; S.chegou = false; mundoDest.position.set(x, cen.chao(x, z, 1e9), z); mundoDest.visible = true; refazRota(S.J); if(M.ctx) M.ctx.mostraAviso("Destino marcado: siga a rota no terreno e no mapa"); fechaGrande(); }
   function limpaDestino(){ S.destino = null; S.rota = null; mundoDest.visible = false; seta.visible = false; marcas.visible = false; }
 
+  let distanciaHud=null;
   function tick(dt, J){
+    const ar=!!M.poderes?.pit.voando();if(ar&&S.destino&&M.ui){if(!distanciaHud){distanciaHud=document.createElement('div');distanciaHud.dataset.navegacao='';distanciaHud.style.cssText='position:absolute;left:50%;top:45px;transform:translateX(-50%);pointer-events:none;z-index:34;background:#061b29bc;color:#7ee2ff;padding:5px 9px;border-radius:8px;font:12px system-ui';M.ui.append(distanciaHud);}distanciaHud.hidden=false;distanciaHud.textContent='Destino · '+Math.round(Math.hypot(S.destino.x-J.x,S.destino.z-J.z)/U)+' m';}else if(distanciaHud)distanciaHud.hidden=true;
     const alvoZoom=1/(1+Math.min(6,Math.abs(J?.vel||0)/(18*U)));S.zoomVel+=(alvoZoom-S.zoomVel)*(1-Math.exp(-dt*2.2));
     if(J){const yaw=J.yaw||0;S.rumo=suavizaRumo(S.rumo,yaw,dt);if(S.el)S.el.dataset.rumo=String(S.rumo);}
     S.J = J; if(S.destino && J){ const d = Math.hypot(S.destino.x - J.x, S.destino.z - J.z);
       if(d < 12 * U * .5 && !S.chegou){ S.chegou = true; if(M.ctx) M.ctx.mostraAviso("Você chegou ao destino"); limpaDestino(); }
       else if(S.destino){ S.rotaT = (S.rotaT || 0) + dt; if(!S.rota || (S.rotaT > 1.5 && Math.hypot(J.x - S.rotaDe[0], J.z - S.rotaDe[1]) > 4 * U)) refazRota(J); poeMarcas(J);
-        const alvoR = proximoPonto(J) || [S.destino.x, S.destino.z]; const a = Math.atan2(alvoR[0] - J.x, alvoR[1] - J.z); seta.visible = true; seta.position.set(J.x + Math.sin(a) * 9, J.y + 1.6, J.z + Math.cos(a) * 9); seta.rotation.set(Math.PI / 2, 0, -a + Math.PI); seta.rotation.order = "YXZ"; seta.rotation.y = a; seta.rotation.x = Math.PI / 2; anel.scale.setScalar(1 + Math.sin(performance.now() / 300) * .12); } }
+        const alvoR = proximoPonto(J) || [S.destino.x, S.destino.z]; const a = Math.atan2(alvoR[0] - J.x, alvoR[1] - J.z); seta.visible = true; const ar=!!M.poderes?.pit.voando();seta.material.color.setHex(ar?0x48d9ff:0xffd34a);seta.material.transparent=ar;seta.material.opacity=ar?.65:1;seta.scale.setScalar(ar?.5:1);seta.position.set(J.x+Math.sin(a)*9,J.y+(ar?(M.transformacao?.S.alt||0)+2*U:1.6),J.z+Math.cos(a)*9); seta.rotation.set(Math.PI / 2, 0, -a + Math.PI); seta.rotation.order = "YXZ"; seta.rotation.y = a; seta.rotation.x = Math.PI / 2; anel.scale.setScalar(1 + Math.sin(performance.now() / 300) * .12); } }
     S.tAcc += dt; if(S.tAcc < 1 / MAPA.hz || !S.cv) return; S.tAcc = 0;
     const c = S.ctx, W = S.cv.width; const esc = PX[S.zoom] * S.zoomVel * (W / MAPA.tamanho);
     if(!J){ c.clearRect(0, 0, W, W); return; }
@@ -272,7 +276,7 @@ export function criarMinimapa(M){
     S.relogio.textContent = (ciclo.estado.alt > -2 ? (ciclo.estado.alt > 4 ? "☀ " : "🌅 ") : "🌙 ") + ciclo.horaTexto();
   }
   function liga(ui){ monta(ui); }
-  function desliga(){ fechaGrande(); if(S.el){ S.el.remove(); S.el = null; } if(S.resize) window.removeEventListener("resize", S.resize); limpaDestino(); S.cv = null; }
+  function desliga(){distanciaHud?.remove();distanciaHud=null; fechaGrande(); if(S.el){ S.el.remove(); S.el = null; } if(S.resize) window.removeEventListener("resize", S.resize); limpaDestino(); S.cv = null; }
   function tecla(e){
     if(S.grande){ if(e.code === "KeyM" || e.code === "Escape"){ fechaGrande(); } e.preventDefault(); return true; }
     if(e.code === "KeyM"){ abreGrande(); e.preventDefault(); return true; }

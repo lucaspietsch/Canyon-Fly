@@ -72,7 +72,7 @@ export function criarTransformacao(M){
     const av = avatarDe(); if(av && av.userData._trajeDe !== S.id){ const d = def(S.id); if(d && d.transformacao){ veste(av, d.transformacao); av.userData._trajeDe = S.id; } }     // trocou de boneco (ou o rig foi recriado): reveste
     const ep = M.lugares && M.lugares.epoca ? M.lugares.epoca() : "2026"; if(PODER_SEMPRE) return; if((S.manualPit && M.personagens.ativo!=="pit") || (!S.manualPit && ep !== "1950")) desliga();
   }
-  function alternaPit(){if(M.personagens.ativo!=="pit"||M.H.andarMod?.emCinema?.())return false;if(S.ativa&&S.id==="pit"){S.escolhaManualPit=false;desliga();return true;}return liga("pit",true);}
+  function alternaPit(){M.poderes?.pit.observacao.interrompe();if(M.personagens.ativo!=="pit"||M.H.andarMod?.emCinema?.())return false;if(S.ativa&&S.id==="pit"){S.escolhaManualPit=false;desliga();return true;}return liga("pit",true);}
   function tecla(e){if((e.code!=="KeyJ"&&e.code!=="KeyT")||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"")||M.personagens.S?.tela||!M.andando()||M.H.andarMod?.emCinema?.())return false;if(M.personagens.ativo!=="pit")return false;e.preventDefault();return alternaPit();}
   const alturaExtra = () => S.alt;                                                                        // u acima do chão (flutuação), lido pelo modo andar
   const velMult = () => { const d = S.ativa && def(S.id); return (d && d.transformacao && d.transformacao.velocidade ? d.transformacao.velocidade : 1) * (S.ativa && S.velMultExtra ? S.velMultExtra : 1); };   // velMultExtra: voo do Krig

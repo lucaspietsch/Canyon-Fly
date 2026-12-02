@@ -51,16 +51,17 @@ export function criarPitVoo(M, X, P){
 
 
   /* ---------- pose em voo (roda depois da pose de caminhada) ---------- */
+  const rotSuave=(g,x,y,z,dt)=>{const k=1-Math.exp(-dt*7);g.rotation.x+=(x-g.rotation.x)*k;g.rotation.y+=(y-g.rotation.y)*k;g.rotation.z+=(z-g.rotation.z)*k;};
   function pose(dt){ const A = rig(); if(!A) return; const J = J0(); if(!S.jatos || S.jatos.av !== A.av) criaJatos(A);
     decolagemFx(A);const espaco=!!M.H?.andarMod?.teclas?.has("Space");S.chamaEspaco=espaco;
-    if(!voando()){ if(S.pitch !== 0){ S.pitch = 0; A.av.rotation.x = 0;A.av.rotation.z=0; } jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
+    if(!voando()){ S.pitch+=(0-S.pitch)*(1-Math.exp(-dt*8));A.av.rotation.x=S.pitch;A.av.rotation.z*=Math.exp(-dt*8); jatosVis(espaco?1.8:0); auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false); return; }
     const velocidadePose=Math.max(0,J?.vel||0)/U*3.6,turbo=!!J?.turboVoo,mov=velocidadePose>40&&!!J?.avancoVoo,descendo=P.mobilidade.S.teclas.has("KeyS"),alvo=inclinacaoVooPit(velocidadePose,{turbo,descendo,avancando:!!J?.avancoVoo})-(J?.avancoVoo?(J?.pitchVoo||0):0);
-    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.z=J?.rollVoo||0;A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;A.tronco.rotation.x=0;A.tronco.rotation.y=0;
+    S.pitch += (alvo - S.pitch) * Math.min(1, dt * 4); A.av.rotation.order = "YXZ"; A.av.rotation.x = S.pitch;A.av.rotation.z=J?.rollVoo||(mov?0:Math.sin(S.t*.9)*.012);A.av.rotation.y=J?.yaw||0; A.av.position.y += Math.sin(S.pitch) * 2.2;A.tronco.rotation.x=0;A.tronco.rotation.y=0;
     const k = S.pitch / 1.52;
     for(const q of A.pernasA.quadril){ q.rotation.x = -.03 * (1 - k); q.rotation.z = 0; } for(const j of A.pernasA.joelho) j.rotation.x = .06 * (1 - k);
-    if(turbo){ A.bD.pv.rotation.set(.15, 0, -.18); A.bE.pv.rotation.set(.15, 0, .18); A.bD.co.rotation.set(0, 0, 0); A.bE.co.rotation.set(0, 0, 0); }
-    else if(mov){ A.bD.pv.rotation.set(.35, 0, -.35); A.bE.pv.rotation.set(.35, 0, .35); A.bD.co.rotation.set(-.2, 0, 0); A.bE.co.rotation.set(-.2, 0, 0); }
-    else { A.bD.pv.rotation.set(-.15, 0, -.55); A.bE.pv.rotation.set(-.15, 0, .55); A.bD.co.rotation.set(-.3, 0, 0); A.bE.co.rotation.set(-.3, 0, 0); }
+    if(turbo){ rotSuave(A.bD.pv,.15, 0, -.18,dt); rotSuave(A.bE.pv,.15, 0, .18,dt); rotSuave(A.bD.co,0, 0, 0,dt); rotSuave(A.bE.co,0, 0, 0,dt); }
+    else if(mov){ rotSuave(A.bD.pv,.35, 0, -.35,dt); rotSuave(A.bE.pv,.35, 0, .35,dt); rotSuave(A.bD.co,-.2, 0, 0,dt); rotSuave(A.bE.co,-.2, 0, 0,dt); }
+    else { rotSuave(A.bD.pv,-.15, 0, -.55,dt); rotSuave(A.bE.pv,-.15, 0, .55,dt); rotSuave(A.bD.co,-.3, 0, 0,dt); rotSuave(A.bE.co,-.3, 0, 0,dt); }
     const kmh=Math.hypot((J?.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia; auraVis(S.aura||turbo); animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J?.yaw||0); }
 
   /* ---------- Q: enxame de 50 microdrones-mosca explosivos ---------- */

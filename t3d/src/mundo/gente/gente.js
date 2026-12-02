@@ -41,7 +41,7 @@ export function criarGente(M){
   const mirantesTodos = () => PATHS.flatMap(p => p.mirantes.map(m => [m.x, m.z]));
 
   /* ---------- pool ---------- */
-  const aloca = () => { const P = POOL.find(p => !p.ativo); if(!P) return null; Object.assign(P, { ativo: true, oculto: false, x: 0, y: 0, z: 0, yaw: 0, esc: 1, vel: 0, fase: Math.random() * 6, modo: "idle", tModo: 0, seed: Math.random() * 100, s: 0, lat: 0, latAlvo: 0, back: 0, idx: 0, g: null, role: "adulto", falaCd: rnd(3, 12), hotspot: null, icm: null, cor: {}, acess: {}, focoYaw: null, yTick: 0,
+  const aloca = () => { const P = POOL.find(p => !p.ativo); if(!P) return null;P.nanoGeracao=(P.nanoGeracao||0)+1;delete P.nanoBloqueado; Object.assign(P, { ativo: true, oculto: false, x: 0, y: 0, z: 0, yaw: 0, esc: 1, vel: 0, fase: Math.random() * 6, modo: "idle", tModo: 0, seed: Math.random() * 100, s: 0, lat: 0, latAlvo: 0, back: 0, idx: 0, g: null, role: "adulto", falaCd: rnd(3, 12), hotspot: null, icm: null, cor: {}, acess: {}, focoYaw: null, yTick: 0,
       pose: { legL: 0, legR: 0, armL: 0, armR: 0, armLz: .08, armRz: .08, lean: 0, sit: 0, lie: 0, bob: 0, headYaw: 0, headPitch: 0, celular: false, binoculo: false, prancheta: false } }); return P; };
   const libera = (P) => { P.ativo = false; if(P.hotspot){ const i = cen.hotspots.indexOf(P.hotspot); if(i >= 0) cen.hotspots.splice(i, 1); P.hotspot = null; } };
 
@@ -472,6 +472,7 @@ export function criarGente(M){
     /* conflito natural / aves (silêncio da mata, lobo×leão-baio, gralhas, quero-quero): guias explicam, visitantes comentam; devolve quantos grupos reagiram */
     reageFauna(tipo, x, z, raioM){ let n = 0; grupos.forEach(g => { if(g.estado !== "andando" || !g.path) return; const c0 = g.guia || g.membros.find(p => p.ativo && !p.oculto); if(!c0 || Math.hypot(c0.x - x, c0.z - z) > raioM * U) return; if(g.reagiuLugar && g.reagiuLugar[tipo] && tempo - g.reagiuLugar[tipo] < 90) return;
       if(g.guia || g.tipo === "escolar" || g.icmEq) reageLugar(g, tipo, x, z); else { g.reagiuLugar = g.reagiuLugar || {}; g.reagiuLugar[tipo] = tempo; const P = g.membros.find(p => p.ativo && !p.oculto), L = F.AVES.visitante[tipo]; if(P && L) setTimeout(() => P.ativo && fala(P, F.fala(L), 3.6, 14 * U), rnd(500, 2200)); } n++; }); return n; },
+    observaveis:(J,r)=>POOL.filter(P=>P.ativo&&!P.oculto&&Math.hypot(P.x-J.x,P.z-J.z)<r),
     pessoasPerto(x, z, r, L){ const r2 = r * r; POOL.forEach(P => { if(!P.ativo || P.oculto) return; const dx = P.x - x, dz = P.z - z; if(dx * dx + dz * dz < r2) L.push({ x: P.x, z: P.z, corre: P.modo === "corre", vx: Math.sin(P.yaw), vz: Math.cos(P.yaw), npc: true }); }); return L; },
     observadores(J, r){ const L = []; grupos.forEach(g => { const c = g.membros.find(p => p.ativo && !p.oculto); if(!c) return; if(Math.hypot(c.x - J.x, c.z - J.z) < r){ let sx = 0, sz = 0, n = 0; g.membros.forEach(p => { if(p.ativo && !p.oculto){ sx += p.x; sz += p.z; n++; } }); if(n) L.push({ x: sx / n, z: sz / n, tipo: "grupo", g }); } }); return L; },
     pontosMapa(J, raioVisao){ const L = []; grupos.forEach(g => { let sx = 0, sz = 0, n = 0; g.membros.forEach(p => { if(p.ativo && !p.oculto){ sx += p.x; sz += p.z; n++; } }); if(n) L.push({ x: sx / n, z: sz / n, icm: !!g.icmEq, n }); }); return L; },

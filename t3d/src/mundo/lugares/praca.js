@@ -75,7 +75,7 @@ export function criarPraca(M, { poli, seq, urna, carona }){
     O.forEach((a, i) => { const b = O[(i + 1) % O.length], Ls = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(Ls / passo)); for(let k = 0; k < n; k++){ const t = (k + .5) / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; L.push({ x, z, yaw: Math.atan2(hub[0] - x, hub[1] - z) - pi / 2 }); } });
     S.caminhos.slice(0, 4).forEach(([a, c]) => { const t = .55, x = a[0] + (c[0] - a[0]) * t + 2 * U, z = a[1] + (c[1] - a[1]) * t; L.push({ x, z, yaw: 0 }); });
     const im1 = new InstancedMesh(poleG, matFerro, L.length), im2 = new InstancedMesh(cab, matLamp, L.length), mm = new Matrix4(), qq = new Quaternion(), e = new Euler();
-    L.forEach((l, i) => { qq.setFromEuler(e.set(0, l.yaw, 0)); mm.compose(new Vector3(l.x, Y(l.x, l.z), l.z), qq, new Vector3(1, 1, 1)); im1.setMatrixAt(i, mm); im2.setMatrixAt(i, mm); }); im1.castShadow = true; G.add(im1, im2); S.lampadas = matLamp;
+    L.forEach((l, i) => { qq.setFromEuler(e.set(0, l.yaw, 0)); mm.compose(new Vector3(l.x, Y(l.x, l.z), l.z), qq, new Vector3(1, 1, 1)); im1.setMatrixAt(i, mm); im2.setMatrixAt(i, mm); }); im1.castShadow = true; im2.userData.eletronico={nome:'Luminária da praça',tipo:'iluminacao',instancias:true};G.add(im1, im2); S.lampadas = matLamp;
   }
   /* ---------- árvores pequenas (ipês, jacarandás) nos cantos ---------- */
   {

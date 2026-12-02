@@ -11,7 +11,7 @@ export function criarStatus(M){
   const recurso = () => STATUS.recurso[M.personagens && M.personagens.ativo] || "stamina";
   const pode = (n) => S[recurso()] >= n;
   const gasta = (n) => { const r = recurso(); if(S[r] < n) return false; S[r] -= n; desenha(); return true; };
-  const dano = (n) => { S.vida = Math.max(0, S.vida - n); desenha(); if(S.vida <= 0) M.lendas?.chefes?.termina("derrota"); if(S.vida <= 0 && M.ctx) M.ctx.mostraAviso("Sem vida! Descanse um pouco…"); };
+  const dano = (n,meta={}) => {if(!Number.isFinite(n)||n<=0)return 0;if(M.personagens?.ativo==='pit'&&M.poderes?.pit.escudo?.absorve(n,meta))return 0;S.vida = Math.max(0, S.vida - n); desenha(); if(S.vida <= 0) M.lendas?.chefes?.termina("derrota"); if(S.vida <= 0 && M.ctx) M.ctx.mostraAviso("Sem vida! Descanse um pouco…"); };
   const cura = (n) => { S.vida = Math.min(vidaMax(), S.vida + n); desenha(); };
   function barra(nome, cor){
     const linha = document.createElement("div"); linha.style.cssText = "display:flex;align-items:center;gap:5px;width:150px;font:700 10px/1 system-ui,sans-serif;color:#f1f1e6;text-shadow:0 1px 2px #000;";

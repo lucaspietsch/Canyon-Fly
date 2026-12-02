@@ -283,9 +283,9 @@ export function criarCentro(M, u, dados = null){
     const mapa = favo("#1f9e4e", "#ffdf38", "#fff2a2"), brilho = favo("#000000", "#ffe03e", "#fff6a6");
     for(const t of [mapa, brilho]){ t.wrapS = t.wrapT = RepeatWrapping; }
     const vidro = new MeshStandardMaterial({ color: 0x6fe08e, map: mapa, emissive: 0xffffff, emissiveMap: brilho, emissiveIntensity: .05, metalness: .35, roughness: .12, transparent: true, opacity: .82, side: DoubleSide, depthWrite: false });
-    const telhado = new Mesh(vg, vidro); telhado.renderOrder = 2; telhado.name = "Rua Coberta — vidro verde";
+    const telhado = new Mesh(vg, vidro); telhado.userData.eletronico={nome:'Iluminação da Rua Coberta',tipo:'iluminacao'};telhado.renderOrder = 2; telhado.name = "Rua Coberta — vidro verde";
     telhado.onBeforeRender = () => { const h=M.ciclo?.hora?.()??12,noite=h<5.8||h>=18,pulso=.5+.5*Math.sin(performance.now()/1000*Math.PI/4),alvo=(noite?1.6:.65)+pulso*(noite?.9:.4);
-      vidro.emissiveIntensity=alvo; vidro.opacity = noite ? .78 : .82; };
+      vidro.emissiveIntensity=telhado.userData.nanoInterferido?0:alvo;if(telhado.material!==vidro)telhado.material.emissiveIntensity=vidro.emissiveIntensity; vidro.opacity = noite ? .78 : .82; };
     G.add(telhado);
   }
 

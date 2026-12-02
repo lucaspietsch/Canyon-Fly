@@ -85,9 +85,9 @@ export function criarChefoes(M, dados, L){
     const p=a.pos(),direcao=Math.atan2(J.x-p.x,J.z-p.z);
     const naLinha=Math.cos(direcao-(k.rumo??direcao))>.65;
     if(dist(p,J)<=(k.d.alcanceM||3)&&naLinha){
-      M.status?.dano(k.d.dano*(k.d.elemento==='fogo'&&M.personagens.ativo==='gauderio'&&M.poderes.gauderio.forma()==='lobo'?2:1));if(k.id==='agarra')L.agarrado=5;
+      const nano=M.personagens.ativo==='pit'&&M.poderes?.pit?.escudo?.protegido?.();M.status?.dano(k.d.dano*(k.d.elemento==='fogo'&&M.personagens.ativo==='gauderio'&&M.poderes.gauderio.forma()==='lobo'?2:1),{tipo:'oponente',origem:p,ponto:{x:J.x-Math.sin(direcao)*.6*U,y:J.y+(M.transformacao?.S.alt||0)+U,z:J.z-Math.cos(direcao)*.6*U}});if(k.id==='agarra'&&!nano)L.agarrado=5;
       if(k.id==='berro'){L.treme=2;L.audioAbafado=2;gritoSom(0,.65);}
-      if(k.d.empurraM){const r=dist(p,J)*U||1;M.ctx.teleporta(J.x+(J.x-p.x)/r*k.d.empurraM*U,J.z+(J.z-p.z)/r*k.d.empurraM*U);}
+      if(k.d.empurraM&&!nano){const r=dist(p,J)*U||1;M.ctx.teleporta(J.x+(J.x-p.x)/r*k.d.empurraM*U,J.z+(J.z-p.z)/r*k.d.empurraM*U);}
     }else{a.desvio=1.4;msg('Janela de contra-ataque!');}
   }
   function tick(dt,J){

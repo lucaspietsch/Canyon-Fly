@@ -14,10 +14,10 @@ export function criarTransito(M){
  function tick(dt,J){S.t+=dt;const u=M.zonas.urbano.find(u=>u.tipo==='cidade'&&!u.item?.regiao&&M.cidade.S.zonas.has(u.nome)&&Math.hypot(J?.x-u.praca[0],J?.z-u.praca[1])<1500*U);
   if(!u||M.lugares.epoca()!=='2026'){if(S.zona)limpa();return;}if(S.zona!==u)monta(u);dt=Math.min(dt,.1);
   const poses=S.carros.map(c=>c.percurso.ponto(c.s));
-  for(const [i,c]of S.carros.entries()){const p=poses[i],d=Math.hypot(J.x-p.x,J.z-p.z);c.g.visible=d<450*U;if(!c.g.visible){c.s+=c.v*dt;continue;}
+  for(const [i,c]of S.carros.entries()){const p=poses[i],d=Math.hypot(J.x-p.x,J.z-p.z);c.g.visible=d<450*U;if(!c.g.visible){if(!c.g.userData.nanoInterferido)c.s+=c.v*dt;continue;}
    const nx=p.x+Math.sin(p.yaw)*4*U,nz=p.z+Math.cos(p.yaw)*4*U;
    const bloqueado=Math.hypot(J.x-nx,J.z-nz)<3*U&&Math.abs(J.y-c.g.position.y)<4*U||poses.some((b,j)=>j<i&&Math.hypot(b.x-nx,b.z-nz)<5*U)||M.npcsCentro?.S.pessoas.some(b=>Math.hypot(b.x-nx,b.z-nz)<2*U);
-   const v=bloqueado?0:c.v;c.s+=v*dt;const q=c.percurso.ponto(c.s);c.g.position.set(q.x,c.g.position.y,q.z);c.g.rotation.y=giraPara(c.g.rotation.y,q.yaw,dt,10);apoiaVeiculo(c.g,M.cen);c.tick(dt,v);
+   const v=bloqueado||c.g.userData.nanoInterferido?0:c.v;c.s+=v*dt;const q=c.percurso.ponto(c.s);c.g.position.set(q.x,c.g.position.y,q.z);c.g.rotation.y=giraPara(c.g.rotation.y,q.yaw,dt,10);apoiaVeiculo(c.g,M.cen);c.tick(dt,v);
   }
  }
  return{S,tick,desliga:limpa};

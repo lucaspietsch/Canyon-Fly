@@ -1,10 +1,11 @@
+import {criarPassoPit,passoPit} from './mundo/nano/observacao.js';
 import {criaManche,pilota,lePilotagem} from './pilotagem.js';
 import {criarHudMobile} from './mobile-hud.js';
 import {direcaoAnalogica} from './mobile-layout.js';
 import {criarTelaCheia} from './tela-cheia.js';
 import {acoesMobile} from './mobile-acoes.js';
 import {ligaBotaoToque} from './mobile-input.js';
-import {CSS_MOBILE_NEON,CSS_HUD_EDITOR,CSS_PILOTAGEM,decoraAcaoMobile,decoraControleMobile,pulsaBotao} from './mobile-visual.js';
+import {CSS_MOBILE_NEON,CSS_HUD_EDITOR,CSS_PILOTAGEM,CSS_NANO,decoraAcaoMobile,decoraControleMobile,pulsaBotao} from './mobile-visual.js';
 import {criarColisaoVoo} from './mundo/poderes/pit-colisao.js';
 import {U} from './mundo/config.js';
 import {apoiaPes} from './mundo/superficie.js';
@@ -74,7 +75,7 @@ export function criarAndar(c){
     P.av.position.set(o.x, o.y, o.z); P.av.rotation.y = o.yaw; if(P.nome) P.nome.rotation.y = o.nome; P._st = null;
   };
   const W = { on: false, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), vy: 0, noChao: true, yaw: INI.yaw, camYaw: Math.PI, camOff: 0, manual: 0, camPitch: .34, dist: 5*U, fp: false, fpPitch: 0, correr: false, vel: 0, fase: 0, joy: { x: 0, y: 0 }, keys: new Set() };
-  const manche=criaManche();let prefsVoo=lePilotagem(),prefsTempo=0;
+  const gaitPit=criarPassoPit();const manche=criaManche();let prefsVoo=lePilotagem(),prefsTempo=0;
   const lookAt = new Vector3(), camPos = new Vector3(), tmp = new Vector3(), ray = new Raycaster();
   const toque = ehToque();                                                  // decidido na tela inicial pelo tamanho da tela (modo.js)
 
@@ -256,10 +257,10 @@ export function criarAndar(c){
 [data-cf-mobile] [data-cf-ajustes][open]{top:60px;max-width:90vw}
 [data-cf-mobile] [data-hud=velocimetro]{top:8px!important;left:12px;right:auto!important}
 @media(max-height:420px){[data-cf-mobile] [data-cf-pad]{bottom:max(12px,env(safe-area-inset-bottom))!important}[data-cf-mobile] [data-mobile-ajuda]{max-height:65dvh;}}`;
-    s.textContent+=CSS_MOBILE_NEON+CSS_HUD_EDITOR+CSS_PILOTAGEM;document.head.appendChild(s);
+    s.textContent+=CSS_MOBILE_NEON+CSS_HUD_EDITOR+CSS_PILOTAGEM+CSS_NANO;document.head.appendChild(s);
   }
   function aplicaHud(){ if(!ui) return; if(hudCompleto) ui.removeAttribute("data-cf-limpo"); else ui.setAttribute("data-cf-limpo", ""); if(bMenu&&!toque) bMenu.textContent = hudCompleto ? "✕" : "☰"; }
-  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 no mesmo botão (até 4.000 km/h horizontal, 400 km/h vertical).', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
+  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 no mesmo botão (até 4.000 km/h horizontal, 400 km/h vertical).', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.', 'Nano Shield: 5 s de proteção após formar a malha, com 20 s de recarga. Hackear: primeiro toque invoca 30 drones; os próximos enviam Alpha, Bravo e Charlie à mira.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
   function alternaHud(){if(toque&&menuMobile){menuMobile.alterna();return;} hudCompleto = !hudCompleto; try{ localStorage.setItem(HUD_CHAVE, hudCompleto ? "1" : "0"); }catch(_){ /* sem armazenamento */ } aplicaHud(); }
   function tecla(code, tipo){ const key = code.startsWith("Key") ? code.slice(3).toLowerCase() : code === "Space" ? " " : code; window.dispatchEvent(new KeyboardEvent(tipo, { code, key, bubbles: true, cancelable: true })); }
   function botaoTecla(rot, code, css, letra){
@@ -403,7 +404,7 @@ export function criarAndar(c){
 
   /* ---- movimento ---- */
   function emVoo(){return !!(H.mundo?.poderes?.krig.voando()||H.mundo?.poderes?.pit.voando());}
-  function pular(){ if(W.noChao && !emVoo() && !(H.mundo?.transformacao?.ativa() && H.mundo.transformacao.S.id === "diully")){ W.vy = 15.5; W.noChao = false; } }
+  function pular(){H.mundo?.poderes?.pit.observacao.interrompe(); if(W.noChao && !emVoo() && !(H.mundo?.transformacao?.ativa() && H.mundo.transformacao.S.id === "diully")){ W.vy = 15.5; W.noChao = false; } }
   function soltaControles(){H.mundo?.poderes?.pit.mobilidade.limpa();H.mundo?.poderes?.carlao.cancela();for(const b of ui?.querySelectorAll('[data-pid]')||[])b.dispatchEvent(new PointerEvent('pointercancel',{pointerId:Number(b.dataset.pid)}));W.keys.clear();W.joy.x=W.joy.y=0;W.vel=0;W.joyCorre=false;arrasta=null;if(joyKnob)joyKnob.style.transform='';}
   function ocultaDocumento(){if(document.hidden)soltaControles();}
   function entrada(){
@@ -420,7 +421,7 @@ export function criarAndar(c){
   }
   function passo(dt){
     /* estilo 3ª pessoa de jogo: ← → giram o Pit (a câmera acompanha por trás), ↑ anda para a frente, ↓ dá ré. Sem precisar do mouse. */
-    let { ix, iy, corre } = entrada();
+    let { ix, iy, corre } = entrada();const inicioPasso={x:W.x,z:W.z};if(Math.hypot(ix,iy)>.05)H.mundo?.poderes?.pit.observacao.interrompe();
     const vooPit=!!H.mundo?.poderes?.pit.voando(),mobPit=H.mundo?.poderes?.pit.mobilidade,piloto=toque&&vooPit;
     if(!piloto&&toque&&Math.hypot(W.joy.x,W.joy.y)>.12&&!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>W.keys.has(k))){const d=cam.getWorldDirection(new Vector3()),a=direcaoAnalogica(W.joy.x,W.joy.y,Math.atan2(d.x,d.z));W.yaw+=Math.atan2(Math.sin(a.yaw-W.yaw),Math.cos(a.yaw-W.yaw))*Math.min(1,dt*10);ix=0;iy=a.forca;}else if(!piloto)W.yaw += -ix * (corre ? 2.6 : 2.2) * dt;
     const fv = cen.extraChao && cen.extraChao.fatorVel ? cen.extraChao.fatorVel(W.x, W.z, W.y) : 1;                         // turfeira: lento e encharcado
@@ -468,11 +469,13 @@ export function criarAndar(c){
     else if(chao > W.y && chao - W.y < 1.5){ W.y = chao - W.y < .6 ? W.y + (chao - W.y) * Math.min(1, dt * 45) : chao; }          // degrau (escada do deck) · subida do terreno, suavizada
     else if(W.y > chao + .01){ W.noChao = false; W.vy = 0; }       // saiu da borda do deck: cai
     else W.y = Math.abs(chao - W.y) < .6 ? W.y + (chao - W.y) * Math.min(1, dt * 45) : chao;
+    W.velAnim=Math.hypot(W.x-inicioPasso.x,W.z-inicioPasso.z)/Math.max(.001,dt);
     W.fase += dt * (3 + Math.abs(W.vel) * .55) * (W.vel < -.1 ? -1 : 1);
   }
-  function pose(){
+  function pose(dt=0){
     const av = AV.av, a = clamp(Math.abs(W.vel) / 17, 0, 1), passoK = Math.min(1, Math.abs(W.vel) / 6.3);
-    const amp = .5 * passoK + .62 * a, f = W.fase, noAr = !W.noChao || emVoo() || (cen.extraChao?.alturaExtra?.()||0)>.01;
+    const pitAtual=H.mundo?.personagens.ativo==='pit',gait=pitAtual?passoPit(gaitPit,dt,W.velAnim||0,!!H.mundo.transformacao.ativa()):null;
+    const amp = gait?gait.amp:.5 * passoK + .62 * a, f = gait?gait.fase:W.fase, noAr = !W.noChao || emVoo() || (cen.extraChao?.alturaExtra?.()||0)>.01;
     const [qD, qE] = AV.pernasA.quadril, [jD, jE] = AV.pernasA.joelho;if(H.mundo?.personagens?.ativo==='carlao'){qD.rotation.z=qE.rotation.z=0;AV.tronco.rotation.z=0;AV.tronco.position.y=2.2;}
     if(noAr){ qD.rotation.x = -.7; qE.rotation.x = -.35; jD.rotation.x = .9; jE.rotation.x = .6; }
     else { qD.rotation.x = Math.sin(f) * amp; qE.rotation.x = -Math.sin(f) * amp; jD.rotation.x = Math.max(0, -Math.cos(f)) * amp * 1.5; jE.rotation.x = Math.max(0, Math.cos(f)) * amp * 1.5; }
@@ -480,8 +483,9 @@ export function criarAndar(c){
     AV.bD.pv.rotation.set(noAr ? -.9 : sw * .9, 0, -.14); AV.bE.pv.rotation.set(noAr ? -.9 : -sw * .9, 0, .14);
     AV.bD.co.rotation.set(-.25 - amp * .7, 0, 0); AV.bE.co.rotation.set(-.25 - amp * .7, 0, 0);
     if(B.carga){ AV.bD.pv.rotation.set(-1.45, 0, -.12); AV.bE.pv.rotation.set(-1.45, 0, .12); AV.bD.co.rotation.set(-.2, 0, 0); AV.bE.co.rotation.set(-.2, 0, 0); }
-    AV.tronco.rotation.x = .02 + a * .2; AV.tronco.rotation.y = noAr ? 0 : -Math.sin(f) * amp * .25;
-    const bob = noAr || Math.abs(W.vel) < .3 ? 0 : Math.abs(Math.cos(f)) * (.1 + a * .12);
+    AV.pitMovendo=!!gait&&gait.vel>.15||Math.abs(W.velAnim||0)>.2;AV.tronco.rotation.z=gait&&!noAr?Math.sin(f)*amp*.035:0;
+    AV.tronco.rotation.x = .02 + (gait?gait.lean:a * .2); AV.tronco.rotation.y = noAr ? 0 : -Math.sin(f) * amp * .25;
+    const bob = noAr || Math.abs(gait?W.velAnim:W.vel) < .3 ? 0 : Math.abs(Math.cos(f)) * (.1 + a * .12);
     av.position.set(W.x, W.y + bob + (cen.extraChao?.alturaExtra?.()||0), W.z); av.rotation.y = W.yaw;if(!noAr)apoiaPes(AV,chaoY);
     H.mundo?.poderes?.carlao.pose();
     if(AV.nome) AV.nome.rotation.y = W.camYaw - W.yaw;                  // o nome sempre de frente para a câmera
@@ -615,7 +619,7 @@ export function criarAndar(c){
     if(H.mundo?.preparando || H.mundo?.selecionandoInicial){ pose(); camera(dt); return; }
     if(W.cinema){ if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); if(H.cinemaQuadro) H.cinemaQuadro(dt); return; }
     ajustesJogador?.tick();
-    passo(dt); pose(); if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); camera(dt); mira(); constroiTick(dt); atualizaPad();
+    passo(dt); pose(dt); if(!H.mundo?.congelado) cen.tick(dt, W.x, W.z); camera(dt); mira(); constroiTick(dt); atualizaPad();
   }
   return {
     get hudEditor(){return hudMobile;},
