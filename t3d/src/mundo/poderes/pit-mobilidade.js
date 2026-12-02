@@ -23,7 +23,7 @@ export function criarVooPit(M,ativo){
    const v=S.teclas.has('KeyS')?-1:S.teclas.has('KeyW')||S.automatico?1:subir;
    if(intervencao||v){S.decolando=false;S.fase='voo';}
    const mach=turbo()&&hipersonico;let alvo;
-   if(S.decolando){const falta=Math.max(0,(S.alvoY-S.absolutaY)/U);alvo=Math.min(mach?PIT_MOBILIDADE.maxVerticalMS:hipersonico?44:14,Math.sqrt(2*25*falta),falta*3);}
+   if(S.decolando){const falta=Math.max(0,(S.alvoY-S.absolutaY)/U);alvo=Math.min(mach?PIT_MOBILIDADE.maxVerticalMS:hipersonico?44:14,Math.sqrt(2*(mach?200:25)*falta),falta*(mach?8:3));}
    else if(pilotagem&&verticalMS!==null&&!v)alvo=verticalMS;
    else alvo=v*(v>0&&!horizontal?(mach?PIT_MOBILIDADE.maxVerticalMS:hipersonico?44:PIT_MOBILIDADE.verticalMS*(turbo()?3:1)):PIT_MOBILIDADE.verticalMS);
    alvo=Math.max(-PIT_MOBILIDADE.maxVerticalMS,Math.min(PIT_MOBILIDADE.maxVerticalMS,alvo));
