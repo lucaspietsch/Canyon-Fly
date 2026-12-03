@@ -15,6 +15,7 @@ export function criarPitVoo(M, X, P){
   const G = new Group(); G.name = "pit-voo"; M.cen.grupo.add(G);
   const rastros=criarRastrosPit(G);
   const plasma = criarPlasmaPit(G);
+  const direcaoMach = new Vector3();
   const energiaGeo=new BufferGeometry(),energiaPos=new Float32Array(24*3);energiaGeo.setAttribute('position',new BufferAttribute(energiaPos,3));const energia=new Points(energiaGeo,new PointsMaterial({color:0x8defff,size:.10*U,transparent:true,opacity:.7,blending:AdditiveBlending,depthWrite:false}));energia.frustumCulled=false;G.add(energia);
   const ar=new Mesh(new RingGeometry(.85,1,28),new MeshBasicMaterial({color:0xa2eaff,transparent:true,opacity:0,side:DoubleSide,depthWrite:false}));ar.rotation.x=-Math.PI/2;G.add(ar);
   function decolagemFx(A){const V=P.mobilidade.S,on=voando()&&V.decolando;energia.visible=ar.visible=on;if(!on)return;const p=V.potencia;for(let i=0;i<24;i++){const a=i*2.4+S.t*1.6,r=(.3+(i%5)/5)*p*1.7*U;energiaPos.set([Math.sin(a)*r,((i/24+S.t*.8)%1)*1.6*U,Math.cos(a)*r],i*3);}energiaGeo.attributes.position.needsUpdate=true;energia.position.copy(A.av.position);const J=J0();ar.position.set(J.x,M.cen.chao(J.x,J.z,1e9)+.04*U,J.z);ar.scale.setScalar((1+(S.t*2%1)*2.5)*U);ar.material.opacity=Math.max(0,.3*p*(1-V.alturaM/8));}
@@ -83,7 +84,8 @@ export function criarPitVoo(M, X, P){
     if(turbo){rotSuave(A.bD.pv,.15,0,-.18,dt);rotSuave(A.bE.pv,.15,0,.18,dt);rotSuave(A.bD.co,0,0,0,dt);rotSuave(A.bE.co,0,0,0,dt);}
     else if(mov){rotSuave(A.bD.pv,.35,0,-.35,dt);rotSuave(A.bE.pv,.35,0,.35,dt);rotSuave(A.bD.co,-.2,0,0,dt);rotSuave(A.bE.co,-.2,0,0,dt);}
     else{rotSuave(A.bD.pv,-.15,0,-.55,dt);rotSuave(A.bE.pv,-.15,0,.55,dt);rotSuave(A.bD.co,-.3,0,0,dt);rotSuave(A.bE.co,-.3,0,0,dt);}
-    const kmh=Math.hypot((J.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia;auraVis(S.aura||turbo);animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J.yaw||0);
+    const kmh=Math.hypot((J.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia;auraVis(S.aura||turbo);animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);direcaoMach.set(Math.sin(J.yaw||0)*(J.vel||0),P.mobilidade.S.verticalMS*U,Math.cos(J.yaw||0)*(J.vel||0)).normalize();
+    rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J.yaw||0,direcaoMach);
     plasma.tick(dt,A,J,M.transformacao?.S.alt||0,true);
   }
   function preparaChegadaTemporal(){

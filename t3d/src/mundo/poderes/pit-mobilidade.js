@@ -1,7 +1,11 @@
 import {criarColisaoVoo} from './pit-colisao.js';
 import {criarEventosPit} from './pit-eventos.js';
 import {U} from '../config.js';
-export const PIT_MOBILIDADE={terra:1.7,vooMS:90,turboMS:150,alturaM:2,minAlturaM:.6,maxAlturaM:180,verticalMS:22,maxKMH:4000,maxVerticalMS:400/3.6,decolagemM:30};
+export const PIT_MOBILIDADE = {
+ terra: 1.7, vooMS: 90, turboMS: 150, alturaM: 2, minAlturaM: .6,
+ maxAlturaM: 720, verticalMS: 22, maxKMH: 4000,
+ maxVerticalMS: 4000 / 3.6, maxVerticalAvancoMS: 432 / 3.6, decolagemM: 30,
+};
 export function criarVooPit(M,ativo){
  const colisao=criarColisaoVoo(M),eventos=criarEventosPit(M);
  const S={fase:'solo',faseT:0,potencia:0,verticalMS:0,turboPreparado:false,decolando:false,alvoY:0,voando:false,alturaM:2,origem:null,absolutaY:null,automatico:false,ultimoW:-Infinity,mortes:0,imuneAte:0,t:0,teclas:new Set()};
@@ -12,7 +16,7 @@ export function criarVooPit(M,ativo){
  function voo(on=!S.voando){if(!ativo()||M.H?.andarMod?.emCinema?.()||M.ctx?.construindo?.())return false;if(!on)return pousa();if(S.voando)return true;const J=M.jogador();if(!J)return false;limpa();S.origem=[J.x,J.z];S.voando=true;S.alturaM=0;S.absolutaY=J.y;S.alvoY=J.y+PIT_MOBILIDADE.decolagemM*U;S.fase='preparacao';S.faseT=0;S.decolando=true;S.potencia=0;S.turboPreparado=false;eventos.estado('voo','propulsores:inicializacao');M.transformacao.S.alvoAlt=M.transformacao.S.alt=0;if(M.poderes?.pit)M.poderes.pit.S.tipo='enxame';M.ctx?.mostraAviso(M.ctx?.toque?'Decolagem até 30 m · puxe o manche para subir · Acelerar impulsiona · Turbo prepara Mach 3':'Decolagem até 30 m · W/S altura · setas direcionam · E prepara Mach 3 + Espaço acelera · L pousa');return true;}
  function tecla(e){if(!S.voando||!ativo()||e.ctrlKey||e.metaKey||e.altKey||!['KeyW','KeyS','KeyA','KeyD','KeyE'].includes(e.code))return false;e.preventDefault?.();if(e.code==='KeyA'||e.code==='KeyD')return true;if(e.code==='KeyE'&&!S.teclas.has('KeyE'))eventos.emite('turbo3x',{ativo:true});S.teclas.add(e.code);if(e.code==='KeyW'&&!e.repeat){const t=performance.now();S.automatico=t-S.ultimoW<300?true:false;S.ultimoW=t;}if(e.code==='KeyS')S.automatico=false;return true;}
  const subindo=()=>!S.teclas.has('KeyS')&&(S.teclas.has('KeyW')||S.automatico);
- function altura(dt,subir=0,{horizontal=false,hipersonico=false,pilotagem=false,verticalMS=null,intervencao=false}={}){
+ function altura(dt,subir=0,{horizontal=false,hipersonico=false,pilotagem=false,verticalMS=null,intervencao=false,corre=false}={}){
   if(!S.voando||!ativo())return;S.t+=dt;const J=M.jogador();if(!J)return;const piso=M.cen.chao(J.x,J.z,1e9);if(S.absolutaY===null)S.absolutaY=piso+S.alturaM*U;
   if(dt>0){
    S.faseT+=dt;
@@ -23,11 +27,15 @@ export function criarVooPit(M,ativo){
    const v=S.teclas.has('KeyS')?-1:S.teclas.has('KeyW')||S.automatico?1:subir;
    if(intervencao||v){S.decolando=false;S.fase='voo';}
    const mach=turbo()&&hipersonico;let alvo;
-   if(S.decolando){const falta=Math.max(0,(S.alvoY-S.absolutaY)/U);alvo=Math.min(mach?PIT_MOBILIDADE.maxVerticalMS:hipersonico?44:14,Math.sqrt(2*(mach?200:25)*falta),falta*(mach?8:3));}
+   if(S.decolando){const falta=Math.max(0,(S.alvoY-S.absolutaY)/U);alvo=Math.min(mach?400/3.6:hipersonico?44:14,Math.sqrt(2*(mach?200:25)*falta),falta*(mach?8:3));}
    else if(pilotagem&&verticalMS!==null&&!v)alvo=verticalMS;
-   else alvo=v*(v>0&&!horizontal?(mach?PIT_MOBILIDADE.maxVerticalMS:hipersonico?44:PIT_MOBILIDADE.verticalMS*(turbo()?3:1)):PIT_MOBILIDADE.verticalMS);
-   alvo=Math.max(-PIT_MOBILIDADE.maxVerticalMS,Math.min(PIT_MOBILIDADE.maxVerticalMS,alvo));
-   S.verticalMS+=(alvo-S.verticalMS)*(1-Math.exp(-dt*(S.decolando?7:5)));S.verticalMS=Math.max(-PIT_MOBILIDADE.maxVerticalMS,Math.min(PIT_MOBILIDADE.maxVerticalMS,S.verticalMS));
+   else alvo=v*(v>0&&!horizontal?(hipersonico?velocidade(corre,true)/U:PIT_MOBILIDADE.verticalMS*(turbo()?3:1)):PIT_MOBILIDADE.verticalMS);
+   const respostaVertical = horizontal ? 1 + .08 * Math.min(1, Math.abs(J.vel || 0) / U / (300 / 3.6)) : 1;
+   if (horizontal && v) alvo *= respostaVertical;
+   const limiteVertical = horizontal ? PIT_MOBILIDADE.maxVerticalAvancoMS : PIT_MOBILIDADE.maxVerticalMS;
+   alvo = Math.max(-limiteVertical, Math.min(limiteVertical, alvo));
+   S.verticalMS += (alvo - S.verticalMS) * (1 - Math.exp(-dt * (S.decolando ? 7 : 5) * respostaVertical));
+   S.verticalMS = Math.max(-PIT_MOBILIDADE.maxVerticalMS, Math.min(PIT_MOBILIDADE.maxVerticalMS, S.verticalMS));
    let dy=S.verticalMS*U*dt;if(S.decolando){const falta=S.alvoY-S.absolutaY;dy=Math.max(0,Math.min(dy,falta));if(falta<.08*U){S.absolutaY=S.alvoY;dy=0;S.verticalMS=0;S.decolando=false;S.fase='voo';eventos.estado('voo','voo:estacionario');}}S.absolutaY+=dy;
    const estado=mach?'mach3':hipersonico?'aceleracao':Math.abs(S.verticalMS)>.2||horizontal?'voo:normal':Math.abs(J.vel||0)/U>1?'desaceleracao':'voo:estacionario';if(!S.decolando)eventos.estado('voo',estado);
    eventos.atualiza({velocidadeMS:Math.hypot((J.vel||0)/U,S.verticalMS),potencia:S.potencia,estagio:mach?'mach3':'normal',voando:true});
@@ -37,6 +45,7 @@ export function criarVooPit(M,ativo){
   M.transformacao.S.alvoAlt=M.transformacao.S.alt=S.alturaM*U;
  }
  const turbo=()=>S.turboPreparado||S.teclas.has('KeyE');
+ const velocidade=(corre,espaco=false,turboLigado=turbo())=>(espaco&&turboLigado?PIT_MOBILIDADE.maxKMH/3.6:corre?PIT_MOBILIDADE.turboMS:PIT_MOBILIDADE.vooMS)*U;
  function preparaTurbo(){S.turboPreparado=!S.turboPreparado;eventos.emite('turbo3x',{ativo:S.turboPreparado});return S.turboPreparado;}
  function deslocamento(de,ate,vel){
   const hit=colisao.testa(de,ate,S.t);if(!hit)return null;
@@ -50,5 +59,5 @@ export function criarVooPit(M,ativo){
  }
  function desliga(){if(S.voando)pousa(true);S.voando=false;limpa();}
  function dispose(){desliga();eventos.dispose();if(typeof window!=='undefined'){window.removeEventListener('keyup',cima,true);window.removeEventListener('blur',limpa);document.removeEventListener('visibilitychange',oculta);}}
- return{S,eventos,voo,altura,chegadaTemporal,subindo,deslocamento,tecla,limpa,desliga,dispose,preparaTurbo,voando:()=>S.voando&&ativo(),turbo,velocidade:(corre,espaco=false,turboLigado=turbo())=>(espaco&&turboLigado?PIT_MOBILIDADE.maxKMH/3.6:corre?PIT_MOBILIDADE.turboMS:PIT_MOBILIDADE.vooMS)*U};
+ return{S,eventos,voo,altura,chegadaTemporal,subindo,deslocamento,tecla,limpa,desliga,dispose,preparaTurbo,voando:()=>S.voando&&ativo(),turbo,velocidade};
 }

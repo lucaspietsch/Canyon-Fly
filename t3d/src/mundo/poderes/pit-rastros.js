@@ -2,6 +2,7 @@ import {Group,Mesh,TorusGeometry,ConeGeometry,SphereGeometry,MeshBasicMaterial,A
 import {U} from '../config.js';
 // Ondas e explosões visuais em pools fixos: nenhum dano ou malha nova por quadro.
 export function criarRastrosPit(G){
+ const eixoFrente=new Vector3(0,0,1);
  const N=48,historico=Array.from({length:4},()=>[]),p=new Vector3(),origemChoque=new Vector3(),pos=new Float32Array(4*(N-1)*6),cores=new Float32Array(pos.length),geo=new BufferGeometry();geo.setAttribute('position',new BufferAttribute(pos,3));geo.setAttribute('color',new BufferAttribute(cores,3));geo.setDrawRange(0,0);
  const material=new LineBasicMaterial({vertexColors:true,transparent:true,opacity:.7,blending:AdditiveBlending,depthWrite:false}),linhas=new LineSegments(geo,material);linhas.frustumCulled=false;G.add(linhas);
  const cone=new Mesh(new ConeGeometry(1,1,32,1,true),new MeshBasicMaterial({color:0xc4eeff,transparent:true,opacity:.10,blending:AdditiveBlending,depthWrite:false,side:DoubleSide}));cone.rotation.x=Math.PI/2;const capa=new Group();capa.add(cone);
@@ -9,16 +10,16 @@ export function criarRastrosPit(G){
  const ondas=Array.from({length:12},()=>{const m=new Mesh(new TorusGeometry(1,.06,6,48),new MeshBasicMaterial({color:0xc3eaff,transparent:true,opacity:0,blending:AdditiveBlending,depthWrite:false}));m.visible=false;G.add(m);return{g:m,t:99,forca:0};});
  const explosoes=Array.from({length:4},()=>{const m=new Mesh(new SphereGeometry(1,16,10),new MeshBasicMaterial({color:0xffcf80,transparent:true,opacity:0,blending:AdditiveBlending,depthWrite:false}));m.visible=false;G.add(m);return{g:m,t:99,forca:0};});
  let sonic=false,tempo=0,ultimaOnda=-99,ultimaExplosao=-99,nivel=0,ultimaQuebra=-99;
- function onda(origem,yaw,forca=1,atraso=0){const a=ondas.find(o=>o.t>1.3)||ondas[0];a.t=-atraso;a.forca=forca;a.g.position.copy(origem);a.g.rotation.set(0,yaw,0);a.g.material.color.setHex(0xdaf3ff);a.g.visible=true;}
+ function onda(origem,yaw,forca=1,atraso=0,direcao=null){const a=ondas.find(o=>o.t>1.3)||ondas[0];a.t=-atraso;a.forca=forca;a.g.position.copy(origem);if(direcao)a.g.quaternion.setFromUnitVectors(eixoFrente,direcao);else a.g.rotation.set(0,yaw,0);a.g.material.color.setHex(0xdaf3ff);a.g.visible=true;}
  function explosao(origem,forca){const a=explosoes.find(o=>o.t>.65)||explosoes[0];a.t=0;a.forca=forca;a.g.position.copy(origem);a.g.visible=true;ultimaExplosao=tempo;}
- function tick(dt,A,pecas,kmh,espaco,on,rumo=A.av.rotation.y){tempo+=dt;const forca=Math.min(3.34,Math.max(0,kmh)/1200),frente=kmh>=1200,patamar=on?Math.floor(Math.min(4000,kmh+.1)/800):0;
+ function tick(dt,A,pecas,kmh,espaco,on,rumo=A.av.rotation.y,direcao=null){tempo+=dt;const forca=Math.min(3.34,Math.max(0,kmh)/1200),frente=kmh>=1200,patamar=on?Math.floor(Math.min(4000,kmh+.1)/800):0;
   origemChoque.copy(A.av.position);origemChoque.y+=2.4;const rompeu=on&&frente&&!sonic;
-  if(rompeu){onda(origemChoque,rumo,forca*1.25);onda(origemChoque,rumo,forca,.10);explosao(origemChoque,forca);sonic=true;ultimaQuebra=ultimaOnda=tempo;}if(!on||kmh<1100)sonic=false;
-  if(on&&espaco&&frente&&!rompeu&&patamar>nivel){explosao(origemChoque,forca);onda(origemChoque,rumo,forca);}
+  if(rompeu){onda(origemChoque,rumo,forca*1.25,0,direcao);onda(origemChoque,rumo,forca,.10,direcao);explosao(origemChoque,forca);sonic=true;ultimaQuebra=ultimaOnda=tempo;}if(!on||kmh<1100)sonic=false;
+  if(on&&espaco&&frente&&!rompeu&&patamar>nivel){explosao(origemChoque,forca);onda(origemChoque,rumo,forca,0,direcao);}
   nivel=patamar;
-  if(on&&frente&&tempo-ultimaOnda>(espaco?.22:.32)){ultimaOnda=tempo;onda(origemChoque,rumo,forca);}
+  if(on&&frente&&tempo-ultimaOnda>(espaco?.22:.32)){ultimaOnda=tempo;onda(origemChoque,rumo,forca,0,direcao);}
   if(on&&espaco&&frente&&tempo-ultimaExplosao>.65-.35*Math.min(1,kmh/4000))explosao(origemChoque,forca);
-  capa.visible=on&&frente;if(capa.visible){capa.position.copy(origemChoque);capa.rotation.y=rumo;cone.scale.set((2+forca*2)*U,(5+forca*14)*U,(2+forca*2)*U);cone.position.z=-(5+forca*14)*U/2+2*U;const pulso=Math.max(0,1-(tempo-ultimaQuebra)/.45);cone.material.opacity=.035+forca*.025+pulso*.09;
+  capa.visible=on&&frente;if(capa.visible){capa.position.copy(origemChoque);if(direcao)capa.quaternion.setFromUnitVectors(eixoFrente,direcao);else capa.rotation.set(0,rumo,0);cone.scale.set((2+forca*2)*U,(5+forca*14)*U,(2+forca*2)*U);cone.position.z=-(5+forca*14)*U/2+2*U;const pulso=Math.max(0,1-(tempo-ultimaQuebra)/.45);cone.material.opacity=.035+forca*.025+pulso*.09;
    vapor.position.z=1.5*U;vapor.scale.setScalar((.85+forca*.22+Math.sin(tempo*18)*.035)*U);vapor.material.opacity=.22+pulso*.48;}
   for(const o of ondas){o.t+=dt;if(o.t<0){o.g.visible=false;continue;}if(o.t>1.3){o.g.visible=false;continue;}o.g.visible=true;o.g.scale.setScalar((1+o.t*(10+o.forca*15))*U);o.g.material.opacity=(1-o.t/1.3)**2*(.48+o.forca*.035);}
   for(const o of explosoes){o.t+=dt;if(o.t>.65){o.g.visible=false;continue;}const k=o.t/.65,r=(.25+Math.sin(k*Math.PI/2)*(2+o.forca*2.2))*U;o.g.scale.set(r,r*.55,r);o.g.material.opacity=(1-k)*(.28+o.forca*.025);}

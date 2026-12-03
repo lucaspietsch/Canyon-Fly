@@ -117,6 +117,8 @@ export function pilota(
     y = 0,
     vel = 0,
     propulsao = false,
+    subindo = false,
+    decolando = false,
     dt = 0,
     prefs = PILOTAGEM_PADRAO,
   },
@@ -129,19 +131,23 @@ export function pilota(
     k = 1 - Math.exp(-dt / (0.035 + prefs.suavizacao * 0.4));
   S.x += (x * f - S.x) * k;
   S.y += ((prefs.convencional ? y : -y) * f - S.y) * k;
-  const mov = propulsao || Math.abs(vel) > 40 / 3.6,
+  const subidaVertical = decolando || (Math.abs(vel) <= 40 / 3.6 &&
+      (subindo || (prefs.convencional ? y : -y) > prefs.zonaMorta));
+  const mov = (propulsao && !subidaVertical) || Math.abs(vel) > 40 / 3.6,
+    respostaVertical = 1 + .08 * Math.min(1, Math.abs(vel) / (300 / 3.6)),
     curva =
       (mov ? 1.7 / (1 + Math.abs(vel) / 160) : 1.8) *
       prefs.horizontal *
       prefs.curvas;
   S.pitch +=
-    (clamp(S.y * 1.05 * prefs.vertical, -1.25, 1.25) - S.pitch) *
-    (1 - Math.exp(-dt * 4));
+    (clamp(S.y * 1.05 * prefs.vertical * respostaVertical, -1.25, 1.25) - S.pitch) *
+    (1 - Math.exp(-dt * 4 * respostaVertical));
   S.roll += (-S.x * 0.65 * (mov ? 1 : 0) - S.roll) * (1 - Math.exp(-dt * 5));
   return {
     yawDelta: -S.x * curva * dt,
     pitch: mov ? S.pitch : 0,
     roll: S.roll,
+    subidaVertical,
     vertical: mov
       ? Math.sin(S.pitch) * Math.abs(vel)
       : S.y * 22 * prefs.vertical,

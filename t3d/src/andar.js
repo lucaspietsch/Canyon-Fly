@@ -260,7 +260,7 @@ export function criarAndar(c){
     s.textContent+=CSS_MOBILE_NEON+CSS_HUD_EDITOR+CSS_PILOTAGEM+CSS_NANO;document.head.appendChild(s);
   }
   function aplicaHud(){ if(!ui) return; if(hudCompleto) ui.removeAttribute("data-cf-limpo"); else ui.setAttribute("data-cf-limpo", ""); if(bMenu&&!toque) bMenu.textContent = hudCompleto ? "✕" : "☰"; }
-  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 no mesmo botão (até 4.000 km/h horizontal, 400 km/h vertical).', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.', 'Nano Shield: 5 s de proteção após formar a malha, com 20 s de recarga. Hackear: primeiro toque invoca 30 drones; os próximos enviam Alpha, Bravo e Charlie à mira.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
+  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 até 4.000 km/h. Parado e subindo, a propulsão vai para cima. O teto de voo é 720 m.', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.', 'Nano Shield: 5 s de proteção após formar a malha, com 20 s de recarga. Hackear: primeiro toque invoca 30 drones; os próximos enviam Alpha, Bravo e Charlie à mira.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
   function alternaHud(){if(toque&&menuMobile){menuMobile.alterna();return;} hudCompleto = !hudCompleto; try{ localStorage.setItem(HUD_CHAVE, hudCompleto ? "1" : "0"); }catch(_){ /* sem armazenamento */ } aplicaHud(); }
   function tecla(code, tipo){ const key = code.startsWith("Key") ? code.slice(3).toLowerCase() : code === "Space" ? " " : code; window.dispatchEvent(new KeyboardEvent(tipo, { code, key, bubbles: true, cancelable: true })); }
   function botaoTecla(rot, code, css, letra){
@@ -429,15 +429,33 @@ export function criarAndar(c){
     const fm = cen.extraChao && cen.extraChao.velMult ? cen.extraChao.velMult() : 1;                                           // transformação do operador (ex.: Krig 2×)
     const espaco=W.keys.has("Space"),turboE=vooPit&&mobPit.turbo();
     prefsTempo+=dt;if(prefsTempo>.25){prefsVoo=lePilotagem();prefsTempo=0;}
-    let verticalPilotagem=null;
-    if(piloto){const p=pilota(manche,{x:ix,y:iy,vel:W.vel/U,propulsao:espaco&&!mobPit.S.decolando,dt,prefs:hudMobile?.preferenciasPilotagem||prefsVoo});W.yaw+=p.yawDelta;W.pitchVoo=p.pitch;W.rollVoo=p.roll;verticalPilotagem=p.vertical;}
     const movendoVoo=piloto?false:Math.abs(iy)>.1;
-    const subidaVertical=vooPit&&(mobPit.S.decolando||!movendoVoo&&mobPit.subindo());
+    let verticalPilotagem = null;
+    let subidaVertical = vooPit && (mobPit.S.decolando ||
+      Math.abs(W.vel) / U <= 40 / 3.6 && !movendoVoo && mobPit.subindo());
+    if (piloto) {
+      const p = pilota(manche, {
+        x: ix, y: iy, vel: W.vel / U,
+        propulsao: espaco && !mobPit.S.decolando,
+        subindo: mobPit.subindo(), decolando: mobPit.S.decolando, dt,
+        prefs: hudMobile?.preferenciasPilotagem || prefsVoo,
+      });
+      W.yaw += p.yawDelta;
+      W.pitchVoo = p.pitch;
+      W.rollVoo = p.roll;
+      verticalPilotagem = p.vertical;
+      subidaVertical = p.subidaVertical;
+    }
     W.avancoVoo=vooPit&&(piloto?Math.abs(W.vel)/U*3.6>40:iy>.1);W.turboVoo=vooPit&&espaco;W.movVoo=vooPit&&(movendoVoo||espaco&&!subidaVertical);
     const pronto=vooPit&&!['preparacao','ignicao'].includes(mobPit.S.fase);
     const direcaoVoo=piloto?(espaco&&!subidaVertical?Math.cos(manche.pitch):0):espaco&&!subidaVertical?(iy<0?iy:1):iy;
     const yAnteriorVoo=vooPit?mobPit.S.absolutaY:0;
-    if(vooPit)mobPit.altura(dt,0,{horizontal:movendoVoo,hipersonico:espaco,pilotagem:piloto,verticalMS:verticalPilotagem,intervencao:piloto&&Math.abs(iy)>prefsVoo.zonaMorta});
+    const comandoSubida = piloto && subidaVertical ? verticalPilotagem / PIT_MOBILIDADE.verticalMS : 0;
+    if (vooPit) mobPit.altura(dt, comandoSubida, {
+      horizontal: movendoVoo || Math.abs(W.vel) / U > 40 / 3.6,
+      hipersonico: espaco, pilotagem: piloto, verticalMS: verticalPilotagem,
+      intervencao: piloto && Math.abs(iy) > prefsVoo.zonaMorta, corre,
+    });
     const pitTerra=H.mundo?.personagens?.ativo==="pit"?PIT_MOBILIDADE.terra:1;
     const voando=emVoo(),altVoo=voando?(cen.extraChao?.alturaExtra?.()||0):0;
     const alvoV = vooPit ? (pronto?direcaoVoo:0)*H.mundo.poderes.pit.mobilidade.velocidade(corre,espaco,turboE) : (iy > 0 ? (voando || corre ? 17 : 6.3) * iy : iy < 0 ? (voando ? 17 : 3) * iy : 0) * (voando ? 1 : fv * fa) * fm * pitTerra;
