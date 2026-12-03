@@ -3,6 +3,7 @@ import { InstancedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttri
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { U, qualidade } from "../config.js";
 import { GLSL_VENTO } from "../vento.js";
+import { detalhaSolo } from './detalhe-solo.js';
 import { dentroPoli, distPoli } from "./base.js";
 
 /* ============================================================================================================
@@ -89,6 +90,9 @@ export function criarSamambaias(M, base, vento){
   }
   function tick(dt, J){
     if(!J) return;
+    const pertoDoSolo = detalhaSolo(M, J);
+    mF.visible = mX.visible = mT.visible = pertoDoSolo;
+    if(!pertoDoSolo) return;
     if(Math.hypot(J.x - ultC[0], J.z - ultC[1]) > CH * .3){ ultC = [J.x, J.z]; planeja(J); }
     let n = 0; while(fila.length && n < 2){ const c = fila.shift(); const k = c.cx + "," + c.cz; if(!cache.has(k)){ cache.set(k, gera(c.cx, c.cz)); n++; dirty = true; } }
     if(dirty) monta(J); if(cache.size > 500){ const it = cache.keys(); for(let i = 0; i < 150; i++) cache.delete(it.next().value); }
@@ -110,7 +114,7 @@ export function criarSamambaias(M, base, vento){
   /* o piso usa cor fixa escura: escurece junto com a luz do ciclo */
   function* preparar(){cache.clear();ultC=[1e9,1e9];mF.count=mX.count=mT.count=0;yield* preparaPiso();}
   const regenera=()=>consome(preparar());
-  function* preparaPerto(J){ultC=[J.x,J.z];planeja(J);while(fila.length&&fila[0].d<60*U+CH){yield {fase:'samambaias-proximas'};const c=fila.shift(),k=c.cx+','+c.cz;if(!cache.has(k))cache.set(k,gera(c.cx,c.cz));}dirty=true;monta(J);}
+  function* preparaPerto(J){if(!detalhaSolo(M,J))return;ultC=[J.x,J.z];planeja(J);while(fila.length&&fila[0].d<60*U+CH){yield {fase:'samambaias-proximas'};const c=fila.shift(),k=c.cx+','+c.cz;if(!cache.has(k))cache.set(k,gera(c.cx,c.cz));}dirty=true;monta(J);}
   const corPiso = new Color();
   function ciclo(E){ if(piso){ const l = Math.max(.12, E.lum !== undefined ? E.lum : 1); piso.material.color.setRGB(l, l, l); } }
   regenera();

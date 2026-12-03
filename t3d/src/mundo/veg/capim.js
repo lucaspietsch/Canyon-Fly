@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, MeshStandardMaterial, InstancedMesh, DynamicDrawUsage, Vector4, DoubleSide, Color, Matrix4, Quaternion, Vector3 } from "three";
 import { U, qualidade } from "../config.js";
 import { GLSL_VENTO } from "../vento.js";
+import { detalhaSolo } from './detalhe-solo.js';
 
 /* ============================================================================================================
    CAPIM ALTO (até a canela, 30–45 cm) em TODO ponto que não é trilha, estacionamento, obra ou leito de rio: campos, bordas, encostas e (mais ralo) dentro da mata.
@@ -97,6 +98,8 @@ export function criarCapim(M, base, vento){
   }
   function tick(dt, J){
     if(!J) return;
+    mesh.visible = detalhaSolo(M, J);
+    if(!mesh.visible) return;
     if(Math.hypot(J.x - ultC[0], J.z - ultC[1]) > CH * .35){ ultC = [J.x, J.z]; planeja(J); fila = atual.filter(c => !cache.has(chaveT(c.cx, c.cz, c.tier))); }
     else if(!atual) planeja(J);
     let n = 0; while(fila.length && n < 3){ const c = fila.shift(); if(!cache.has(chaveT(c.cx, c.cz, c.tier))){ cache.set(chaveT(c.cx, c.cz, c.tier), gera(c.cx, c.cz, c.tier)); n++; dirty = true; } }
@@ -110,6 +113,6 @@ export function criarCapim(M, base, vento){
     for(; k < 16; k++) P[k].set(0, 0, 0, 0);
   }
   const limpa = () => { cache.clear(); atual = null; ultC = [1e9, 1e9]; mesh.count = 0; };
-  function* preparaPerto(J){ultC=[J.x,J.z];planeja(J);fila=atual.filter(c=>!cache.has(chaveT(c.cx,c.cz,c.tier)));while(fila.length&&fila[0].d<60*U+CH){yield {fase:'capim-proximo'};const c=fila.shift(),k=chaveT(c.cx,c.cz,c.tier);cache.set(k,gera(c.cx,c.cz,c.tier));}dirty=true;monta();}
+  function* preparaPerto(J){if(!detalhaSolo(M,J))return;ultC=[J.x,J.z];planeja(J);fila=atual.filter(c=>!cache.has(chaveT(c.cx,c.cz,c.tier)));while(fila.length&&fila[0].d<60*U+CH){yield {fase:'capim-proximo'};const c=fila.shift(),k=chaveT(c.cx,c.cz,c.tier);cache.set(k,gera(c.cx,c.cz,c.tier));}dirty=true;monta();}
   return { tick, limpa, mesh, preparaPerto, info: () => "Capim: " + mesh.count + " tufos (" + Q.nome + ")", regenera: limpa };
 }
