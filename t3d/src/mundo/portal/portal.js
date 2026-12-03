@@ -1,4 +1,5 @@
 import {criarViagemTemporal} from './viagem.js';
+import {dentroEntradaCoberta} from './entrada-coberta.js';
 import { aplicaSepia } from "../sepia.js";
 import {progressoPinheirais} from '../../../../data/missoes/pinheirais.js';
 import { Group, Mesh, TorusGeometry, CircleGeometry, SphereGeometry, ShaderMaterial, MeshBasicMaterial, PointLight, Points, PointsMaterial, BufferGeometry, Float32BufferAttribute, AdditiveBlending, DoubleSide, Color } from "three";
@@ -53,7 +54,7 @@ export function criarPortal(M){
     const chaoM = new MeshBasicMaterial({ color: PORTAL.cor, ...add, opacity: .3, side: DoubleSide }), base = new Mesh(new CircleGeometry(R * 1.3, 6), chaoM); base.rotation.x = -Math.PI / 2; base.position.y = .08 * U; g.add(base);
     const luz = new PointLight(PORTAL.cor, 3, 45 * U); luz.position.set(0, R, 1.2 * U); g.add(luz);
     g.position.set(x, chao(x, z)+(opc.elevacao||0), z); g.rotation.y = yaw; M.cen.grupo.add(g);
-    const o = { g, x, z, elevacao:opc.elevacao||0, rotulo, t: Math.random() * 10, anim(dt){ o.t += dt; const t = o.t; mat.uniforms.t.value = t;
+    const o = { g, x, z, abertura: { raio: R * .9, centroY: centro.position.y, giro: gb }, elevacao:opc.elevacao||0, rotulo, t: Math.random() * 10, anim(dt){ o.t += dt; const t = o.t; mat.uniforms.t.value = t;
         aneis[0].rotation.z = gb + (opc.R ? 0 : t * .6); aneis[1].rotation.z = gb - t * 1.1; aneis[2].rotation.z = gb + t * .35; aneis[3].rotation.z = gb - t * .2;
         const pul = 1 + .05 * Math.sin(t * 3.2); centro.scale.set(pul, pul, 1); aneis[3].material.opacity = .12 + .1 * Math.sin(t * 3.2); chaoM.opacity = .22 + .14 * Math.sin(t * 3.2);
         luz.intensity = 2.8 + 1.2 * Math.sin(t * 3.2); luz.color.copy(verde).lerp(ouro, .5 + .5 * Math.sin(t * 1.3));
@@ -122,7 +123,7 @@ export function criarPortal(M){
     if(PORTAL.naCoberta){ inicioNaPraca(J); escolhaInicial(); if(!S.p && M.ruaCoberta && !(M.lugares && M.lugares.S.antigo)) abreNaCoberta(); if(S.p && S.p.coberta && !M.ruaCoberta){ remove("p"); } }
     if(!PORTAL.naCoberta&&J&&!S.oferecido&&!M.lugares.S.antigo&&!M.ancestral?.ativo()&&progressoPinheirais(M.missoes?.S.prog.concl).passado)abre();
     for(const k of ["p", "volta"]){ const o = S[k]; if(!o) continue; o.anim(dt); if(!J || S.viajando) continue; const d = Math.hypot(J.x - o.x, J.z - o.z);
-      if(o.coberta){ const rx = J.x - o.x, rz = J.z - o.z, ao = rx * o.coberta.dx + rz * o.coberta.dz, lat = Math.abs(-rx * o.coberta.dz + rz * o.coberta.dx); if(Math.abs(ao) < 1.6 * U && lat < o.coberta.R * .85) entra({ debug: true, livre: true }); continue; }
+      if(o.coberta){ if(dentroEntradaCoberta(o, J, M.transformacao?.S.alt || 0)) entra({ debug: true, livre: true }); continue; }
       if(d < PORTAL.gatilhoM * U && Math.abs(J.y+(M.transformacao?.S.alt||0)-o.g.position.y)<PORTAL.alturaM*U){ if(k === "p") entra(); else volta(); return; }
       if(k === "p" && !o.coberta && d > PORTAL.sumirLongeM * U){ remove("p"); msg("info", "O portal-favo se fecha. Escolha o personagem de novo para abri-lo."); } }
     /* o sépia do passado fica ligado enquanto durar */
