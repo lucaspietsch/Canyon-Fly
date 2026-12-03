@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Valida cada original sem modificá-lo: hash, ffprobe e decodificação completa FFmpeg.
+"""Valida cada edição sem modificá-lo: hash, ffprobe e decodificação completa FFmpeg.
 Uso: python3 tools/auditar-audio-pit.py
 Requer ffmpeg/ffprobe. Não equivale a escuta ou teste em navegador/dispositivo.
 """
@@ -15,9 +15,10 @@ for m in catalogo:
     r=subprocess.run(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(p)],capture_output=True,text=True,check=True)
     info=json.loads(r.stdout);s=next(s for s in info['streams'] if s['codec_type']=='audio')
     assert info['format']['format_name']==m['formato'] and s['codec_name']==m['codec'],m['nomeReal']
-    assert abs(float(info['format']['duration'])-m['duracao'])<.002,m['nomeReal']
     assert int(s['sample_rate'])==m['sampleRate'] and s['channels']==m['canais'],m['nomeReal']
-    r=subprocess.run(['ffmpeg','-v','error','-i',str(p),'-f','null','-'],capture_output=True,text=True,check=True)
-    assert not r.stderr.strip(),m['nomeReal']+': '+r.stderr
+    r=subprocess.run(['ffmpeg','-v','error','-i',str(p),'-map','0:a:0','-f','s16le','pipe:1'],capture_output=True,check=True)
+    assert not r.stderr.strip(),m['nomeReal']+': '+r.stderr.decode()
+    amostras = len(r.stdout) // (2 * m['canais'])
+    assert amostras == round(m['duracao'] * m['sampleRate']), m['nomeReal']
     resultados.append({'id':m['id'],'arquivo':m['nomeReal'],'formato':m['formato'],'duracao':m['duracao'],'sha256':'ok','decodificacao':'ok'})
 print(json.dumps({'verificados':len(resultados),'bytes':sum(m['bytes'] for m in catalogo),'arquivos':resultados},ensure_ascii=False,indent=2))

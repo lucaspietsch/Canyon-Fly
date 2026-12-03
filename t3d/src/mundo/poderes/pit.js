@@ -134,7 +134,7 @@ export function criarPit(M, X){
   const vesteEm=av=>{const v=visualPitDe(av);v?.forma(true);v?.tick(.4,S.energia/EMAX*100,S.tipo);};
   const despeEm=av=>visualPitDe(av)?.forma(false);
   const corpo=tipo=>tipo==="assombracao"?corpoAssombracao(0xb44cff):tipo==="tupa"?corpoTupa():tipo==="clone"?corpoClone(0):tipo==="humano"?corpoHumano(0x4fd8ff):corpoLobo(0x4fd8ff);
-  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else {escudo.cancela();hackNano.recolhe();if(VOO.S.enxame.length&&mobilidade.S.voando)mobilidade.eventos.emite('enxame:recolhimento'); mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
+  function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else {VOO.plasma.reset();escudo.cancela();hackNano.recolhe();if(VOO.S.enxame.length&&mobilidade.S.voando)mobilidade.eventos.emite('enxame:recolhimento'); mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
   function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;observacao.interrompe();
     if(mobilidade.tecla(e)||VOO.tecla(e)) return true;
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}

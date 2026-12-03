@@ -169,7 +169,7 @@ function controlador() {
   return { E, A, s, tick, eventos, loops, ids: () => eventos.map((x) => x.id) };
 }
 
-test("Catálogo: 33 originais MP3 reais, bytes/SHA íntegros, extensões ausentes preservadas", () => {
+test("Catálogo: 33 efeitos editados em MP3, bytes/SHA íntegros, extensões ausentes preservadas", () => {
   assert.equal(AUDIOS_PIT.length, 33);
   assert.deepEqual(
     AUDIOS_PIT.map((x) => x.id),
@@ -181,7 +181,7 @@ test("Catálogo: 33 originais MP3 reais, bytes/SHA íntegros, extensões ausente
     assert.equal(crypto.createHash("sha256").update(b).digest("hex"), m.sha256);
     assert.equal(m.formato, "mp3");
     assert.equal(m.codec, "mp3");
-    assert.ok(m.duracao >= 3 && m.duracao < 15);
+    assert.ok(m.duracao > 0 && m.duracao < 12);
     assert.equal(m.sampleRate, 48000);
     assert.equal(m.canais, 2);
     assert.ok(m.trimGain > 0 && m.trimGain <= 1);

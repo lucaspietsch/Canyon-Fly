@@ -1,5 +1,6 @@
 import {criarPosturaVooPit} from './pit-postura.js';
 import {lePilotagem} from '../../pilotagem.js';
+import {criarPlasmaPit} from './pit-plasma.js';
 import {criarRastrosPit} from './pit-rastros.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedMesh, Matrix4, Ray, Box3, Group, Mesh, SphereGeometry, CylinderGeometry, ConeGeometry, BoxGeometry, PlaneGeometry, MeshBasicMaterial, MeshStandardMaterial, AdditiveBlending, DoubleSide, RingGeometry, PointLight, Points, PointsMaterial, BufferGeometry, BufferAttribute, TubeGeometry, CatmullRomCurve3, Vector3 } from "three";
@@ -13,6 +14,7 @@ export function criarPitVoo(M, X, P){
   const S = { pitch: 0, aura: false, enxame: [], aviao: null, drones: [], caes: [], scans: [], jatos: null, auraFx: null, t: 0 };
   const G = new Group(); G.name = "pit-voo"; M.cen.grupo.add(G);
   const rastros=criarRastrosPit(G);
+  const plasma = criarPlasmaPit(G);
   const energiaGeo=new BufferGeometry(),energiaPos=new Float32Array(24*3);energiaGeo.setAttribute('position',new BufferAttribute(energiaPos,3));const energia=new Points(energiaGeo,new PointsMaterial({color:0x8defff,size:.10*U,transparent:true,opacity:.7,blending:AdditiveBlending,depthWrite:false}));energia.frustumCulled=false;G.add(energia);
   const ar=new Mesh(new RingGeometry(.85,1,28),new MeshBasicMaterial({color:0xa2eaff,transparent:true,opacity:0,side:DoubleSide,depthWrite:false}));ar.rotation.x=-Math.PI/2;G.add(ar);
   function decolagemFx(A){const V=P.mobilidade.S,on=voando()&&V.decolando;energia.visible=ar.visible=on;if(!on)return;const p=V.potencia;for(let i=0;i<24;i++){const a=i*2.4+S.t*1.6,r=(.3+(i%5)/5)*p*1.7*U;energiaPos.set([Math.sin(a)*r,((i/24+S.t*.8)%1)*1.6*U,Math.cos(a)*r],i*3);}energiaGeo.attributes.position.needsUpdate=true;energia.position.copy(A.av.position);const J=J0();ar.position.set(J.x,M.cen.chao(J.x,J.z,1e9)+.04*U,J.z);ar.scale.setScalar((1+(S.t*2%1)*2.5)*U);ar.material.opacity=Math.max(0,.3*p*(1-V.alturaM/8));}
@@ -67,10 +69,11 @@ export function criarPitVoo(M, X, P){
     rotSuave(A.cab,-Q.aero*Math.PI/2,0,0,dt);
     return Q;
   }
-  function pose(dt){const A=rig(),J=J0();if(!A||!J)return;if(!S.jatos||S.jatos.av!==A.av)criaJatos(A);
+  function pose(dt){const A=rig(),J=J0();if(!A||!J){plasma.reset();return;}if(!S.jatos||S.jatos.av!==A.av)criaJatos(A);
     decolagemFx(A);const espaco=!!M.H?.andarMod?.teclas?.has('Space');S.chamaEspaco=espaco;
     if(!voando()){
       if(S.animandoVoo){aplicaCorpo(A,J,dt,false);for(const b of [A.bD,A.bE])for(const g of [b.pv,b.co]){const r=g.rotation;rotSuave(g,r.x,r.y,r.z,dt);}if(postura.neutra){S.animandoVoo=false;rotacoesVoo=new WeakMap();}}
+      plasma.tick(dt,A,J,M.transformacao?.S.alt||0,false);
       jatosVis(espaco?1.8:0);auraVis(false);rastros.tick(dt,A,S.jatos.peças,0,espaco,false);return;
     }
     if(!S.animandoVoo){rotacoesVoo=new WeakMap();postura.reset();S.animandoVoo=true;}
@@ -81,8 +84,10 @@ export function criarPitVoo(M, X, P){
     else if(mov){rotSuave(A.bD.pv,.35,0,-.35,dt);rotSuave(A.bE.pv,.35,0,.35,dt);rotSuave(A.bD.co,-.2,0,0,dt);rotSuave(A.bE.co,-.2,0,0,dt);}
     else{rotSuave(A.bD.pv,-.15,0,-.55,dt);rotSuave(A.bE.pv,-.15,0,.55,dt);rotSuave(A.bD.co,-.3,0,0,dt);rotSuave(A.bE.co,-.3,0,0,dt);}
     const kmh=Math.hypot((J.vel||0)/U,P.mobilidade.S.verticalMS)*3.6;S.kmh=kmh;S.chama=Math.min(12,(espaco?1.8:1)*(turbo?1:mov?.35:.15)*(1+Math.max(0,kmh-300)/500));S.chama*=P.mobilidade.S.potencia;jatosVis(S.chama);if(P.mobilidade.S.fase==='preparacao')A.tronco.rotation.x=-.12*P.mobilidade.S.potencia;auraVis(S.aura||turbo);animaAura(S.aura||turbo);A.av.updateMatrixWorld(true);rastros.tick(dt,A,S.jatos.peças,kmh,espaco,true,J.yaw||0);
+    plasma.tick(dt,A,J,M.transformacao?.S.alt||0,true);
   }
   function preparaChegadaTemporal(){
+    plasma.reset();
     // Inicializa a pose sem deslocar a física nem alterar a câmera; o primeiro frame já é aerodinâmico.
     const A=rig(),J=J0();if(!A||!J)return;
     pose(0);const y=J.y+(M.transformacao?.S.alt||0);
@@ -209,6 +214,6 @@ export function criarPitVoo(M, X, P){
     const J = J0(); if(J){ if(ultP && dt > 0){ const alt=J.y+(M.transformacao?.S.alt||0); const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], alt-ultP[2]) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y+(M.transformacao?.S.alt||0)]; }
     vel.dataset.estagio=P.mobilidade.turbo()&&M.H?.andarMod?.teclas?.has('Space')?'mach3':M.H?.andarMod?.teclas?.has('Space')?'aceleracao':'normal';vel.querySelector("[data-n]").textContent = Math.round(kmh); if(kmh>=1200&&!rompeuSom){P.mobilidade.eventos.emite('onda:choque',{kmh});rompeuSom=true;}if(kmh<1100)rompeuSom=false;vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 40) + "%"; }
   function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
-  function dispose(){limpaPostura();energiaGeo.dispose();energia.material.dispose();ar.geometry.dispose();ar.material.dispose();rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
-  return { S,preparaChegadaTemporal,postura,retornaPose,rastros,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
+  function dispose(){limpaPostura();energiaGeo.dispose();energia.material.dispose();ar.geometry.dispose();ar.material.dispose();plasma.dispose();rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
+  return { S,preparaChegadaTemporal,postura,retornaPose,rastros,plasma,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
 }

@@ -196,7 +196,7 @@ export class CanyonFlyAudioEngine {
           buf = emendaLoop(a, await this.carrega(id, false));
         } else {
           const url = meta.arquivo.split("/").map(encodeURIComponent).join("/");
-          const r = await this.fetcher(url);
+          const r = await this.fetcher(url + "?v=" + meta.sha256.slice(0, 16));
           if (!r.ok) throw Error("HTTP " + r.status);
           buf = await a.decodeAudioData(await r.arrayBuffer());
         }
