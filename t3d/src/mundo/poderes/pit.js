@@ -137,6 +137,7 @@ export function criarPit(M, X){
   function aoTransformar(id, on){ if(id !== "pit") return; S.ativo = on; if(on){ S.energia = EMAX; veste(); } else {VOO.plasma.reset();escudo.cancela();hackNano.recolhe();if(VOO.S.enxame.length&&mobilidade.S.voando)mobilidade.eventos.emite('enxame:recolhimento'); mobilidade.desliga();S.foco=null;S.focoT=0;despe(); S.holos.forEach(h => some(h, null)); S.holos = []; if(M.congelado) liberaTempo(); } }
   function tecla(e){ if(!podeControlar() || e.repeat || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false; const J = M.jogador(), k = d().teclas; if(!J) return false;observacao.interrompe();
     if(mobilidade.tecla(e)||VOO.tecla(e)) return true;
+    if(!M.ctx?.toque&&['Digit2','Numpad2'].includes(e.code)){e.preventDefault();M.ctx?.mostraAviso('Decole para usar Mach 3 · segure 2');return true;}
     if(e.code==="KeyG"){e.preventDefault();return mobilidade.voo();}
     if(e.code==="KeyQ"){e.preventDefault();if(VOO.S.enxameEstado==='formacao')VOO.enxame(J);else projeta(J,d());return true;}
     if([k.tipo,"KeyY","Digit1"].includes(e.code)){ e.preventDefault(); S.tipo = TIPOS[(TIPOS.indexOf(S.tipo) + 1) % TIPOS.length];mobilidade.eventos.emite('holograma:troca',{tipo:S.tipo}); M.ctx?.mostraAviso("Holograma escolhido: " + NOME_TIPO[S.tipo] + " (Q projeta)"); return true; }

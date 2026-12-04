@@ -62,7 +62,7 @@ export function criarAudioPit(M) {
       fase: S.fase,
       decolando: S.decolando,
       potencia: S.potencia,
-      acelerar: M.H.andarMod?.teclas?.has("Space"),
+      acelerar: P.mobilidade.acelerando?.() ?? M.H.andarMod?.teclas?.has("Space"),
       turbo: P.mobilidade.turbo(),
       congelado: !!M.congelado,
       contato: !S.voando && E.pousando && contato(J),

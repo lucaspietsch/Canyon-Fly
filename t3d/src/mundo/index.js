@@ -1,4 +1,5 @@
 import {criarFilaTemporal} from './portal/trabalho.js';
+import {ataqueComputador} from '../teclado-combate.js';
 import {criarAudioPit} from '../audio/pit-audio.js';
 import {criarEletronicaMundo} from './nano/dispositivos.js';
 import {criarCampos} from './terreno/campos.js';
@@ -287,6 +288,9 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(() => avisa(true), () => avisa(false)); return; } }catch(_){ /* sem clipboard */ }
     avisa(false);
   }
+  const teclaPersonagem = e => M.poderes?.pit.tecla(e) || M.poderes?.jackao.tecla(e) ||
+    M.poderes?.krig.tecla(e) || M.poderes?.mohr.tecla(e) || M.poderes?.mary.tecla(e) ||
+    M.poderes?.diully.tecla(e) || M.poderes?.kauling.tecla(e) || M.poderes?.carlao.tecla(e);
   function tecla(e){
     if(M.transicaoTemporal){e.preventDefault();return true;}
     if(M.economia?.aberta)return M.economia.tecla(e);
@@ -297,7 +301,16 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     if(e.code === "F3"){ e.preventDefault(); depurar = !depurar; if(painel) painel.style.display = depurar ? "block" : "none"; M.resgate.liga(depurar); return true; }      // M.depurando continua função (os módulos chamam M.depurando())
     if(e.code === "F12"){ e.preventDefault(); const ok = M.resgate.inicia({ origem: "debug" }); M.ctx.mostraAviso(ok ? "Emergência das 10h forçada" : "Já há uma emergência em andamento"); return true; }
     if(e.code === "KeyP" && !e.ctrlKey && !e.altKey && !e.metaKey && !(M.ctx && M.ctx.construindo && M.ctx.construindo())){ e.preventDefault(); copiaPosicao(); return true; }
-    if(M.poderes?.pit.tecla(e) || M.poderes?.jackao.tecla(e) || M.poderes?.krig.tecla(e) || M.poderes?.mohr.tecla(e) || M.poderes?.mary.tecla(e) || M.poderes?.diully.tecla(e) || M.poderes?.kauling.tecla(e) || M.poderes?.carlao.tecla(e)) return true;
+    if (!M.ctx?.toque && M.andando() && M.poderes?.liberado() &&
+        !M.ctx?.construindo?.() && !M.H.andarMod?.emCinema?.() && !M.personagens.S.tela) {
+      const ataque = ataqueComputador(e, M.personagens.ativo);
+      if (ataque) {
+        if (!teclaPersonagem(ataque)) M.poderes.tecla(ataque);
+        e.preventDefault();
+        return true;
+      }
+    }
+    if(teclaPersonagem(e)) return true;
     if(M.partes.some(p => p.tecla && p.tecla(e))) return true;
     const evK = e.code === "F9" ? (e.shiftKey ? "baixo" : "mono") : e.code === "F10" ? "jato" : e.code === "F11" ? "met" : depurar && e.code === "KeyU" ? (e.shiftKey ? "baixo" : "mono") : depurar && e.code === "KeyI" ? "jato" : depurar && e.code === "KeyO" ? "met" : null;
     if(evK){ e.preventDefault(); if(evK === "mono" || evK === "baixo"){ M.aeronaves.voos.filter(v => v.tipo === "monomotor").forEach(v => { v.t = 1; }); M.aeronaves.iniciaMonomotor(evK === "baixo", { origem: "debug" }); M.ctx.mostraAviso(evK === "baixo" ? "Monomotor em voo baixo (debug)" : "Monomotor, altitude normal (debug)"); }
@@ -334,7 +347,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
       case "Slash": { e.preventDefault(); const C = M.cen.cascata; if(e.shiftKey){ M.fauna.aves.revoada(M.jogador()); M.ctx.mostraAviso("Revoada de papagaios (depuração)"); } else { const px = C.x - 52, pz = C.z + 24; M.H.andarMod.colocar(px, pz, Math.atan2(C.x - px, C.z - pz) + Math.PI); M.ctx.mostraAviso("Mirante da cascata Gravatá do Noivo"); } break; }
       case "Backslash": { if(e.shiftKey){ const L = ["baixa", "media", "alta"], q = (() => { try{ return localStorage.getItem("sgv:qualidade") || "media"; }catch(_){ return "media"; } })(), n = L[(L.indexOf(q) + 1) % 3]; try{ localStorage.setItem("sgv:qualidade", n); }catch(_){ /* sem armazenamento */ } M.ctx.mostraAviso("Qualidade: " + n + " (vale ao recarregar a página — ou use ?q=" + n + ")"); break; } const on = M.fauna.sapinhos.forcaUmido(); M.ctx.mostraAviso(on ? "Dia úmido forçado: mais sapinhos ativos" : "Umidade normal"); break; }
       case "KeyT": { const o = ["brisa", "vento", "rajada"], i = (M._vt = ((M._vt === undefined ? -1 : M._vt) + 1) % 3); M.vento.forca(o[i]); M.ctx.mostraAviso("Vento: " + o[i]); break; }
-      case "KeyY": case "KeyV": { const id = e.code === "KeyV" ? "coral" : e.ctrlKey ? "urutu" : "jararaca", s = M.fauna.serp.frente(id, M.jogador(), e.shiftKey); /* P passou a copiar a posição; urutu = Ctrl+Y */ if(s && s.grupoRef){ const g = s.grupoRef; M.ctx.teleporta(g.x - Math.sin(g.yaw) * 16 * U, g.z - Math.cos(g.yaw) * 16 * U); } M.ctx.mostraAviso(s ? s.nome + (e.shiftKey ? (s.grupoRef ? " cruzando na frente de um grupo (debug)" : " cruzando (nenhum grupo com guia andando agora)") : " cruzando a trilha (debug)") : "Sem trecho de trilha adequado por perto"); break; }
+      case "KeyY": case "KeyV": { if(e.code==="KeyV"&&!M.ctx?.toque&&!depurar)return false;const id = e.code === "KeyV" ? "coral" : e.ctrlKey ? "urutu" : "jararaca", s = M.fauna.serp.frente(id, M.jogador(), e.shiftKey); /* P passou a copiar a posição; urutu = Ctrl+Y */ if(s && s.grupoRef){ const g = s.grupoRef; M.ctx.teleporta(g.x - Math.sin(g.yaw) * 16 * U, g.z - Math.cos(g.yaw) * 16 * U); } M.ctx.mostraAviso(s ? s.nome + (e.shiftKey ? (s.grupoRef ? " cruzando na frente de um grupo (debug)" : " cruzando (nenhum grupo com guia andando agora)") : " cruzando a trilha (debug)") : "Sem trecho de trilha adequado por perto"); break; }
       case "KeyJ": { const on = M.horizonte.alternaAtmos(); M.ctx.mostraAviso(on ? "Perspectiva atmosférica ligada" : "Paisagem distante SEM névoa atmosférica (geometria)"); break; }
       case "KeyK": if(e.shiftKey){ ciclo.luaNova(false); ciclo.ajustaHora(ciclo.hora()); } else { ciclo.luaNova(true); ciclo.ajustaHora(3); ciclo.relogio.pausa = true; M.ctx.mostraAviso("3:00 com lua nova (Shift+K desfaz)"); } break;
       default: return false;

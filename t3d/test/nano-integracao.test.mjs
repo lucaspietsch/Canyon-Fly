@@ -1,3 +1,4 @@
+import {ataqueComputador} from '../src/teclado-combate.js';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {Group,Mesh,BoxGeometry,MeshStandardMaterial,PerspectiveCamera,Vector3,Quaternion} from 'three';
 import {criarPit} from '../src/mundo/poderes/pit.js';import {criarStatus} from '../src/mundo/poderes/status.js';import {criarDispositivos} from '../src/mundo/nano/dispositivos.js';import {U} from '../src/mundo/config.js';
@@ -22,4 +23,15 @@ test('Pouso e retorno humano continuam a animação até neutralizar sem deixar 
  const{M,P,J,A,keys}=ambiente();P.voo(true);P.mobilidade.S.decolando=false;P.mobilidade.S.fase='voo';keys.add('Space');J.vel=90*U;J.avancoVoo=true;J.turboVoo=true;
  for(let i=0;i<180;i++){J.z+=J.vel*.02;A.av.position.set(J.x,J.y,J.z);P.tick(.02);}const antes=P.vooPoderes.S.aerodinamica;assert.ok(antes>.99);P.aoTransformar('pit',false);J.vel=0;keys.clear();P.tick(.02);assert.ok(P.vooPoderes.S.aerodinamica>0&&P.vooPoderes.S.aerodinamica<antes);
  for(let i=0;i<300;i++){A.av.position.set(J.x,J.y,J.z);P.tick(.02);}assert.ok(P.vooPoderes.postura.neutra);assert.ok(new Vector3(0,1,0).applyQuaternion(A.av.quaternion).y>.9999);assert.ok(P.vooPoderes.S.jatos.peças.every(p=>!p.g.visible));P.dispose();delete globalThis.document;
+});
+
+
+test('PIT real recebe E como Nano Shield e 2 como Mach 3 enquanto voa',()=>{
+ const {M,P,tick}=ambiente();M.ctx.toque=false;P.voo(true);
+ const e=ataqueComputador({code:'KeyE',preventDefault(){}},'pit');
+ assert.ok(P.tecla(e));tick(24);assert.ok(P.escudo.protegido());assert.equal(P.mobilidade.turbo(),false);
+ assert.ok(P.tecla({code:'Digit2',preventDefault(){}}));assert.ok(P.mobilidade.turbo());
+ assert.equal(P.tecla(ataqueComputador({code:'KeyU'},'pit')),false);
+ assert.ok(P.hackNano.S.pelotoes.every(p=>p.estado==='armazenado'));
+ P.dispose();delete globalThis.document;
 });

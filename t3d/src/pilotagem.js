@@ -118,6 +118,7 @@ export function pilota(
     vel = 0,
     propulsao = false,
     subindo = false,
+    descendo = false,
     decolando = false,
     dt = 0,
     prefs = PILOTAGEM_PADRAO,
@@ -132,7 +133,7 @@ export function pilota(
   S.x += (x * f - S.x) * k;
   S.y += ((prefs.convencional ? y : -y) * f - S.y) * k;
   const subidaVertical = decolando || (Math.abs(vel) <= 40 / 3.6 &&
-      (subindo || (prefs.convencional ? y : -y) > prefs.zonaMorta));
+      (subindo || descendo || Math.abs(y) > prefs.zonaMorta));
   const mov = (propulsao && !subidaVertical) || Math.abs(vel) > 40 / 3.6,
     respostaVertical = 1 + .16 * Math.min(1, Math.abs(vel) / (300 / 3.6)),
     curva =

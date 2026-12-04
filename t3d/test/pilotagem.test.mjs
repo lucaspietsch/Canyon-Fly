@@ -34,3 +34,12 @@ test('Resposta vertical rápida ganha um ajuste discreto e simétrico para subir
   assert.ok(Math.abs(sobe.vertical+desce.vertical)<1e-9);
   assert.equal(Math.abs(sobe.yawDelta),0);
 });
+
+test('Descer parado com Acelerar mantém a rota vertical pelo botão e pelo joystick',()=>{
+ for(const [y,descendo] of [[1,false],[0,true]]){
+  const S=criaManche();let p;
+  for(let i=0;i<120;i++)p=pilota(S,{y,descendo,propulsao:true,dt:.02});
+  assert.equal(p.subidaVertical,true);assert.equal(p.mov,false);assert.equal(p.pitch,0);
+  if(y)assert.ok(p.vertical<0);
+ }
+});

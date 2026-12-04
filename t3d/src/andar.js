@@ -208,7 +208,7 @@ export function criarAndar(c){
     aviso = mk("position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:86%;text-align:center;pointer-events:none;background:rgba(18,19,14,.86);border:1.5px solid #8a9a3b;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .25s;", "", ui);
     aviso.classList.add('cf-aviso-movimento');
     ajuda = mk("position:absolute;left:12px;bottom:12px;pointer-events:none;background:rgba(18,19,14,.82);border:1.5px solid #3a3f27;border-radius:12px;padding:10px 14px;line-height:1.7;display:" + (toque ? "none" : "block") + ";", undefined, ui);
-    ["↑ ↓   andar · ← →   girar (a câmera acompanha)", "Espaço    pular", "A   golpe básico · S D F G   habilidades · H   especial (chefão)", "J   modo de poder · O   missões · N   galeria de fotos", "Shift / R   correr", "E   interagir", "Q   câmera 1ª / 3ª pessoa", "Z X / mouse   olhar em volta · C atrás do Pit", "B   construir (pegar/carregar peças) · F G girar · E pegar/soltar", "F1   esconder esta ajuda · Esc   sair"].forEach(t => mk("white-space:pre;", t, ajuda));
+    ["↑ ↓   andar · ← →   girar (a câmera acompanha)", "Espaço    pular", "Q   golpe básico · E R T Y   habilidades · U   especial (chefão)", "J   modo de poder · O   missões · N   galeria de fotos", "Shift   correr", "Enter   interagir", "V   câmera 1ª / 3ª pessoa", "Z X / mouse   olhar em volta · C atrás do Pit", "B   construir (pegar/carregar peças) · F G girar · E pegar/soltar", "F1   esconder esta ajuda · Esc   sair"].forEach(t => mk("white-space:pre;", t, ajuda));
     ajuda.dataset.hud = "extra";
     if(!toque) setTimeout(() => { if(ajuda && W.on) ajuda.style.opacity = ".55"; }, 7000);
     if(toque) montaToque();
@@ -260,7 +260,7 @@ export function criarAndar(c){
     s.textContent+=CSS_MOBILE_NEON+CSS_HUD_EDITOR+CSS_PILOTAGEM+CSS_NANO;document.head.appendChild(s);
   }
   function aplicaHud(){ if(!ui) return; if(hudCompleto) ui.removeAttribute("data-cf-limpo"); else ui.setAttribute("data-cf-limpo", ""); if(bMenu&&!toque) bMenu.textContent = hudCompleto ? "✕" : "☰"; }
-  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 até 4.000 km/h. Parado e subindo, a propulsão vai para cima. O teto de voo é 720 m.', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.', 'Nano Shield: 5 s de proteção após formar a malha, com 20 s de recarga. Hackear: primeiro toque invoca 30 drones; os próximos enviam Alpha, Bravo e Charlie à mira.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
+  function ajudaMobile(){ajuda.textContent='';ajuda.dataset.mobileAjuda='';ajuda.style.display='block';for(const texto of ['Arraste o direcional à esquerda para andar; vá até a borda para correr.','Arraste o cenário à direita para olhar em volta.','Pit começa humano. Transforme e toque em Voar para decolar até 30 m.', 'No ar, puxe o joystick para subir, empurre para descer; mova aos lados para virar. Inverta o eixo nas Configurações.', 'Segure Acelerar para propulsão; Turbo 3× prepara Mach 3 até 4.000 km/h. Parado, Subir/Descer direciona a propulsão para cima/baixo. O teto de voo é 720 m.', 'Solte Acelerar para desacelerar e pairar. Ataques abre os poderes sem interromper o voo. Subir/Descer ficam disponíveis no editor.', 'Nano Shield: 5 s de proteção após formar a malha, com 20 s de recarga. Hackear: primeiro toque invoca 30 drones; os próximos enviam Alpha, Bravo e Charlie à mira.','Perto de um ponto de interação, toque na ação que aparece.','No menu você encontra mapa, missões, personagens e música.']){const p=document.createElement('p');p.textContent=texto;p.style.cssText='white-space:normal;margin:8px 0';ajuda.append(p);}if(!toque)for(const linha of H.mundo?.poderes.comandos()||[]){const p=document.createElement('p');p.textContent=linha;p.style.cssText='white-space:normal;margin:4px 0';ajuda.append(p);}const legenda=document.createElement('div');legenda.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';for(const o of botoesToque.values()){const item=document.createElement('div');item.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const svg=o.b.querySelector('svg')?.cloneNode(true);if(svg){svg.style.cssText='width:30px;height:30px;flex:none';item.append(svg);}item.append(document.createTextNode(o.b.getAttribute('aria-label')));legenda.append(item);}ajuda.append(legenda);const b=document.createElement('button');b.textContent='Entendi';b.style.cssText='min-height:44px;padding:8px 20px;border:0;border-radius:10px;background:#e2bc7b;color:#17241f';b.onclick=()=>{delete ajuda.dataset.mobileAjuda;ajuda.style.display='none';};ajuda.append(b);}
   function alternaHud(){if(toque&&menuMobile){menuMobile.alterna();return;} hudCompleto = !hudCompleto; try{ localStorage.setItem(HUD_CHAVE, hudCompleto ? "1" : "0"); }catch(_){ /* sem armazenamento */ } aplicaHud(); }
   function tecla(code, tipo){ const key = code.startsWith("Key") ? code.slice(3).toLowerCase() : code === "Space" ? " " : code; window.dispatchEvent(new KeyboardEvent(tipo, { code, key, bubbles: true, cancelable: true })); }
   function botaoTecla(rot, code, css, letra){
@@ -361,8 +361,9 @@ export function criarAndar(c){
     if(repetiu) return;
     switch(e.code){
       case "Space": pular(); break;
-      case "KeyE": interagir(); break;
+      case "Enter": case "KeyE": interagir(); break;
       case "KeyQ": alternaCamera(); break;
+      case "KeyV": if(!toque)alternaCamera(); break;
       case "KeyR": W.correr = !W.correr; atualizaBotoes(); mostraAviso(W.correr ? "Correndo" : "Andando"); break;
       case "KeyC": W.camOff = 0; W.manual = 0; W.camPitch = .34; break;
       case "F1": e.preventDefault && e.preventDefault(); alternaAjuda(); break;
@@ -427,17 +428,17 @@ export function criarAndar(c){
     const fv = cen.extraChao && cen.extraChao.fatorVel ? cen.extraChao.fatorVel(W.x, W.z, W.y) : 1;                         // turfeira: lento e encharcado
     const fa = cen.extraChao && cen.extraChao.fatorAgua ? cen.extraChao.fatorAgua(W.x, W.z, W.y) : 1;                         // água rasa: lento (canela/joelho)
     const fm = cen.extraChao && cen.extraChao.velMult ? cen.extraChao.velMult() : 1;                                           // transformação do operador (ex.: Krig 2×)
-    const espaco=W.keys.has("Space"),turboE=vooPit&&mobPit.turbo();
+    const espaco=vooPit?mobPit.acelerando():W.keys.has("Space"),turboE=vooPit&&mobPit.turbo();
     prefsTempo+=dt;if(prefsTempo>.25){prefsVoo=lePilotagem();prefsTempo=0;}
     const movendoVoo=piloto?false:Math.abs(iy)>.1;
     let verticalPilotagem = null;
     let subidaVertical = vooPit && (mobPit.S.decolando ||
-      Math.abs(W.vel) / U <= 40 / 3.6 && !movendoVoo && mobPit.subindo());
+      Math.abs(W.vel) / U <= 40 / 3.6 && !movendoVoo && (mobPit.subindo() || mobPit.S.teclas.has('KeyS')));
     if (piloto) {
       const p = pilota(manche, {
         x: ix, y: iy, vel: W.vel / U,
         propulsao: espaco && !mobPit.S.decolando,
-        subindo: mobPit.subindo(), decolando: mobPit.S.decolando, dt,
+        subindo: mobPit.subindo(), descendo: mobPit.S.teclas.has('KeyS'), decolando: mobPit.S.decolando, dt,
         prefs: hudMobile?.preferenciasPilotagem || prefsVoo,
       });
       W.yaw += p.yawDelta;
@@ -554,8 +555,8 @@ export function criarAndar(c){
     for(const p of todos()){ const d = Math.hypot(W.x - p.x, W.z - p.z); if(d < p.r && d < md){ md = d; melhor = p; } }
     atual = melhor;
     if(!dica) return;
-    if(B.on && (B.carga || B.perto)){ dica.style.display = "block"; dica.textContent = (toque ? "" : "[E] ") + (B.carga ? "Soltar " + (B.carga.nome || B.carga.id) : "Pegar " + (B.perto.nome || B.perto.id)); if(btnInter) btnInter.style.borderColor = "#e0883a"; return; }
-    if(melhor){ dica.style.display = "block"; dica.textContent = (toque ? "" : "[E] ") + melhor.rotulo(); if(btnInter) btnInter.style.borderColor = "#e0883a"; }
+    if(B.on && (B.carga || B.perto)){ dica.style.display = "block"; dica.textContent = (toque ? "" : "[Enter] ") + (B.carga ? "Soltar " + (B.carga.nome || B.carga.id) : "Pegar " + (B.perto.nome || B.perto.id)); if(btnInter) btnInter.style.borderColor = "#e0883a"; return; }
+    if(melhor){ dica.style.display = "block"; dica.textContent = (toque ? "" : "[Enter] ") + melhor.rotulo(); if(btnInter) btnInter.style.borderColor = "#e0883a"; }
     else { dica.style.display = "none"; if(btnInter) btnInter.style.borderColor = "#8a9a3b"; }
   }
 

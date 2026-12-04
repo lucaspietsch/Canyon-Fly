@@ -73,7 +73,7 @@ export function criarCarlao(M, X){
   const el=M.renderer?.domElement;let inicio=null,botoes=[],ligado=false;
   const down=e=>{if(e.button===0&&e.pointerType!=='touch'&&podeControlar()){inicio={x:e.clientX,y:e.clientY};M.poderes?.usa();}};
   const up=e=>{if(e.button!==0)return;const p=inicio;inicio=null;if(p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>=6)cancela();else if(p&&podeControlar())finaliza();};
-  const keyup=e=>{if(e.code===PODERES_CFG.tecla)finaliza();},blur=()=>{inicio=null;cancela();botoes=[];};
+  const keyup=e=>{if(e.code===PODERES_CFG.tecla||(!M.ctx?.toque&&e.code==='KeyQ'))finaliza();},blur=()=>{inicio=null;cancela();botoes=[];};
   function controle(){const pad=navigator.getGamepads?.()?.find(p=>p?.connected&&p.mapping==='standard'),next=pad?pad.buttons.map(b=>b.pressed):[];if(podeControlar()){if(next[7]&&!botoes[7])M.poderes?.usa();if(!next[7]&&botoes[7])finaliza();for(const [i,code]of [[5,d().teclas.capoeira],[3,d().teclas.rasteira]])if(next[i]&&!botoes[i])tecla({code,preventDefault(){}});}botoes=next;}
   function liga(){if(ligado)return;ligado=true;window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);el?.addEventListener('pointerdown',down);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',blur);}
   function dispose(){aoTransformar('carlao',false);ligado=false;window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);el?.removeEventListener('pointerdown',down);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',blur);S.g.children.slice().forEach(descarta);S.bola=S.luz=null;S.rastro=[];}

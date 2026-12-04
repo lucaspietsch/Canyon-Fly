@@ -71,7 +71,7 @@ export function criarPitVoo(M, X, P){
     return Q;
   }
   function pose(dt){const A=rig(),J=J0();if(!A||!J){plasma.reset();return;}if(!S.jatos||S.jatos.av!==A.av)criaJatos(A);
-    decolagemFx(A);const espaco=!!M.H?.andarMod?.teclas?.has('Space');S.chamaEspaco=espaco;
+    decolagemFx(A);const espaco=P.mobilidade.acelerando();S.chamaEspaco=espaco;
     if(!voando()){
       if(S.animandoVoo){aplicaCorpo(A,J,dt,false);for(const b of [A.bD,A.bE])for(const g of [b.pv,b.co]){const r=g.rotation;rotSuave(g,r.x,r.y,r.z,dt);}if(postura.neutra){S.animandoVoo=false;rotacoesVoo=new WeakMap();}}
       plasma.tick(dt,A,J,M.transformacao?.S.alt||0,false);
@@ -196,7 +196,7 @@ export function criarPitVoo(M, X, P){
       if(k >= 1){ G.remove(s.pts); s.geo.dispose(); s.pts.material.dispose(); if(s.achou.size) X.msg("info", "Scan: " + s.achou.size + " sinal(is) de volta no mapa."); return false; } return true; }); }
 
   /* ---------- G: aura manual (E turbo) ---------- */
-  function alternaAura(){ S.aura = !S.aura; M.ctx?.mostraAviso(S.aura ? "Aura azul ativada · E acelera 3×" : "Aura desligada"); X.msg("sobrenatural", S.aura ? "Uma aura azul envolve o Pit, com choquinhos violeta estalando pela armadura." : "A aura se apaga."); return true; }
+  function alternaAura(){ S.aura = !S.aura; M.ctx?.mostraAviso(S.aura ? (M.ctx?.toque ? "Aura azul ativada · Turbo prepara Mach 3" : "Aura azul ativada · 2 ativa Mach 3") : "Aura desligada"); X.msg("sobrenatural", S.aura ? "Uma aura azul envolve o Pit, com choquinhos violeta estalando pela armadura." : "A aura se apaga."); return true; }
 
   function tecla(e){ if(!voando()) return false; const J = J0(); if(!J) return false;
     /* G no ar (pedido do Lucas): UM toque liga/desliga a aura · DOIS toques rápidos desligam a aura e o Pit POUSA */
@@ -214,7 +214,7 @@ export function criarPitVoo(M, X, P){
     if(!vel) return; vel.style.display = on ? "block" : "none"; if(!on){ ultP = null; return; }
     const col = M.ui.querySelector('[data-hud="mapa"]'); vel.style.right = ((col ? col.offsetWidth : 120) + 16) + "px";
     const J = J0(); if(J){ if(ultP && dt > 0){ const alt=J.y+(M.transformacao?.S.alt||0); const ms = Math.hypot(J.x - ultP[0], J.z - ultP[1], alt-ultP[2]) / U / dt; kmh += (ms * 3.6 - kmh) * Math.min(1, dt * 4); } ultP = [J.x, J.z, J.y+(M.transformacao?.S.alt||0)]; }
-    vel.dataset.estagio=P.mobilidade.turbo()&&M.H?.andarMod?.teclas?.has('Space')?'mach3':M.H?.andarMod?.teclas?.has('Space')?'aceleracao':'normal';vel.querySelector("[data-n]").textContent = Math.round(kmh); if(kmh>=1200&&!rompeuSom){P.mobilidade.eventos.emite('onda:choque',{kmh});rompeuSom=true;}if(kmh<1100)rompeuSom=false;vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 40) + "%"; }
+    vel.dataset.estagio=P.mobilidade.turbo()&&P.mobilidade.acelerando()?'mach3':P.mobilidade.acelerando()?'aceleracao':'normal';vel.querySelector("[data-n]").textContent = Math.round(kmh); if(kmh>=1200&&!rompeuSom){P.mobilidade.eventos.emite('onda:choque',{kmh});rompeuSom=true;}if(kmh<1100)rompeuSom=false;vel.querySelector("[data-f]").style.width = Math.min(100, kmh / 40) + "%"; }
   function tick(dt){ S.t += dt; pose(dt); velocimetro(dt); tickEnxame(dt); tickAviao(dt); tickDrones(dt); tickCaes(dt); tickScans(dt); if(!voando() && S.aura) S.aura = false; }
   function dispose(){limpaPostura();energiaGeo.dispose();energia.material.dispose();ar.geometry.dispose();ar.material.dispose();plasma.dispose();rastros.dispose();miraHud?.remove();moscas.dispose();asas.dispose();corpoMosca.dispose();asaMosca.dispose();matMosca.dispose();matAsa.dispose();G.removeFromParent(); vel?.remove(); vel = null; }
   return { S,preparaChegadaTemporal,postura,retornaPose,rastros,plasma,impacto:rastros.impacto, tick, tecla, enxame, aviao, drones, caes, alternaAura, aura: () => S.aura && voando(), voando, dispose };
