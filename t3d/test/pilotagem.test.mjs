@@ -29,7 +29,7 @@ test('Subir parado com Acelerar mantém o manche vertical, inclusive com eixo in
 
 test('Resposta vertical rápida ganha um ajuste discreto e simétrico para subir e descer', () => {
   const sobe=roda(0,-1,1000),desce=roda(0,1,1000);
-  assert.ok(sobe.pitch>1.05*1.07 && sobe.pitch<1.05*1.09);
+  assert.ok(sobe.pitch>1.05*1.15 && sobe.pitch<1.05*1.17);
   assert.ok(Math.abs(sobe.pitch+desce.pitch)<1e-9);
   assert.ok(Math.abs(sobe.vertical+desce.vertical)<1e-9);
   assert.equal(Math.abs(sobe.yawDelta),0);

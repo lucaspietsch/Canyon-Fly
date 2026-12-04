@@ -34,7 +34,7 @@ test('Voo avançando conserva propulsão horizontal e melhora levemente subida e
     for(let i=0;i<15;i++)v.altura(.02,0,{horizontal:true,hipersonico:true,pilotagem:true,verticalMS:sinal*1000});
     assert.equal(Math.sign(v.S.verticalMS),sinal);
     assert.ok(Math.abs(v.S.verticalMS)>90);
-    assert.ok(Math.abs(v.S.verticalMS)<=432/3.6);
+    assert.ok(Math.abs(v.S.verticalMS)<=464/3.6);
     assert.equal(v.velocidade(false,true)/U*3.6,4000);
     v.dispose();
   }

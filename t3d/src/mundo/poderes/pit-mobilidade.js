@@ -4,7 +4,7 @@ import {U} from '../config.js';
 export const PIT_MOBILIDADE = {
  terra: 1.7, vooMS: 90, turboMS: 150, alturaM: 2, minAlturaM: .6,
  maxAlturaM: 720, verticalMS: 22, maxKMH: 4000,
- maxVerticalMS: 4000 / 3.6, maxVerticalAvancoMS: 432 / 3.6, decolagemM: 30,
+ maxVerticalMS: 4000 / 3.6, maxVerticalAvancoMS: 464 / 3.6, decolagemM: 30,
 };
 export function criarVooPit(M,ativo){
  const colisao=criarColisaoVoo(M),eventos=criarEventosPit(M);
@@ -30,7 +30,7 @@ export function criarVooPit(M,ativo){
    if(S.decolando){const falta=Math.max(0,(S.alvoY-S.absolutaY)/U);alvo=Math.min(mach?400/3.6:hipersonico?44:14,Math.sqrt(2*(mach?200:25)*falta),falta*(mach?8:3));}
    else if(pilotagem&&verticalMS!==null&&!v)alvo=verticalMS;
    else alvo=v*(v>0&&!horizontal?(hipersonico?velocidade(corre,true)/U:PIT_MOBILIDADE.verticalMS*(turbo()?3:1)):PIT_MOBILIDADE.verticalMS);
-   const respostaVertical = horizontal ? 1 + .08 * Math.min(1, Math.abs(J.vel || 0) / U / (300 / 3.6)) : 1;
+   const respostaVertical = horizontal ? 1 + .16 * Math.min(1, Math.abs(J.vel || 0) / U / (300 / 3.6)) : 1;
    if (horizontal && v) alvo *= respostaVertical;
    const limiteVertical = horizontal ? PIT_MOBILIDADE.maxVerticalAvancoMS : PIT_MOBILIDADE.maxVerticalMS;
    alvo = Math.max(-limiteVertical, Math.min(limiteVertical, alvo));

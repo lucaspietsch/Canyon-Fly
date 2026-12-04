@@ -134,7 +134,7 @@ export function pilota(
   const subidaVertical = decolando || (Math.abs(vel) <= 40 / 3.6 &&
       (subindo || (prefs.convencional ? y : -y) > prefs.zonaMorta));
   const mov = (propulsao && !subidaVertical) || Math.abs(vel) > 40 / 3.6,
-    respostaVertical = 1 + .08 * Math.min(1, Math.abs(vel) / (300 / 3.6)),
+    respostaVertical = 1 + .16 * Math.min(1, Math.abs(vel) / (300 / 3.6)),
     curva =
       (mov ? 1.7 / (1 + Math.abs(vel) / 160) : 1.8) *
       prefs.horizontal *
