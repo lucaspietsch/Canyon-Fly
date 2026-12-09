@@ -64,6 +64,7 @@ export function criarCentro(M, u, dados = null){
   /* ---------- prédios em blocos ---------- */
   let pulados = 0;const lotes=[],viasLotes=[...(dados?.ruasMundo||u.ruas||[]),...(M.estrada?.pts?.length?[M.estrada.pts]:[])];G.userData.lotes=lotes;G.userData.viasLotes=viasLotes;const paroquia=dados?[]:lotesParoquia(u),reservas=dados?[]:areasUrbanasReais(u);
   for(const [nome, x, y, w, d, alt, tipo, angG, fx0, fy0] of PRED){
+    if(!dados && /^Casa histórica do Sr\./.test(nome)) continue;                                         // removida a pedido do Lucas: era a casinha colada na lateral da Rua Coberta
     if(!dados&&(nome==='Prédio de concreto inacabado'||nome==='Casa do Turista'||/Casa genérica branca #106/.test(nome))){pulados++;continue;}
     const a = angG * Math.PI / 180, centroOriginal = mundo(x, y), ex0 = eixo(x, y, a), le = Math.hypot(ex0[0], ex0[1]);
     const ruas=viasLotes,recuo=(CIDADE.ruas.larguraM/2+CIDADE.ruas.calcadaM+1)*U;

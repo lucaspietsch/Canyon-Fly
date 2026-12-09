@@ -46,7 +46,7 @@ export function criarEntornoRaia(M, dados){
   /* ---------- fita que acompanha o relevo ---------- */
   /* as alturas do chão longe do jogador só existem quando ele chega perto: cada fita é feita em TRECHOS que reajustam a altura (reY) ao se aproximar */
   const trechos = [];
-  function fita(L0, meia, dy, cor, opc = {}){ const mat = opc.mat || new MeshStandardMaterial({ color: cor, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }), N = 40;
+  function fita(L0, meia, dy, cor, opc = {}){ const mat = opc.mat || new MeshStandardMaterial({ color: cor, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }), N = 40;      // rente ao chão: o pé não afunda na faixa
     for(let i0 = 0; i0 < L0.length - 1; i0 += N){ const L = L0.slice(i0, Math.min(L0.length, i0 + N + 1)), pos = [], uv = [], idx = [], xz = []; let acc = 0;
       for(let i = 0; i < L.length; i++){ const gi = i0 + i, a = L0[Math.max(0, gi - 1)], b = L0[Math.min(L0.length - 1, gi + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l; if(i) acc += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]);
         for(const s of [-1, 1]){ const x = L[i][0] + nx * meia * s, z = L[i][1] + nz * meia * s; pos.push(x, Y(x, z) + dy, z); xz.push([x, z]); uv.push(s < 0 ? 0 : 1, acc / (meia * 2)); }
@@ -63,7 +63,7 @@ export function criarEntornoRaia(M, dados){
   /* o rio é cortado onde passa a RS-020: a estrada segue por cima (ponte) */
   const naPista = (x, z) => !!(M.estrada && M.estrada.ocupa && M.estrada.ocupa(x, z, 5 * U));
   const trechosRio = []; { let cur = []; rioL.forEach(p => { if(naPista(p[0], p[1])){ if(cur.length > 1) trechosRio.push(cur); cur = []; } else cur.push(p); }); if(cur.length > 1) trechosRio.push(cur); }
-  trechosRio.forEach(L => { fita(L, meiaRio + 3 * U, .2 * U, 0x6b5a3e); fita(L, meiaRio, .32 * U, 0, { mat: aguaMat }); });           // barranco de terra e água (acompanham o chão)           // água e barranco de terra
+  trechosRio.forEach(L => { fita(L, meiaRio + 3 * U, .06 * U, 0x6b5a3e); fita(L, meiaRio, .32 * U, 0, { mat: aguaMat }); });           // barranco de terra e água (acompanham o chão)           // água e barranco de terra
   const espumaMat = new MeshBasicMaterial({ color: 0xe8f0ea, transparent: true, opacity: .55, depthWrite: false });
   const espumas = []; for(let i = 6; i < rioL.length - 6; i += 9 + Math.floor(rnd() * 14)){ if(rnd() < .55) continue; const p = rioL[i], g = new Group(); for(let k = 0; k < 7; k++){ const e = new Mesh(new PlaneGeometry((2 + rnd() * 4) * U, (.6 + rnd()) * U), espumaMat); e.rotation.x = -Math.PI / 2; e.rotation.z = rnd() * 3; e.position.set((rnd() - .5) * meiaRio * 1.4, .08 * U, (rnd() - .5) * 8 * U); g.add(e); }
     const pedras = new MeshStandardMaterial({ color: 0x4e5248, roughness: 1 }); for(let k = 0; k < 5; k++){ const r = new Mesh(new SphereGeometry((.5 + rnd()) * U, 7, 5), pedras); r.scale.y = .45; r.position.set((rnd() - .5) * meiaRio * 1.3, 0, (rnd() - .5) * 7 * U); g.add(r); }
@@ -90,7 +90,7 @@ export function criarEntornoRaia(M, dados){
     g.add(new Mesh(mergeGeometries(geos), conc)); return { g, cx, cz, yawP, comp, larg, yTab, n: ps.length }; };
   /* ---------- ESTRADA até a antiga olaria ---------- */
   const terra = 0x8a7350;
-  let estradaL = null; if(D.estradaOlaria && D.estradaOlaria.length > 1){ estradaL = reamostra(chaikin(D.estradaOlaria.map(W), 3), 5 * U); fita(estradaL, ENTORNO.larguraEstradaM * U / 2, .3 * U, terra); caminhos.push({ L: estradaL, meia: ENTORNO.larguraEstradaM * U / 2 + 1 * U, degrade: ENTORNO.degradeM * U, tipo: "estrada" }); }
+  let estradaL = null; if(D.estradaOlaria && D.estradaOlaria.length > 1){ estradaL = reamostra(chaikin(D.estradaOlaria.map(W), 3), 5 * U); fita(estradaL, ENTORNO.larguraEstradaM * U / 2, .05 * U, terra); caminhos.push({ L: estradaL, meia: ENTORNO.larguraEstradaM * U / 2 + 1 * U, degrade: ENTORNO.degradeM * U, tipo: "estrada" }); }
 
   /* ---------- EMPRESA DE OLARIA ---------- */
   let olaria = null; const olariaCentro = D.olaria && D.olaria.length > 2 ? (() => { const P = D.olaria.map(W); return [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]; })() : null;
@@ -124,7 +124,7 @@ export function criarEntornoRaia(M, dados){
     return { g, cx, cz, r, fumo }; };
 
   /* ---------- TRILHA DA FLORESTA ENCANTADA ---------- */
-  let trilhaL = null; if(D.trilha && D.trilha.length > 1){ trilhaL = reamostra(chaikin(D.trilha.map(W), 3), 3 * U); fita(trilhaL, ENTORNO.larguraTrilhaM * U / 2, .28 * U, 0x6e5a3e); caminhos.push({ L: trilhaL, meia: ENTORNO.larguraTrilhaM * U / 2 + .8 * U, degrade: 9 * U, tipo: "trilha" }); }
+  let trilhaL = null; if(D.trilha && D.trilha.length > 1){ trilhaL = reamostra(chaikin(D.trilha.map(W), 3), 3 * U); fita(trilhaL, ENTORNO.larguraTrilhaM * U / 2, .04 * U, 0x6e5a3e); caminhos.push({ L: trilhaL, meia: ENTORNO.larguraTrilhaM * U / 2 + .8 * U, degrade: 9 * U, tipo: "trilha" }); }
   /* MATA ENCANTADA em volta da trilha: árvores escuras e musgosas, rareando perto da trilha (degradê) e fechando mais longe */
   if(trilhaL){ const tronco = new CylinderGeometry(.25 * U, .4 * U, 6 * U, 6); tronco.translate(0, 3 * U, 0); const copa = new ConeGeometry(2.6 * U, 7 * U, 7); copa.translate(0, 8 * U, 0); const copa2 = new SphereGeometry(2.4 * U, 7, 5); copa2.translate(0, 7.5 * U, 0);
     const mt = new MeshStandardMaterial({ color: 0x3a2c20, roughness: 1 }), mc = new MeshStandardMaterial({ color: 0x1f3a26, roughness: 1 }), mc2 = new MeshStandardMaterial({ color: 0x2c4a2a, roughness: 1 }), pos = [];

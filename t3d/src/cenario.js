@@ -252,7 +252,11 @@ export function criarCenario({ ag, cena, M, luzes }){
   const indiceRim=indicePontos(rimDens),indiceEixo=indicePontos(axDens);
 
   const noVazio = (x, z) => !emPoli(terraPoli, x, z) && !emPoli(NORTE_POLI, x, z);
-  const Hvale = (x, z) => { if(!noVazio(x, z)) return -MID; const dw = indiceRim.distancia(x,z), dr = indiceEixo.distancia(x,z), t = dw / (dw + dr + .001), sv = t * t * (3 - 2 * t) * .35 + t * .65; return -(MID + (FUNDO_H - MID) * sv); };
+  /* VÉRTICE DO FORTALEZA (pedido do Lucas): depois do ponto onde o arroio cai, o vale AFUNILA — o fundo sobe em rampa coberta de mata até o planalto,
+     em vez de terminar num vazio. VX = um pouco a oeste da queda do arroio; o fechamento completa em ~1,6 km. */
+  const VX = FORT[2][0] + 150, VZ = FORT[2][1], FECHA = 1600;
+  const fechamento = (x, z) => { const d = Math.hypot(Math.min(0, x - VX), (z - VZ) * .35); if(x >= VX) return 0; const k = Math.min(1, d / FECHA); return k * k * (3 - 2 * k); };
+  const Hvale = (x, z) => { if(!noVazio(x, z)) return -MID; const dw = indiceRim.distancia(x,z), dr = indiceEixo.distancia(x,z), t = dw / (dw + dr + .001), sv = t * t * (3 - 2 * t) * .35 + t * .65, fundo = -(MID + (FUNDO_H - MID) * sv), f = fechamento(x, z); return fundo * (1 - f) + (-4) * f; };
   /* paredões naturais (camadas de basalto, saliências, balanços, tálus, liquens e umidade): malha única gerada no carregamento */
   const mapaParede = texCamadas(); mapaParede.wrapS = RepeatWrapping; const rochaM = materialRocha(mapaParede);
   { const p1 = criaParedao(BORDA_PTS, { dentro: (x, z) => emPoli(terraPoli, x, z), Hvale, chao, MID, seed: 3, material: rochaM.mat }); p1.mesh.name="fortaleza-paredao-sul";g.add(p1.mesh);
@@ -265,7 +269,7 @@ export function criarCenario({ ag, cena, M, luzes }){
       for(let j = 0; j <= nz; j++) for(let i = 0; i <= nx; i++){ const x = x0 + i * cel, z = z0 + j * cel; terra_.push(!noVazio(x, z)); pos.push(x, chao + Hvale(x, z), z); uv.push(x / 110, z / 110); }
       for(let j = 0; j < nz; j++) for(let i = 0; i < nx; i++){ const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if(cel===100&&x0+i*cel>=-11200&&x0+(i+1)*cel<=-9000&&z0+j*cel>=-3500&&z0+(j+1)*cel<=-2500)continue; if(terra_[a] && terra_[b] && terra_[c] && terra_[d]) continue; idx.push(a, c, b, b, c, d); }
       const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const pisoVale=new Mesh(ge,matV);pisoVale.name="fortaleza-solo-vale";pisoVale.userData.pisoCaminhavel=true;g.add(pisoVale); };
-    malha(-12600,11000,-5300,2100,100); malha(-12600,11000,-11000,-5300,100); malha(-11200,-9000,-3500,-2500,25);                          // janela principal em volta do recebimento e do lançamento + trecho da cascata do Tigre Preto
+    malha(-12600,11000,-5300,2100,100); malha(-12600,11000,-11000,-5300,100); malha(-15000,-12600,-11000,2100,100);   /* oeste do vértice: o vale fecha em rampa (antes ficava um vazio) */ malha(-11200,-9000,-3500,-2500,25);                          // janela principal em volta do recebimento e do lançamento + trecho da cascata do Tigre Preto
     /* faixa de água (o rio) apoiada numa função de altura */
     const fita = (pts, larg, yFn) => { const cv = new CatmullRomCurve3(pts.map(q => new Vector3(q[0], 0, q[1])), false, "centripetal"), d = cv.getSpacedPoints(Math.max(2, Math.round(cv.getLength() / 30))).map(v => [v.x, v.z]), pos = [], uv = [], idx = []; let ac = 0;
       d.forEach((pt, i) => { const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl; if(i) ac += Math.hypot(pt[0] - d[i - 1][0], pt[1] - d[i - 1][1]);
