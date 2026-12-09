@@ -1,4 +1,5 @@
-import {criarPosturaVooPit} from './pit-postura.js';
+import {criarPosturaVooPit, EIXOS_PIT} from './pit-postura.js';
+import { Quaternion as QuatGiro } from 'three';
 import {lePilotagem} from '../../pilotagem.js';
 import {criarPlasmaPit} from './pit-plasma.js';
 import {criarRastrosPit} from './pit-rastros.js';
@@ -55,7 +56,7 @@ export function criarPitVoo(M, X, P){
 
 
   /* ---------- animação visual, separada do jogador físico e da câmera ---------- */
-  const postura=criarPosturaVooPit();let rigPostura=null,rumoRig=0;
+  const postura=criarPosturaVooPit(),qGiro=new QuatGiro();let rigPostura=null,rumoRig=0;
   let rotacoesVoo=new WeakMap();const rotSuave=(g,x,y,z,dt)=>{let r=rotacoesVoo.get(g);if(!r){r=g.rotation.clone();rotacoesVoo.set(g,r);}const k=1-Math.exp(-dt*7);r.x+=(x-r.x)*k;r.y+=(y-r.y)*k;r.z+=(z-r.z)*k;g.rotation.copy(r);};
   function limpaPostura(){if(rigPostura){rigPostura.av.rotation.set(0,rumoRig,0);rigPostura.cab.rotation.x=0;}rigPostura=null;postura.reset();rotacoesVoo=new WeakMap();S.animandoVoo=false;S.pitch=S.roll=S.aerodinamica=0;}
   function aplicaCorpo(A,J,dt,on){
@@ -64,7 +65,9 @@ export function criarPitVoo(M, X, P){
     const Q=postura.tick(dt,{x:J.x/U,y:(J.y+(M.transformacao?.S.alt||0))/U,z:J.z/U,yaw:J.yaw,velocidadeMS:(J.vel||0)/U,verticalMS:V.verticalMS,voando:on,decolando:V.decolando,fase:V.fase},prefs);
     rumoRig=Q.rumo;S.pitch=Q.inclinacao;S.roll=Q.roll;S.aerodinamica=Q.aero;
     // A.av é a raiz VISUAL. Colisão, velocidade, posição física e câmera usam J/W.
-    A.av.rotation.order='YXZ';A.av.quaternion.copy(Q.quaternion);
+    /* GIRO DO CORPO (pedido do Lucas): D gira no sentido horário, A no anti-horário, em volta do eixo cabeça–pés, enquanto segura; não muda a curva. Ao soltar, volta devagar. */
+    { const g = on && P.mobilidade.giro ? P.mobilidade.giro() : 0; if(g) S.giroAng = (S.giroAng || 0) - g * 3.4 * dt; else if(S.giroAng){ let a = ((S.giroAng % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; a *= Math.exp(-dt * 3.5); S.giroAng = Math.abs(a) < .002 ? 0 : a; } }
+    A.av.rotation.order='YXZ';A.av.quaternion.copy(Q.quaternion);if(S.giroAng)A.av.quaternion.multiply(qGiro.setFromAxisAngle(EIXOS_PIT.longitudinal,S.giroAng));
     A.av.position.y=J.y+(M.transformacao?.S.alt||0)+Math.sin(S.pitch)*2.2;
     // O peito aponta para baixo; a cabeça olha ao longo do eixo de voo.
     rotSuave(A.cab,-Q.aero*Math.PI/2,0,0,dt);

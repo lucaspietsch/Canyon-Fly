@@ -19,7 +19,7 @@ export function criarVooPit(M,ativo){
   const preparaMach = M.ctx?.toque ? e.code==='KeyE' : e.code==='Digit2'||e.code==='Numpad2';
   if(!preparaMach&&!['KeyW','KeyS','KeyA','KeyD'].includes(e.code))return false;
   e.preventDefault?.();
-  if(e.code==='KeyA'||e.code==='KeyD')return true;
+  if(e.code==='KeyA'||e.code==='KeyD'){S.teclas.add(e.code);return true;}   // A/D no ar: giram o CORPO do Pit (horário/anti-horário), sem mudar a direção do voo
   if(preparaMach&&!S.teclas.has(e.code))eventos.emite('turbo3x',{ativo:true});
   S.teclas.add(e.code);
   if(e.code==='KeyW'&&!e.repeat){const t=performance.now();S.automatico=t-S.ultimoW<300;S.ultimoW=t;}
@@ -77,5 +77,6 @@ export function criarVooPit(M,ativo){
  }
  function desliga(){if(S.voando)pousa(true);S.voando=false;limpa();}
  function dispose(){desliga();eventos.dispose();if(typeof window!=='undefined'){window.removeEventListener('keyup',cima,true);window.removeEventListener('blur',limpa);document.removeEventListener('visibilitychange',oculta);}}
- return{S,eventos,voo,altura,chegadaTemporal,subindo,deslocamento,tecla,limpa,desliga,dispose,preparaTurbo,voando:()=>S.voando&&ativo(),turbo,acelerando,velocidade};
+ const giro=()=>(S.teclas.has('KeyD')?1:0)-(S.teclas.has('KeyA')?1:0);
+ return{giro,S,eventos,voo,altura,chegadaTemporal,subindo,deslocamento,tecla,limpa,desliga,dispose,preparaTurbo,voando:()=>S.voando&&ativo(),turbo,acelerando,velocidade};
 }
