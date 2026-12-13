@@ -39,6 +39,7 @@ import { criarFauna } from "./fauna/manager.js";
 import { criarCamionetes } from "./icmbio/camionetes.js";
 import { criarGente } from "./gente/gente.js";
 import { criarFotos } from "./fotos.js";
+import { criarDiagnostico } from "./diagnostico.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -181,6 +182,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.registra({ tick: (dt, J) => { if(!M.entornoRaia){ const K = M.kml && M.kml.S, ev = K && K.poligonos && K.poligonos.find(q => /santana/i.test(q.nome || "")); if(ev && ev.T && M.vegetacao){ try{ M.entornoRaia = criarEntornoRaia(M); }catch(e){ console.warn("entorno da Raia", e); M.entornoRaia = { tick(){}, dispose(){} }; } } return; } M.entornoRaia.tick(dt, J); const vila = M.zonas && (M.zonas.atual === "vila" || (M.lugares && M.lugares.epoca && M.lugares.epoca() === "1950")) || !!M.entornoRaia.perto?.(J); M.ciclo.modoVila?.(!!vila); }, info: () => M.entornoRaia?.info?.() || "", desliga: () => { M.entornoRaia?.dispose?.(); M.entornoRaia = null; } });
   M.registra({ semCongelar: true, tick: (dt) => tickSepia(dt) });                                   // sépia de 1950 por material (céu fica colorido)
   M.animaisVilas = criarAnimaisVilas(M); M.registra({ tick: (dt, J) => M.animaisVilas.tick(dt, J), info: () => M.animaisVilas.info(), desliga: () => M.animaisVilas.desliga() });      // cachorros, galinhas, vacas, ovelhas e gatos nas vilas
+  M.diagnostico = criarDiagnostico(M); M.registra(M.diagnostico);                                     // F9 / toque longo no minimapa: painel de diagnóstico + log de queda (Etapa 0)
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
