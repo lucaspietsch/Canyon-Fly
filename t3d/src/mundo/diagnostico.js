@@ -50,7 +50,7 @@ export function criarDiagnostico(M){
 
   /* ---------- painel ---------- */
   function monta(){ if(S.painel || !M.ui) return; const el = document.createElement("div"); el.dataset.hud = "diagnostico";
-    el.style.cssText = "position:absolute;left:8px;top:8px;z-index:90;min-width:230px;max-width:min(320px,88vw);padding:8px 10px;border-radius:10px;background:rgba(6,10,8,.86);border:1px solid #4a6a52;color:#d8f0dc;font:600 11px/1.45 ui-monospace,Consolas,monospace;pointer-events:none;white-space:pre;display:none;";
+    el.style.cssText = "position:absolute;right:8px;top:140px;z-index:90;min-width:230px;max-width:min(320px,88vw);padding:8px 10px;border-radius:10px;background:rgba(6,10,8,.86);border:1px solid #4a6a52;color:#d8f0dc;font:600 11px/1.45 ui-monospace,Consolas,monospace;pointer-events:none;white-space:pre;display:none;";
     M.ui.appendChild(el); S.painel = el; }
   function desenha(a){ if(!S.painel || !S.aberto || !a) return;
     S.painel.textContent = "DIAGNÓSTICO (F9)\n" +
