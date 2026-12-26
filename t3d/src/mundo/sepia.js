@@ -11,6 +11,7 @@ const alvoSepia = { v: 0 };
 const injeta = (shader, mat) => {
   if(mat && mat.userData && mat.userData.semSepia) return;
   if(!shader.fragmentShader.includes("#include <dithering_fragment>")) return;
+  if(shader.fragmentShader.includes("uniform float cfSepia")) return;      // já injetado (material que reaproveita o onBeforeCompile de outro): injetar de novo redefinia cfSepia e o shader não compilava
   shader.uniforms.cfSepia = SEPIA;
   shader.fragmentShader = "uniform float cfSepia;\n" + shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
   if(cfSepia > 0.001){ vec3 cfC = gl_FragColor.rgb; vec3 cfS = vec3(dot(cfC, vec3(.393, .769, .189)), dot(cfC, vec3(.349, .686, .168)), dot(cfC, vec3(.272, .534, .131)));

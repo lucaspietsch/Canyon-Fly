@@ -40,6 +40,7 @@ import { criarCamionetes } from "./icmbio/camionetes.js";
 import { criarGente } from "./gente/gente.js";
 import { criarFotos } from "./fotos.js";
 import { criarDiagnostico } from "./diagnostico.js";
+import { criarAutosave } from "./autosave.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -122,6 +123,13 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
 
   /* ---- módulos que se acoplam (lobo, visitantes, fotos): cada um entrega { tick(dt, J, E), liga(ui, ctx), desliga(), tecla(e), info() } ---- */
   M.registra = (p) => { M.partes.push(p); return p; };
+  /* Etapa 1: um sistema que lança erro é isolado. O erro vai para o diagnóstico; com 5 erros em 10 s o sistema descansa 15 s e tenta de novo. */
+  M.falhaParte = (p, i, e, agora = performance.now()) => {
+    const nome = p.nome || ("sistema " + i + " · " + String(p.tick).replace(/\s+/g, " ").slice(0, 50));
+    M.diagnostico ? M.diagnostico.registraErro(nome, e) : console.warn(nome, e);
+    if(!p._falhas || agora - p._falhaT0 > 10000){ p._falhas = 0; p._falhaT0 = agora; }
+    if(++p._falhas >= 5){ p._falhas = 0; p._pausaAte = agora + 15000; }
+  };
   M.camionetes = criarCamionetes(M); M.registra({ zona: "parque", tick: (dt, J, E) => M.camionetes.tick(dt, J, E) });
   /* conquistas (toast + localStorage) */
   const conq = (() => { let guardadas = {}; try{ guardadas = JSON.parse(localStorage.getItem("sgv:conquistas") || "{}"); }catch(_){ guardadas = {}; }
@@ -183,6 +191,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.registra({ semCongelar: true, tick: (dt) => tickSepia(dt) });                                   // sépia de 1950 por material (céu fica colorido)
   M.animaisVilas = criarAnimaisVilas(M); M.registra({ tick: (dt, J) => M.animaisVilas.tick(dt, J), info: () => M.animaisVilas.info(), desliga: () => M.animaisVilas.desliga() });      // cachorros, galinhas, vacas, ovelhas e gatos nas vilas
   M.diagnostico = criarDiagnostico(M); M.registra(M.diagnostico);                                     // F9 / toque longo no minimapa: painel de diagnóstico + log de queda (Etapa 0)
+  M.autosave = criarAutosave(M); M.registra(M.autosave);                                              // Etapa 1: posição salva a cada 20 s / ao esconder a aba / ao perder o WebGL
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
@@ -365,13 +374,17 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     const J = M.andando() ? M.jogador() : null;
     cam.getWorldPosition(vcam);
     const dtM = M.congelado ? 0 : dt;                                                                             // Pit parou o tempo: a simulação do mundo fica suspensa.
+    try{
     if(!M.congelado) ciclo.tick(dtM, vcam);
     if(ciclo.ativo() && !M.congelado){ nevoa.tick(dtM, ciclo.estado, vcam, dtM * ciclo.segJogoPorSeg()); }
     else if(!ciclo.ativo()) nevoa.grupo.visible = false;
     sombras(!!J, J);
+    }catch(e){ M.diagnostico ? M.diagnostico.registraErro("ciclo/névoa/sombras", e) : console.warn(e); }
     if(cen.paredao && !M.congelado){ const n = nevoa.estado ? nevoa.estado.n : 0; cen.paredao.U.uWet.value += (Math.min(1, n * .45 + (ciclo.estado.h < 9.5 ? .2 : 0)) - cen.paredao.U.uWet.value) * Math.min(1, dt * .3); }
     const zAtual = M.zonas ? M.zonas.atual : "parque";
-    M.partes.forEach(p => { if(p.zona && ZONAS.simulaSoNaZona && p.zona !== zAtual) return; if(!M.congelado || p.semCongelar) p.tick && p.tick(dt, J, ciclo.estado); });       // NPCs, fauna, partículas e sons só rodam na zona do jogador
+    const agoraP = performance.now();
+    M.partes.forEach((p, i) => { if(p.zona && ZONAS.simulaSoNaZona && p.zona !== zAtual) return; if(p._pausaAte && agoraP < p._pausaAte) return;
+      if(!M.congelado || p.semCongelar){ if(!p.tick) return; try{ p.tick(dt, J, ciclo.estado); }catch(e){ M.falhaParte(p, i, e, agoraP); } } });       // NPCs, fauna, partículas e sons só rodam na zona do jogador; o erro de um sistema não para os outros nem o quadro
     quadros++; const t = performance.now(); if(t - tFps > 500){ fps = quadros * 1000 / (t - tFps); quadros = 0; tFps = t; atualizaHud(); atualizaPainel(); marcaHoraAtual(); }
     void ultT; void Frustum; void Matrix4;
   }

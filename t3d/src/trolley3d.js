@@ -93,6 +93,19 @@ export function montar(el, opts = {}){
   renderer.outputColorSpace = SRGBColorSpace;
   el.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none;outline:none";
+  /* Etapa 1: perda do contexto WebGL (comum no celular com pouca memória ou ao voltar de outro app). preventDefault pede ao navegador
+     para devolver o contexto; enquanto isso o quadro fica parado sob o aviso "Recarregando o cenário…" e a posição é salva. Ao voltar,
+     o three.js recria programas, texturas e geometrias sozinho. Se o contexto não voltar em 8 s, a página recarrega e o botão
+     Continuar põe o jogador de volta no lugar salvo (nada de missões, lendas ou saves se perde). */
+  const GL = { perdido: false, aviso: null, timer: 0, perdas: 0 };
+  const avisoGL = () => { if(GL.aviso) return GL.aviso; const d = document.createElement("div"); d.dataset.hud = "webgl-perdido";
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(6,10,8,.86);color:#e9f3d8;font:600 18px/1.4 system-ui,sans-serif;text-align:center;padding:20px";
+    d.innerHTML = "<div>Recarregando o cenário…</div><div style='font-size:13px;opacity:.75'>Seu progresso e sua posição estão salvos.</div>"; document.body.appendChild(d); return GL.aviso = d; };
+  renderer.domElement.addEventListener("webglcontextlost", (ev) => { ev.preventDefault(); GL.perdido = true; GL.perdas++; avisoGL().style.display = "flex";
+    try{ H.mundo?.autosave?.salva("webgl perdido"); }catch(_){ /* segue */ } H.mundo?.diagnostico?.registraErro("webgl", "contexto perdido (" + GL.perdas + "ª vez)");
+    clearTimeout(GL.timer); GL.timer = setTimeout(() => { if(!GL.perdido) return; try{ sessionStorage.setItem("canyonfly:retomar", "1"); }catch(_){ /* sem armazenamento */ } location.reload(); }, 8000); }, false);
+  renderer.domElement.addEventListener("webglcontextrestored", () => { GL.perdido = false; clearTimeout(GL.timer); if(GL.aviso) GL.aviso.style.display = "none"; RES.pular = true;
+    H.mundo?.diagnostico?.registraErro("webgl", "contexto restaurado"); }, false);
   const cena = new Scene(), cam = new PerspectiveCamera(38, 1, 0.1, 9000);
   const hemi = new HemisphereLight(0xdfe8ff, 0x2a2418, 0.9), amb = new AmbientLight(0xffffff, 0.35); cena.add(hemi); cena.add(amb);
   const sol = new DirectionalLight(0xffffff, 2.1); sol.position.set(6, 9, 12); cena.add(sol);
@@ -101,7 +114,7 @@ export function montar(el, opts = {}){
   const mundo = new Group(); cena.add(mundo);            // gira junto: cabo + trolley (a inclinação do cabo muda durante a subida)
   const T = new Group(); mundo.add(T);
   const partes = {};                   // id -> Group
-  const H = {desempenho};                        // peças móveis (usadas pelo modo jogo)
+  const H = {desempenho, gl: GL};                        // peças móveis (usadas pelo modo jogo)
   const nova = (id) => { const g = new Group(); g.userData.id = id; partes[id] = g; T.add(g); return g; };
 
   /* corpo: casca oca + aro de borracha + placa frontal */
@@ -987,8 +1000,13 @@ export function montar(el, opts = {}){
 
   const v = new Vector3(), cp = new Vector3();
   let vivo = true, ult = performance.now();
+  /* Etapa 1: o quadro nunca morre por erro de um sistema; o erro vai para o diagnóstico e a cena ainda é desenhada */
   function quadro(){
     if(!vivo) return; requestAnimationFrame(quadro);
+    if(GL.perdido) return;
+    try{ passo(); }catch(e){ if(H.mundo?.diagnostico) H.mundo.diagnostico.registraErro("quadro", e); else console.warn(e); try{ renderer.render(cena, cam); }catch(_){ /* contexto instável */ } }
+  }
+  function passo(){
     if(el.clientWidth === 0 || el.clientHeight === 0) return;      // (offsetParent seria nulo em tela cheia)
     const agora = performance.now(), dtReal = (agora - ult) / 1000, dtq = Math.min(0.05, dtReal); ult = agora; H.mundo?.portal?.aoQuadro(dtReal); if(H.mundo?.transicaoTemporal){renderer.render(cena,cam);H.mundo.portal?.quadroRenderizado();return;} if(H.mundo?.hudPausado){renderer.render(cena,cam);return;} if(J && !H.mundo?.congelado) J.tick(dtq);
     if(RES.pular || document.hidden) RES.pular = false; else if(RES.modo==="auto"){ RES.soma += dtReal; RES.n++; RES.t += dtReal; RES.espera -= dtReal;                 // resolução adaptativa (o primeiro quadro após a aba voltar não conta)

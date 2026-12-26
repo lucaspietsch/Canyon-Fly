@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icones/icone-167.png?v=a8517184a1500675">
 <link rel="apple-touch-icon" sizes="180x180" href="icones/icone-180.png?v=6781d38bb2a56c7d">
 <title>CanyonFly</title>
-<link rel="stylesheet" href="jogo/abertura.css?v=5d0a09049be6">
+<link rel="stylesheet" href="jogo/abertura.css?v=6d33fbb4a798">
 </head>
 <body>
 <div id="palco"></div>
@@ -48,11 +48,11 @@
 </div>
 <script src="audio/trilha.js?v=5649b3779093"></script>
 <script src="jogo/pwa.js?v=e0471eb489ab"></script>
-<script src="jogo/abertura.js?v=ffa13e0f314d"></script>
+<script src="jogo/abertura.js?v=93e3cd4916e3"></script>
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=93a69165aac6";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=ba93239e436b";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};
@@ -90,6 +90,9 @@
     while(ctl.quadrosJogador < inicial + 2) await quadroPronto();
     ctl.mundo.personagens.abreTela({ inicial: true });
     if(!ctl.mundo.personagens.S.tela) throw new Error("Não foi possível abrir a escolha de personagem");
+    /* Etapa 1: "Continuar" (ou a volta depois de o WebGL cair) escolhe o personagem salvo e põe o jogador no lugar salvo */
+    let retomar = !!window.CANYONFLY_RETOMAR; try{ retomar = retomar || sessionStorage.getItem("canyonfly:retomar") === "1"; sessionStorage.removeItem("canyonfly:retomar"); }catch(_){ /* sem armazenamento */ }
+    if(retomar && ctl.mundo.autosave){ try{ ctl.mundo.autosave.retoma(); }catch(e){ console.warn("retomar", e); } }
     await quadroPronto();
     window.CanyonAbertura.progresso(100,"Tudo pronto. Escolha seu personagem.");
     await quadroPronto();

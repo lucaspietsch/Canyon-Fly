@@ -7,10 +7,12 @@
  $('abrir-configuracoes').onclick=()=>abre($('configuracoes-inicio'));
  $('abrir-creditos').onclick=()=>abre($('creditos-inicio'));
  $('musica-config').onclick=()=>{fecha($('configuracoes-inicio'));g.CanyonMusic?.abre();};
- let temSave=false;try{const s=JSON.parse(localStorage.getItem('canyonfly:missoes:v1')||'null');temSave=!!(s&&s.v===1&&s.concl);}catch(_){}
+ let temSave=false,retomarSessao=false;try{const s=JSON.parse(localStorage.getItem('canyonfly:missoes:v1')||'null');temSave=!!(s&&s.v===1&&s.concl);const p=JSON.parse(localStorage.getItem('canyonfly:posicao:v1')||'null');temSave=temSave||!!(p&&p.v===1);retomarSessao=sessionStorage.getItem('canyonfly:retomar')==='1';}catch(_){}
  $('continuar').disabled=!temSave;$('continuar').title=temSave?'Retomar o progresso salvo neste aparelho':'Suas missões aparecerão aqui depois de jogar';
  $('save-local').textContent=temSave?'Progresso salvo no aparelho':'Salvamento no aparelho';
- $('continuar').onclick=()=>{$('jogar').click();};
+ $('continuar').onclick=()=>{g.CANYONFLY_RETOMAR=true;$('jogar').click();};
+ /* Etapa 1: depois de o WebGL cair e a página recarregar sozinha, o menu avisa e Continuar volta ao lugar salvo */
+ if(retomarSessao&&temSave){$('save-local').textContent='O cenário foi recarregado · toque em Continuar';$('continuar').classList.add('destaque');}
  $('sair-inicio').onclick=()=>{g.CanyonMusic?.dispose();abre($('saida-inicio'));const sair=document.exitFullscreen||document.webkitExitFullscreen;if(document.fullscreenElement||document.webkitFullscreenElement)try{sair?.call(document)?.catch?.(()=>{});}catch(_){};};
  $('retornar-inicio').onclick=()=>{fecha($('saida-inicio'));g.CanyonMusic?.desbloqueia();};
  $('tentar-novamente').onclick=()=>location.reload();

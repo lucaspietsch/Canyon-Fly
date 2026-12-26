@@ -19,9 +19,9 @@ export function lerRelatorioAnterior(){
 }
 
 export function criarDiagnostico(M){
-  const S = { amostras: [], painel: null, aberto: false, quadros: 0, somaMs: 0, piorMs: 0, ultimo: performance.now(), tAmostra: 0, tGrava: 0, inicio: Date.now(), voo: null, tabela: [], erros: 0 };
+  const S = { amostras: [], painel: null, aberto: false, quadros: 0, somaMs: 0, piorMs: 0, ultimo: performance.now(), tAmostra: 0, tGrava: 0, inicio: Date.now(), voo: null, tabela: [], erros: 0, listaErros: [] };
   const anterior = lerRelatorioAnterior();
-  const grava = (limpo = false) => { try{ localStorage.setItem(CHAVE, JSON.stringify({ inicio: S.inicio, saiuLimpo: limpo, emFundo: document.hidden, ua: navigator.userAgent.slice(0, 160), erros: S.erros, amostras: S.amostras })); }catch(_){ /* armazenamento cheio ou bloqueado */ } };
+  const grava = (limpo = false) => { try{ localStorage.setItem(CHAVE, JSON.stringify({ inicio: S.inicio, saiuLimpo: limpo, emFundo: document.hidden, ua: navigator.userAgent.slice(0, 160), erros: S.erros, listaErros: S.listaErros, amostras: S.amostras })); }catch(_){ /* armazenamento cheio ou bloqueado */ } };
   grava(false);
   /* saída "limpa": recarregar ou fechar pelo navegador; uma queda não dispara estes eventos */
   addEventListener("pagehide", () => grava(true)); addEventListener("beforeunload", () => grava(true));
@@ -61,7 +61,9 @@ export function criarDiagnostico(M){
       "campos vivos " + a.camposVivos + "  fila " + a.camposFila + "\n" +
       "bordas vivas " + a.bordasVivos + "  fila " + a.bordasFila + "  cache " + a.bordasCache + "\n" +
       "Pit " + a.kmh + " km/h  altitude " + a.altM + " m\n" +
-      "zona " + a.zona + (S.voo ? "\nVOO AUTOMÁTICO " + Math.round(S.voo.restante) + " s" : ""); }
+      "zona " + a.zona + (S.voo ? "\nVOO AUTOMÁTICO " + Math.round(S.voo.restante) + " s" : "") +
+      (S.erros ? "\nerros " + S.erros + (S.listaErros.length ? " · último: " + S.listaErros[S.listaErros.length - 1].origem + ": " + S.listaErros[S.listaErros.length - 1].msg.slice(0, 60) : "") : "") +
+      (M.autosave && M.autosave.S.ultimo ? "\nsalvo há " + Math.round((Date.now() - M.autosave.S.ultimo) / 1000) + " s" : ""); }
   function alterna(on = !S.aberto){ monta(); S.aberto = on; if(S.painel) S.painel.style.display = on ? "block" : "none"; desenha(S.amostras[S.amostras.length - 1]); }
   /* toque longo no minimapa (celular) abre/fecha o painel sem abrir o mapa grande */
   function ligaToqueLongo(){ const col = M.ui && M.ui.querySelector('[data-hud="mapa"]'); const caixa = col && col.firstElementChild; if(!caixa || caixa._diag) return; caixa._diag = true; let tm = null, longo = false;
@@ -80,7 +82,7 @@ export function criarDiagnostico(M){
     const bt = (t, fn) => { const b = document.createElement("button"); b.textContent = t; b.style.cssText = "min-height:40px;padding:8px 12px;border-radius:9px;border:1px solid #e0a090;background:#4a1a12;color:#fff;font:700 13px system-ui;cursor:pointer;"; b.addEventListener("pointerdown", e => e.stopPropagation()); b.addEventListener("click", e => { e.stopPropagation(); fn(b); }); bts.appendChild(b); };
     bt("Copiar relatório", async b => { const txt = relatorio(anterior); try{ await navigator.clipboard.writeText(txt); b.textContent = "Copiado"; }catch(_){ const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); b.textContent = "Copiado"; }catch(__){ b.textContent = "Não deu para copiar"; } ta.remove(); } });
     bt("Fechar", () => el.remove()); el.appendChild(bts); M.ui.appendChild(el); }
-  function relatorio(j){ const cab = ["CanyonFly · relatório de queda", "início da sessão: " + new Date(j.inicio).toISOString(), "navegador: " + j.ua, "erros registrados: " + (j.erros || 0), "", "t(s)\tfps\tms\tpior\tgeo\ttex\tcalls\ttri(k)\tmemMB\tcampos\tbordas\tkm/h\talt\tzona"];
+  function relatorio(j){ const cab = ["CanyonFly · relatório de queda", "início da sessão: " + new Date(j.inicio).toISOString(), "navegador: " + j.ua, "erros registrados: " + (j.erros || 0), ...(j.listaErros || []).map(x => "  [" + x.t + "s] " + x.origem + (x.n > 1 ? " ×" + x.n : "") + ": " + x.msg), "", "t(s)\tfps\tms\tpior\tgeo\ttex\tcalls\ttri(k)\tmemMB\tcampos\tbordas\tkm/h\talt\tzona"];
     return cab.concat(j.amostras.map(a => [a.t, a.fps, a.ms, a.piorMs, a.geo, a.tex, a.calls, a.triK, a.memMB, a.camposVivos + "/" + a.camposFila, a.bordasVivos + "/" + a.bordasFila + "/" + a.bordasCache, a.kmh, a.altM, a.zona].join("\t"))).join("\n"); }
 
   /* ---------- voo automático de teste (3 min, Fortaleza ↔ Itaimbezinho, velocidade máxima) ---------- */
@@ -107,6 +109,16 @@ export function criarDiagnostico(M){
     if(e.ctrlKey && e.shiftKey && !e.repeat && e.code === "KeyV"){ e.preventDefault(); vooTeste(); return true; }
     if(e.ctrlKey && e.shiftKey && !e.repeat && e.code === "KeyF"){ e.preventDefault(); const p = { x: -9300, z: -2850 }; if(M.H && M.H.andarMod && M.H.andarMod.colocar) M.H.andarMod.colocar(p.x, p.z, 0); else M.ctx.teleporta(p.x, p.z); M.ctx && M.ctx.mostraAviso && M.ctx.mostraAviso("Pé do Fortaleza (vale do arroio)"); return true; }
     return false; }
-  const registraErro = () => { S.erros++; };
-  return { S, tick, tecla, alterna, vooTeste, paraVoo, relatorio: () => relatorio({ inicio: S.inicio, ua: navigator.userAgent, erros: S.erros, amostras: S.amostras }), tabela: () => S.tabela, registraErro, semCongelar: true, info: () => "" };
+  /* Etapa 1: todo erro (de um sistema do mundo, do quadro ou global) entra aqui e vai para o log salvo; o jogo continua rodando */
+  const registraErro = (origem = "?", e = null) => { S.erros++;
+    const msg = String(e && (e.message || e.reason && e.reason.message) || e || "erro").slice(0, 180), ult = S.listaErros[S.listaErros.length - 1];
+    if(ult && ult.origem === origem && ult.msg === msg){ ult.n++; ult.t = Math.round((Date.now() - S.inicio) / 1000); }
+    else { S.listaErros.push({ t: Math.round((Date.now() - S.inicio) / 1000), origem: String(origem).slice(0, 60), msg, n: 1 }); if(S.listaErros.length > 15) S.listaErros.shift(); }
+    if(S.erros <= 20 || S.erros % 100 === 0) console.warn("CanyonFly [" + origem + "]", e);
+  };
+  if(typeof window !== "undefined"){
+    window.addEventListener("error", ev => registraErro("global", ev.error || ev.message));
+    window.addEventListener("unhandledrejection", ev => registraErro("promessa", ev.reason));
+  }
+  return { S, tick, tecla, alterna, vooTeste, paraVoo, relatorio: () => relatorio({ inicio: S.inicio, ua: navigator.userAgent, erros: S.erros, listaErros: S.listaErros, amostras: S.amostras }), tabela: () => S.tabela, registraErro, semCongelar: true, info: () => "" };
 }
