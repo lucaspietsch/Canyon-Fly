@@ -41,6 +41,7 @@ import { criarGente } from "./gente/gente.js";
 import { criarFotos } from "./fotos.js";
 import { criarDiagnostico } from "./diagnostico.js";
 import { criarAutosave } from "./autosave.js";
+import { criarCorteDistancia } from "./corte-distancia.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -192,6 +193,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.animaisVilas = criarAnimaisVilas(M); M.registra({ tick: (dt, J) => M.animaisVilas.tick(dt, J), info: () => M.animaisVilas.info(), desliga: () => M.animaisVilas.desliga() });      // cachorros, galinhas, vacas, ovelhas e gatos nas vilas
   M.diagnostico = criarDiagnostico(M); M.registra(M.diagnostico);                                     // F9 / toque longo no minimapa: painel de diagnóstico + log de queda (Etapa 0)
   M.autosave = criarAutosave(M); M.registra(M.autosave);                                              // Etapa 1: posição salva a cada 20 s / ao esconder a aba / ao perder o WebGL
+  M.corte = criarCorteDistancia(M); M.registra(M.corte);                                            // Etapa 2: objetos pequenos e distantes deixam de ser desenhados (por qualidade, altitude e Mach 3)
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
