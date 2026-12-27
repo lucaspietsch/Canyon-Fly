@@ -42,7 +42,7 @@
   </nav>
   <footer class="abertura-rodape"><span>CANYONFLY <b>v1.0</b></span><span>Explore as alturas. Descubra suas histórias.</span></footer>
   <section id="carregamento" aria-label="Carregamento do jogo"><h2>CARREGANDO...</h2><div class="abertura-progresso"><div id="barra" role="progressbar" aria-label="Preparação do mundo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span id="progresso-num" aria-hidden="true">0%</span></div><p id="status" role="status" aria-live="polite"></p><p class="abertura-dica"><b>Dica:</b> explore trilhas, observe a fauna e viva a aventura da tirolesa.</p><button id="tentar-novamente" class="abertura-acao" type="button">Tentar novamente</button></section>
-  <dialog id="configuracoes-inicio" class="abertura-modal" aria-labelledby="config-titulo"><header><h2 id="config-titulo">Configurações</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar configurações">×</button></header><p>Ajuste a experiência para o seu aparelho.</p><label>Resolução do jogo<select id="resolucao-inicial" aria-label="Resolução do jogo"><option value="auto">Automática</option><option value="alta">Alta · 100%</option><option value="media">Média · 75%</option><option value="baixa">Baixa · 50%</option><option value="minima">Mínima · 20%</option></select></label><div id="aparelho">Reconhecendo o aparelho…</div><button id="musica-config" class="abertura-acao" type="button">Música e volume</button><section class="pwa-config"><h3>App na tela inicial</h3><p data-cf-pwa-status>Adicione o CanyonFly para abrir pelo ícone do jogo.</p><button type="button" class="abertura-acao" data-cf-instalar>Adicionar à tela inicial</button><button type="button" class="abertura-acao" data-cf-pwa-update hidden>Atualizar e reiniciar o jogo</button></section><p class="aviso-local">O tamanho, a posição e a transparência dos controles podem ser ajustados no jogo em Menu → Personalizar HUD.</p></dialog>
+  <dialog id="configuracoes-inicio" class="abertura-modal" aria-labelledby="config-titulo"><header><h2 id="config-titulo">Configurações</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar configurações">×</button></header><p>Ajuste a experiência para o seu aparelho.</p><label>Resolução do jogo<select id="resolucao-inicial" aria-label="Resolução do jogo"><option value="auto">Automática</option><option value="alta">Alta · 100%</option><option value="media">Média · 75%</option><option value="baixa">Baixa · 50%</option><option value="minima">Mínima · 20%</option></select></label><label>Qualidade visual<select id="qualidade-visual" aria-label="Qualidade visual"><option value="">Automática</option><option value="baixa">Baixa · leve</option><option value="media">Média · luz do céu e 2 cascatas de sombra</option><option value="alta">Alta · 3 cascatas, detalhe triplanar</option></select></label><div id="aparelho">Reconhecendo o aparelho…</div><button id="musica-config" class="abertura-acao" type="button">Música e volume</button><section class="pwa-config"><h3>App na tela inicial</h3><p data-cf-pwa-status>Adicione o CanyonFly para abrir pelo ícone do jogo.</p><button type="button" class="abertura-acao" data-cf-instalar>Adicionar à tela inicial</button><button type="button" class="abertura-acao" data-cf-pwa-update hidden>Atualizar e reiniciar o jogo</button></section><p class="aviso-local">O tamanho, a posição e a transparência dos controles podem ser ajustados no jogo em Menu → Personalizar HUD.</p></dialog>
   <dialog id="creditos-inicio" class="abertura-modal" aria-labelledby="creditos-titulo"><header><h2 id="creditos-titulo">CanyonFly</h2><button class="abertura-fechar" data-fechar-dialog aria-label="Fechar créditos">×</button></header><p>Os caminhos, as paisagens e as histórias dos Campos de Cima da Serra.</p><p>Ambientação em Cambará do Sul e nos cânions Fortaleza e Itaimbezinho.</p><p>Trilha de abertura: <strong>Canyon Drift</strong>.</p><p class="aviso-local">O progresso é salvo neste aparelho. A sincronização na nuvem será uma etapa futura.</p></dialog>
   <dialog id="saida-inicio" class="abertura-modal" aria-labelledby="saida-titulo"><h2 id="saida-titulo">Até a próxima aventura.</h2><p>A música foi pausada. Você pode fechar esta aba.</p><button id="retornar-inicio" class="abertura-acao" type="button">Voltar ao menu</button></dialog>
 </div>
@@ -52,10 +52,12 @@
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=d31f79ffea73";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=82a3a6b98e1f";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};
+  const qualidadeVisual=$("qualidade-visual");try{const q=localStorage.getItem('sgv:qualidade');if(q&&[...qualidadeVisual.options].some(o=>o.value===q))qualidadeVisual.value=q;}catch(_){}
+  qualidadeVisual.onchange=()=>{try{if(qualidadeVisual.value)localStorage.setItem('sgv:qualidade',qualidadeVisual.value);else localStorage.removeItem('sgv:qualidade');}catch(_){}};
   const mb = (n) => (n / 1048576).toFixed(2) + " MB";
   async function baixa(url, aoProgresso){
     const r = await fetch(url, { cache: "force-cache" }); if(!r.ok) throw new Error("HTTP " + r.status + " em " + url);
@@ -135,7 +137,7 @@
     window.CANYONFLY_MODO = modo;
     window.CanyonAbertura.carregando();
     telaCheia();
-    btn.disabled = true; resolucaoInicial.disabled = true;
+    btn.disabled = true; resolucaoInicial.disabled = true; qualidadeVisual.disabled = true;
     const t0 = performance.now();
     try{
       const js = await baixa(BUNDLE, (lidos, total) => { window.CanyonAbertura.progresso(total?lidos/total*70:0,"Preparando o jogo…"); });

@@ -42,6 +42,7 @@ import { criarFotos } from "./fotos.js";
 import { criarDiagnostico } from "./diagnostico.js";
 import { criarAutosave } from "./autosave.js";
 import { criarCorteDistancia } from "./corte-distancia.js";
+import { criarLuzCinema } from "./visual/luz-cinema.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -114,6 +115,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   };
   function sombras(on, J){
     const E = ciclo.estado, deve = renderer.shadowMap.enabled && on && ciclo.ativo() && E.alt > 3 && !!J;
+    if(M.luzCinema && M.luzCinema.sombras(deve, J, E)){ if(SH.ligado){ SH.ligado = false; sol.castShadow = false; } marcaSombras(); return; }   // Visual 1: sombras em cascata
     if(deve !== SH.ligado){ SH.ligado = deve; sol.castShadow = deve; if(deve) marcaSombras(); }
     if(!deve) return;
     const e = 6, tx = Math.round(J.x / e) * e, tz = Math.round(J.z / e) * e;                // acompanha em passos (evita a sombra "tremer")
@@ -194,6 +196,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.diagnostico = criarDiagnostico(M); M.registra(M.diagnostico);                                     // F9 / toque longo no minimapa: painel de diagnóstico + log de queda (Etapa 0)
   M.autosave = criarAutosave(M); M.registra(M.autosave);                                              // Etapa 1: posição salva a cada 20 s / ao esconder a aba / ao perder o WebGL
   M.corte = criarCorteDistancia(M); M.registra(M.corte);                                            // Etapa 2: objetos pequenos e distantes deixam de ser desenhados (por qualidade, altitude e Mach 3)
+  M.luzCinema = criarLuzCinema(M, luzes); M.registra(M.luzCinema);                                 // Visual 1: tone mapping, luz do céu (IBL), sombras em cascata e detalhe PBR (valores em visual-config.js)
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
