@@ -219,7 +219,7 @@ export function criarCenario({ ag, cena, M, luzes }){
     const furo = new Path(); [[TERR.x0, -330], [506, -330], [506, 1020], [TERR.x0, 1020]].forEach(([x, z], i) => (i ? furo.lineTo(x, -z) : furo.moveTo(x, -z))); furo.closePath(); sh.holes.push(furo);
     const fg = new ExtrudeGeometry(sh, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fg.rotateX(-Math.PI / 2);
     const topo = texCampoAlt(); topo.repeat.set(1 / 9, 1 / 9); const latTx = texCamadas(); latTx.wrapS = latTx.wrapT = RepeatWrapping; latTx.repeat.set(1 / 140, 1 / 2650); latTx.offset.y = (2650 - MID) / 2650;
-    const terra = new Mesh(fg, [new MeshStandardMaterial({ map: topo, roughness: 1 }), new MeshStandardMaterial({ map: latTx, roughness: 1 })]); terra.userData.pisoCaminhavel=true; terra.position.y = chao - .02 - MID; terra.material[1].visible = false; g.add(terra);                 // só o topo: a parede lateral agora é a malha natural (paredoes.js)
+    const terra = new Mesh(fg, [Object.assign(new MeshStandardMaterial({ map: topo, roughness: 1 }), { userData: { terreno: "solo" } }), Object.assign(new MeshStandardMaterial({ map: latTx, roughness: 1 }), { userData: { terreno: "parede" } })]); terra.userData.pisoCaminhavel=true; terra.position.y = chao - .02 - MID; terra.material[1].visible = false; g.add(terra);                 // só o topo: a parede lateral agora é a malha natural (paredoes.js)
     /* friso de rocha ao longo do lábio (faixa vertical voltada para o vão); sgn = lado do vão em relação ao sentido do contorno */
     const rochaLabio = new MeshStandardMaterial({ map: texRochaAzul([1, 1]), color: 0xd8dde2, roughness: .95, side: DoubleSide });
     const dentroDe = (ply, x, z) => { let c = false; for(let i = 0, j = ply.length - 1; i < ply.length; j = i++){ const [xi, zi] = ply[i], [xj, zj] = ply[j]; if((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
@@ -237,13 +237,13 @@ export function criarCenario({ ag, cena, M, luzes }){
       const nz = [...NORTE_PTS, [12000, -12000], [-13000, -12000], [-13000, 300]];                         // a terra fica ao norte da linha (a linha vai ao vértice e volta pelo outro lado)
       const shn = new Shape(); shn.moveTo(nz[0][0], -nz[0][1]); nz.slice(1).forEach(([x, z]) => shn.lineTo(x, -z)); shn.closePath();
       const fgn = new ExtrudeGeometry(shn, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fgn.rotateX(-Math.PI / 2);
-      const terraN = new Mesh(fgn, [new MeshStandardMaterial({ map: topo, roughness: 1 }), new MeshStandardMaterial({ map: latTx, roughness: 1 })]); terraN.userData.pisoCaminhavel=true; terraN.position.y = chao - .02 - MID; terraN.material[1].visible = false; g.add(terraN);
+      const terraN = new Mesh(fgn, [Object.assign(new MeshStandardMaterial({ map: topo, roughness: 1 }), { userData: { terreno: "solo" } }), Object.assign(new MeshStandardMaterial({ map: latTx, roughness: 1 }), { userData: { terreno: "parede" } })]); terraN.userData.pisoCaminhavel=true; terraN.position.y = chao - .02 - MID; terraN.material[1].visible = false; g.add(terraN);
       NORTE_POLI.push(...nz); NORTE_RIM.push(...NORTE_PTS); }
     /* parede invisível ao longo do lábio (só onde o Pit pode chegar): ele não cai no vão */
     const rc = densa(BORDA_PTS, 5);
     rc.forEach((pt, i) => { if(pt[0] < -1500 || pt[0] > 3400 || pt[1] < -1000 || pt[1] > 3800) return; const nx = rc[Math.min(rc.length - 1, i + 1)], dx = nx[0] - pt[0], dz = nx[1] - pt[1], l = Math.hypot(dx, dz) || 1, ox = dz / l * 2.2, oz = -dx / l * 2.2;
       colisores.push({ x0: Math.min(pt[0], nx[0]) + ox - 2.4, x1: Math.max(pt[0], nx[0]) + ox + 2.4, z0: Math.min(pt[1], nx[1]) + oz - 2.4, z1: Math.max(pt[1], nx[1]) + oz + 2.4 }); }); }
-  const fundo = new Mesh(new PlaneGeometry(16000, 16000), new MeshStandardMaterial({ map: mata, color: 0x9ab89a, roughness: 1 })); fundo.rotation.x = -Math.PI / 2; fundo.position.set(2000, chao - 2650 - 4, 1500); g.add(fundo);
+  const fundo = new Mesh(new PlaneGeometry(16000, 16000), Object.assign(new MeshStandardMaterial({ map: mata, color: 0x9ab89a, roughness: 1 }), { userData: { terreno: "solo" } })); fundo.rotation.x = -Math.PI / 2; fundo.position.set(2000, chao - 2650 - 4, 1500); g.add(fundo);
   /* ---- vale do cânion: paredões verticais até a metade; abaixo, encosta diagonal coberta de mata até o rio Tigre Preto, no fundo (KML "rio tigre preto") ---- */
   const FUNDO_H = 2650;
   const TIGRE = PARQUE_REAL.tigrePreto.map(q => q.slice());                                                                    // 0-3: o rio corre sobre o planalto norte; cruza o lábio entre 3 e 4 (cascata do Tigre Preto); 4-8: desce a encosta e faz a curva; 8-…: segue a coluna do cânion
@@ -264,7 +264,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   let fitaRio = null;
   const tigreTex = texAguaCorrente(); tigreTex.wrapS = tigreTex.wrapT = RepeatWrapping;
   { const mataV = texMata(); mataV.wrapS = mataV.wrapT = RepeatWrapping; mataV.repeat.set(1, 1);
-    const matV = new MeshStandardMaterial({ map: mataV, color: 0x607b61, roughness: 1 });
+    const matV = new MeshStandardMaterial({ map: mataV, color: 0x607b61, roughness: 1 }); matV.userData.terreno = "solo";
     const malha = (x0, x1, z0, z1, cel) => { const nx = Math.ceil((x1 - x0) / cel), nz = Math.ceil((z1 - z0) / cel), pos = [], uv = [], terra_ = [], idx = [];
       for(let j = 0; j <= nz; j++) for(let i = 0; i <= nx; i++){ const x = x0 + i * cel, z = z0 + j * cel; terra_.push(!noVazio(x, z)); pos.push(x, chao + Hvale(x, z), z); uv.push(x / 110, z / 110); }
       for(let j = 0; j < nz; j++) for(let i = 0; i < nx; i++){ const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; if(cel===100&&x0+i*cel>=-11200&&x0+(i+1)*cel<=-9000&&z0+j*cel>=-3500&&z0+(j+1)*cel<=-2500)continue; if(terra_[a] && terra_[b] && terra_[c] && terra_[d]) continue; idx.push(a, c, b, b, c, d); }
@@ -298,7 +298,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const COLINAS = [];
   /* pico de rocha do outro lado e colinas de capim dourado do nosso lado do cercado */
   { 
-    const seco = new MeshStandardMaterial({ map: texCampoAlt(), color: 0xe4dca8, roughness: 1 });
+    const seco = new MeshStandardMaterial({ map: texCampoAlt(), color: 0xe4dca8, roughness: 1 }); seco.userData.terreno = "solo";
     /* máscara de atenuação em volta do Recebimento: as elevações perto dele ficam 60 % mais baixas, caindo suavemente para 30 % a 900 u e a 0 % a 1500 u (vista do cânion aberta, sem editar monte por monte) */
     const sS = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
     const reducao = (x, z) => { const d = Math.hypot(x - 30, z - 18); return d <= 900 ? .6 - .3 * sS(d / 900) : .3 * (1 - sS((d - 900) / 700)); };

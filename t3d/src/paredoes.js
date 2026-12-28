@@ -58,6 +58,7 @@ export function texNormalRocha(N = 512){
 export function materialRocha(map){
   const U = { uRuido: { value: texRuido() }, uWet: { value: 0 }, uCasc: { value: new Vector3(1e9, 0, 1e9) }, uCascR: { value: 600 }, uLiq: { value: 1 }, uLum: { value: 1 } };
   const m = new MeshStandardMaterial({ map, normalMap: texNormalRocha(), roughness: .94, metalness: 0, vertexColors: true, flatShading:true });
+  m.userData.terreno = "parede";                                   // Visual 2: estratos e escorridos no paredão
   m.normalMap.repeat.set(3.2, 26); m.normalScale.set(.85, .85);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);

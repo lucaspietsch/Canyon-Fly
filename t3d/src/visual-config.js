@@ -8,6 +8,9 @@
    • Visual 1 — materiais e luz: tone mapping, luz do céu (IBL), sombras em cascata e detalhe PBR.
    • Etapa 1 (plano cinema) — luz e céu: sol dourado no fim da tarde, sombras azuladas, sombra nítida no contato e difusa
      ao longe (suavidade por cascata), oclusão de ambiente (GTAO na tela, só no Alto) e sombra de contato sob o personagem.
+   • Etapa 2 (plano cinema) — terreno e materiais: rocha por inclinação, estratos e erosão nos paredões, altitude, variação anti-repetição,
+     balanço e translucidez das árvores. A geometria do relevo continua 100 % do DEM/KML (só shader).
+   Inverno (geada/neve no topo): desligado; teste com ?inverno=1 no link ou localStorage "sgv:inverno" = "1".
    ============================================================================================================ */
 
 export const NIVEIS_VISUAIS = {
@@ -55,6 +58,30 @@ export const NIVEIS_VISUAIS = {
       forcaNormal: 0,
       variacaoRugosidade: 0,
       oclusao: 0
+    },
+    terreno: {
+      ligado: true,                // rocha por inclinação, altitude e variação de cor no relevo (só shader)
+      rochaInclinacao: [.42, .64], // 1 − normal.y: começa a virar rocha em ~35°, rocha pura em ~50°
+      corRocha: [.15, .14, .125], // basalto escuro (linear; basalto real reflete ~12–18 %)
+      variacao: .10,               // manchas de cor em duas escalas (≈170 m e ≈40 m) contra a repetição
+      altitudeUmidaM: 600,         // abaixo disso (fundo dos cânions) o verde fica mais úmido e denso
+      altitudeForca: .7,
+      estratos: 0,                 // faixas horizontais dos derrames de basalto nos paredões (0–1)
+      estratosNormal: 0,           // saliência dos estratos na luz
+      erosao: .7,                  // escorridos verticais de água nos paredões (0–1)
+      antiRepeticao: 0,            // segunda amostra girada da textura do chão misturada por ruído (0–1)
+      neve: { permitido: true, altitudeM: 1000, forca: .85 },  // só com o modo inverno ligado
+      matoPlataformas: .5,         // mato nas cornijas/plataformas dos paredões (0–1)
+      umidade: .5,                 // baixadas úmidas: chão e rocha mais escuros e mais lisos (rugosidade menor)
+      soloExposto: .4,             // manchas de terra/poeira no campo plano
+      barro: .4,                   // barro escuro onde está úmido
+      tufos: 0,                    // tufos de capim e relevo fino perto da câmera (0 = desligado)
+      detalheM: [25, 90]           // o detalhe fino vale até 25 m e some até 90 m (evita tremido ao longe)
+    },
+    vegetacao: {
+      balanco: true,               // árvores do DEM e do Itaimbezinho balançam com o vento (as do parque já balançavam)
+      translucidez: 0,             // folhas acesas contra o sol baixo (0 = desligado)
+      claridadeFolhas: 1.15        // as copas eram escuras demais; cada árvore ainda ganha um tom próprio (±20 %)
     }
   },
   medio: {
@@ -65,7 +92,11 @@ export const NIVEIS_VISUAIS = {
     cor: { solDourado: .85, altDouradoGraus: 45, sombraAzulada: .6 },
     oclusao: { gtao: false, raioM: 1.8, intensidade: .7, resolucao: .5, amostras: 12, alcanceM: 150, contato: true, contatoRaioM: .6, contatoOpacidade: .5 },
     sombras: { cascatas: 2, mapa: 1536, distanciaM: 260, suavidade: 1.4, suavidadePorCascata: [1, 3], transicaoSuave: false, casasProjetam: false },
-    detalhe: { ligado: true, triplanar: false, escalaM: 2.2, forcaNormal: .22, variacaoRugosidade: .18, oclusao: .08 }
+    detalhe: { ligado: true, triplanar: false, escalaM: 2.2, forcaNormal: .22, variacaoRugosidade: .18, oclusao: .08 },
+    terreno: { ligado: true, rochaInclinacao: [.42, .64], corRocha: [.15, .14, .125], variacao: .13, altitudeUmidaM: 600, altitudeForca: .7,
+      estratos: .8, estratosNormal: .22, erosao: .8, antiRepeticao: .7, neve: { permitido: true, altitudeM: 1000, forca: .85 },
+      matoPlataformas: .6, umidade: .55, soloExposto: .55, barro: .5, tufos: .8, detalheM: [25, 90] },
+    vegetacao: { balanco: true, translucidez: .35, claridadeFolhas: 1.2 }
   },
   alto: {
     toneMapping: "ACES",
@@ -75,7 +106,11 @@ export const NIVEIS_VISUAIS = {
     cor: { solDourado: .9, altDouradoGraus: 45, sombraAzulada: .65 },
     oclusao: { gtao: true, raioM: 1.8, intensidade: .75, resolucao: .5, amostras: 12, alcanceM: 150, contato: true, contatoRaioM: .6, contatoOpacidade: .5 },
     sombras: { cascatas: 3, mapa: 2048, distanciaM: 520, suavidade: 1.4, suavidadePorCascata: [.8, 2.2, 4.5], transicaoSuave: false, casasProjetam: true },
-    detalhe: { ligado: true, triplanar: true, escalaM: 2.2, forcaNormal: .28, variacaoRugosidade: .22, oclusao: .1 }
+    detalhe: { ligado: true, triplanar: true, escalaM: 2.2, forcaNormal: .28, variacaoRugosidade: .22, oclusao: .1 },
+    terreno: { ligado: true, rochaInclinacao: [.42, .64], corRocha: [.15, .14, .125], variacao: .14, altitudeUmidaM: 600, altitudeForca: .7,
+      estratos: 1, estratosNormal: .3, erosao: .9, antiRepeticao: .8, neve: { permitido: true, altitudeM: 1000, forca: .85 },
+      matoPlataformas: .65, umidade: .6, soloExposto: .6, barro: .55, tufos: 1, detalheM: [30, 110] },
+    vegetacao: { balanco: true, translucidez: .45, claridadeFolhas: 1.2 }
   }
 };
 

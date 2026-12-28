@@ -43,6 +43,7 @@ import { criarDiagnostico } from "./diagnostico.js";
 import { criarAutosave } from "./autosave.js";
 import { criarCorteDistancia } from "./corte-distancia.js";
 import { criarLuzCinema } from "./visual/luz-cinema.js";
+import { criarTerrenoCinema } from "./visual/terreno-cinema.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -207,6 +208,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   try{ if(typeof fetch === "function" && /^https?:/.test(location.protocol)){ const ler = (u) => fetch(u, { cache: "no-cache" }).then(r => r.ok ? r.text() : null).catch(() => null);
       M.kmlPronto=Promise.all([ler(KMLCFG.arquivoPadrao), ler(KMLCFG.arquivoDetalhes)]).then(([a, b]) => { const ta = a && a.length > 200 ? a : KML_VEGETACAO, tb = b && b.length > 200 ? b : KML_DETALHES; if(ta.trim() !== KML_VEGETACAO.trim() || tb.trim() !== KML_DETALHES.trim()){ try{ M.kml.carrega([ta, tb, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML arquivo:", e); } } }); } }catch(_){ /* sem fetch */ }
   M.vento = criarVento(M); M.registra({ tick: (dt, J, E) => M.vento.tick(dt, J, E), info: () => M.vento.info(), desliga: () => M.vento.parar() });
+  M.terrenoCinema = criarTerrenoCinema(M, luzes); M.registra(M.terrenoCinema);                   // Visual 2: rocha por inclinação, estratos, altitude, anti-repetição, balanço e translucidez (só shader)
   M.cascata = criarCascata(M, M.vento); M.registra({ zona: "parque", tick: (dt, J, E) => M.cascata.tick(dt, J, E), info: () => M.cascata.info(), desliga: () => M.cascata.desliga() });
   M.vegetacao = criarVegetacao(M, M.vento); M.registra({ tick: (dt, J, E) => M.vegetacao.tick(dt, J, E), info: () => M.vegetacao.info(), tecla: (e) => M.vegetacao.placas.tecla(e), desliga: () => M.vegetacao.placas.desliga() }); M.kml.aoCarregar(() => M.vegetacao.regenera());
   M.fauna.libelulas=criarLibelulas(M);M.registra({tick:(dt,J,E)=>M.fauna.libelulas.tick(dt,J,E),info:()=>M.fauna.libelulas.info(),desliga:()=>M.fauna.libelulas.desliga()});

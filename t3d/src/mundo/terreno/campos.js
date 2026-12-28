@@ -25,7 +25,7 @@ export function criarCampos(M){
  M.cen.relevo=(x,z)=>altura(x,z)??orig.relevo(x,z);
  M.cen.chao=(x,z,y=1e9)=>{let h=altura(x,z);if(h===null)return orig.chao(x,z,y);const fixo=M.cen.pisoEstrutural?.(x,z,y);if(fixo!==null&&fixo!==undefined&&fixo<=y+7)h=Math.max(h,fixo);for(const f of M.cen.extraChao.superficies||[])if(f.pisoFixo){const v=f(x,z,y);if(v!==null&&v!==undefined&&v<=y+7)h=Math.max(h,v);}return h;};
  M.cen.extraChao.limite=(x,z)=>M.dem?.pronto&&!parqueReservado(x,z)?[x,z]:orig.limite?orig.limite(x,z):[x,z];
- function materiaisComuns(){if(materiais)return;materiais={solo:new MeshStandardMaterial({vertexColors:true,roughness:1}),arvores:new MeshStandardMaterial({vertexColors:true,roughness:1}),juncos:new MeshStandardMaterial({color:0x708349,roughness:1})};geometrias={folhosa:GEOMETRIAS_FLORESTA.folhosa(1),araucaria:GEOMETRIAS_FLORESTA.araucaria(1),junco:new ConeGeometry(.13,1.2,3)};geometrias.junco.translate(0,.6,0);}
+ function materiaisComuns(){if(materiais)return;materiais={solo:new MeshStandardMaterial({vertexColors:true,roughness:1}),arvores:new MeshStandardMaterial({vertexColors:true,roughness:1}),juncos:new MeshStandardMaterial({color:0x708349,roughness:1})};materiais.solo.userData.terreno='solo';materiais.arvores.userData.folhagem=true;materiais.arvores.userData.balanco=1;geometrias={folhosa:GEOMETRIAS_FLORESTA.folhosa(1),araucaria:GEOMETRIAS_FLORESTA.araucaria(1),junco:new ConeGeometry(.13,1.2,3)};geometrias.junco.translate(0,.6,0);}
  function* monta(ix,iz){
   const key = ix+','+iz;
   if(![[.1,.1],[.5,.5],[.9,.9],[.1,.9],[.9,.1]].some(([x,z])=>peso((ix+x)*TAM,(iz+z)*TAM)>0))return null;

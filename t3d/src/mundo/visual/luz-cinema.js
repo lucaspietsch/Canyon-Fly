@@ -21,7 +21,9 @@ import { U } from "../config.js";
    ============================================================================================================ */
 const TONS = { ACES: ACESFilmicToneMapping, AgX: AgXToneMapping, nenhum: NoToneMapping };
 
-function texturaDetalhe(N = 256){
+let texDetCache = null;
+export function texturaDetalhe(N = 256){
+  if(texDetCache) return texDetCache;
   /* ruído de valor periódico em 3 oitavas → altura; normal pelas diferenças centrais (canal R,G), altura em B, ruído 2 em A */
   const h = new Float32Array(N * N), h2 = new Float32Array(N * N), rnd = (i, j, s) => { let x = Math.imul((i % s + s) % s, 374761393) ^ Math.imul((j % s + s) % s, 668265263) ^ Math.imul(s, 1274126177); x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
   const valor = (x, y, s) => { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -32,7 +34,7 @@ function texturaDetalhe(N = 256){
   const dados = new Uint8Array(N * N * 4), at = (x, y) => h[((y + N) % N) * N + (x + N) % N];
   for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){ const dx = (at(x + 1, y) - at(x - 1, y)) * 6, dy = (at(x, y + 1) - at(x, y - 1)) * 6, k = (y * N + x) * 4;
     dados[k] = Math.max(0, Math.min(255, 128 + dx * 127)); dados[k + 1] = Math.max(0, Math.min(255, 128 + dy * 127)); dados[k + 2] = Math.min(255, h[y * N + x] * 255); dados[k + 3] = Math.min(255, h2[y * N + x] * 255); }
-  const t = new DataTexture(dados, N, N, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const t = new DataTexture(dados, N, N, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return (texDetCache = t);
 }
 
 export function criarLuzCinema(M, luzes){

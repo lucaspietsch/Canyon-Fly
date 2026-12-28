@@ -63,7 +63,7 @@ export function criarArvores(M, base, vento){
         { mat3 m3 = mat3(instanceMatrix); float s = length(m3[1]); vec3 wb = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float hf = clamp(position.y, 0.0, 1.2); hf *= hf;
           vec2 dir = normalize(uVento.xy + 1e-4); vec2 wo = dir * ondaVento(wb.xz * 0.35, 1.0) * hf * s * 0.045;
           vec3 l = transpose(m3) * vec3(wo.x, 0.0, wo.y); l /= (s * s); transformed.xz += l.xz; }`); };
-    m.customProgramCacheKey = () => "arvore-v1" + (alfa ? "a" : ""); return m; };
+    m.userData.folhagem = true; m.customProgramCacheKey = () => "arvore-v1" + (alfa ? "a" : ""); return m; };
   const mats = { solido: matArv(null) }; const impMat = {}; Object.keys(ESP).forEach(k => { impMat[k] = matArv(texSilhueta(k)); });
   /* meshes por espécie × LOD */
   const grupo = {}; const dummyColor = new Color(1, 1, 1);
