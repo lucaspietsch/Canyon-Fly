@@ -58,8 +58,9 @@ export function talusM(s, quedaM, cfg = PAREDOES){
 /* ---------- deslocamento da rocha (m) e atributos de material ----------
    Separado em três partes para ser rápido: o que depende só da posição ao longo da borda (coluna), só da altitude
    (linha) e o que é de cada vértice. */
-export function perfilColuna(s, cfg = PAREDOES){
-  return { s, grande: cfg.contrafortesM * (fbm1(s / 260, 5, 3) * .75 + fbm1(s / 75, 6, 2) * .35), ravS: .6 * fbm1(s / 640, 9, 2), cicS: fbm1(s / 55 + 300, 50, 2) * .6,
+export function perfilColuna(s, cfg = PAREDOES, quedas = null){
+  let agua = 0; if(quedas) for(const q of quedas){ const d = (s - q.s) / q.largM; if(d > -4 && d < 4) agua = Math.max(agua, Math.exp(-d * d * .5)); }
+  return { s, agua, grande: cfg.contrafortesM * (fbm1(s / 260, 5, 3) * .75 + fbm1(s / 75, 6, 2) * .35), ravS: .6 * fbm1(s / 640, 9, 2), cicS: fbm1(s / 55 + 300, 50, 2) * .6,
     esc0: .45 + .55 * (ruido1(s / 300, 62) * .5 + .5), porFlow: new Map() };
 }
 export function perfilLinha(yM){ return { yM, warpS: 22 * fbm1(yM / 95, 3, 2), escY: .25 * ruido1(yM / 50, 3) }; }
@@ -76,7 +77,7 @@ export function deslocamentoRapido(G, C, Lr, yM, w, hRel, H, op, cfg = PAREDOES)
   const cel = (s + 37 * k) / f.larg, ci = Math.floor(cel), fe = cel - ci, bloco = (hash(ci, k, 3) * 2 - 1) * cfg.blocosM * sst(0, .14, fe) * sst(1, .86, fe);
   const cic = sst(.42, .62, C.cicS + ruido2(s / 48, w / 33, 51) * .4) * (1 - sst(.9, 1, u));
   const micro = .9 * ruido2(s / 3.4, w / 2.6, 52);
-  let o = (grande + rav + band - cfg.fraturasM * fr + bloco - cfg.cicatrizesM * cic + micro + cfg.recuoMedioM) * A;
+  let o = (grande + rav + band - cfg.fraturasM * fr + bloco - cfg.cicatrizesM * cic + micro + cfg.recuoMedioM) * A - C.agua * 5;
   if(op.protecao) o = mix(o, -2, op.protecao);
   o *= topoK;
   o -= 1.4 * sst(0, 1.2, hRel) * (1 - sst(1.2, 4.5, hRel));                                 // quina do lábio quebrada (0 exatamente no lábio: solda)
@@ -84,7 +85,7 @@ export function deslocamentoRapido(G, C, Lr, yM, w, hRel, H, op, cfg = PAREDOES)
   if(pe > 0) o = mix(o, Math.max(o, 1.5), pe);
   let tal = 0; if(op.talusGeo && op.talusH > 0){ const t = 1 - Math.min(1, Math.max(0, (yM - (op.baseM || 0)) / op.talusH)); if(t > 0){ tal = t; o += 2.2 * ruido2(s / 5.5, yM / 4, 55) * Math.min(1, t * 4); } if(t > 0) o += op.talusL * Math.pow(t, 1.6) * (.85 + .3 * ruido2(s / 9, yM / 7, 53)); }
   const ev = ruido1(s / 7.5 + Lr.escY, 61) * .5 + .5, escorre = ev > .5 ? Math.pow(sst(.5, .95, ev), 1.3) * (.25 + .75 * sst(0, 80, hRel)) * C.esc0 : 0;
-  const umido = Math.min(1, escorre + (1 - sst(0, .1, u)) * f.vaza + fr * .35);
+  const umido = Math.min(1, escorre + (1 - sst(0, .1, u)) * f.vaza + fr * .35 + C.agua * 1.1);
   const oxido = c.oxido ? c.oxido * sst(.35, .75, ruido2(s / 90, w / 22, 70) * .5 + .5) : 0;
   return { o, umido, cic, oxido, col: tal > 0 ? 0 : col, tom: c.tom, fr, tal };
 }
@@ -198,7 +199,7 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
   W.sort((a, b) => b - a); const R = [W[0]]; for(const w of W) if(R[R.length - 1] - w > Math.min(.35, dv * .2)) R.push(w);
   const nc = C.length, nr = R.length, pos = new Float32Array(nc * nr * 3), uv = new Float32Array(nc * nr * 2), cor = new Float32Array(nc * nr * 3), roc = new Float32Array(nc * nr * 4), veg = new Float32Array(nc * nr), frs = new Float32Array(nc * nr), tals = new Float32Array(nc * nr);
   const LR = R.map(w => perfilLinha(w)), dop = { escala: op.escala, talusGeo: op.talusGeo };
-  for(let i = 0; i < nc; i++){ const c = C[i], e = empena(c.sg), prot = op.protege ? op.protege(c.a.x, c.a.z) : 0, PC = perfilColuna(c.sg, cfg), fundo = c.baseM - ext - (op.talusGeo ? c.tal.H : 0);
+  for(let i = 0; i < nc; i++){ const c = C[i], e = empena(c.sg), prot = op.protege ? op.protege(c.a.x, c.a.z) : 0, PC = perfilColuna(c.sg, cfg, G.quedas), fundo = c.baseM - ext - (op.talusGeo ? c.tal.H : 0);
     dop.talusH = c.tal.H; dop.talusL = c.tal.L; dop.baseM = c.baseM; dop.protecao = prot;
     const limP = c.a.k < -1e-4 ? .65 / -c.a.k : 1e9, limN = c.a.k > 1e-4 ? .65 / c.a.k : 1e9;
     for(let j = 0; j < nr; j++){

@@ -12,6 +12,7 @@ Todo o visual do plano "cinema" é gerado por código, sem arquivos de terceiros
 | Oclusão de ambiente | `GTAOPass` dos exemplos do three.js | MIT (three.js) |
 | Névoa física, névoa de vale e água | Shaders próprios (`mundo/visual/atmosfera-cinema.js`) | Próprio |
 | Paredões de basalto (malha, material, tálus e plantas) | Gerado por código (`mundo/terreno/paredao-basalto.js`) a partir das bordas KML e das altitudes do DEM | Próprio |
+| Traçado do rio do cânion e quedas-d'água | Drenagem D8 calculada por `tools/drenagem_itaimbezinho.py` sobre SRTM 30 m (tiles Terrarium, AWS Open Data) | SRTM: domínio público (NASA/USGS); tiles: Mapzen/Tilezen, com atribuição |
 | Terreno, rocha e capim | Shaders próprios (`mundo/visual/terreno-cinema.js`) | Próprio |
 | Manequim de teste com esqueleto (`assets/personagens/teste/manequim.glb`) | Gerado por código (`tools/manequim-glb/gera.html`), só para `?glbteste=1` | Próprio |
 | Carregador GLB e decodificador Meshopt | `GLTFLoader` e `meshopt_decoder` dos exemplos do three.js | MIT (three.js) |

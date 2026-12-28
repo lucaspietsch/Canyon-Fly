@@ -44,6 +44,7 @@ export function criarAtmosferaCinema(M, luzes){
     vec3 caV = caFogW - cameraPosition; float caL = max(length(caV), 1e-3); vec3 caDir = caV / caL;
     float caD = caL / caU / 1000.0;                                                       // km
     float caHc = caAlt.x + cameraPosition.y * caAlt.y, caHp = caAlt.x + caFogW.y * caAlt.y; // altitudes reais (m)
+    caHc = max(caHc, caVale.z); caHp = max(caHp, caVale.z);                               // abaixo do fundo de referência a névoa não adensa mais (o sul do cânion ficava branco)
     float caDl = clamp((caHp - caHc) / caVale.y, -30.0, 30.0);
     float caK = abs(caDl) < 1e-3 ? 1.0 - 0.5 * caDl : (1.0 - exp(-caDl)) / caDl;
     float caVal = caVale.x * exp(clamp(-(caHc - caVale.z) / caVale.y, -30.0, 12.0)) * caD * caK;     // névoa de vale (integral exata)
@@ -66,7 +67,13 @@ export function criarAtmosferaCinema(M, luzes){
   const AGUA_FRAG = `
   {
     vec2 caF = caFluxo; float caT2 = caT * caAguaP.z;
-    float caBorda = clamp(min(caF.y, 1.0 - caF.y) * 2.0, 0.0, 1.0);                       // 0 margem · 1 meio
+    
+#ifdef CA_PROF
+    float caBorda = clamp(caLeito.x, 0.0, 1.0);                                            // Etapa 2 do rio: profundidade real do leito
+#else
+    float caBorda = clamp(min(caF.y, 1.0 - caF.y) * 2.0, 0.0, 1.0);
+#endif
+                          // 0 margem · 1 meio
     vec4 caN1 = texture2D(caRuido, vec2(caF.x / 9.0 - caT2 * 0.11, caF.y * 1.3));           // correnteza (estica no sentido do fluxo)
     vec4 caN2 = texture2D(caRuido, caAguaW.xz / caU / 2.7 + caT2 * vec2(0.031, 0.047));
     vec4 caN3 = texture2D(caRuido, caAguaW.xz / caU / 0.83 - caT2 * vec2(0.061, 0.023));
@@ -79,6 +86,9 @@ export function criarAtmosferaCinema(M, luzes){
     vec3 caCor = mix(caAguaRaso, caAguaCor.rgb, caProf);
     float caEsp = smoothstep(0.14, 0.0, caBorda + (caN3.b - 0.5) * 0.3) * smoothstep(0.42, 0.68, caN2.a * 0.6 + caN1.b * 0.4) * 0.7   // espuma quebrada junto às pedras da margem
                 + smoothstep(0.78, 0.92, caN1.a) * 0.22 * caProf;                             // listras de correnteza
+#ifdef CA_PROF
+    caEsp += caLeito.y * smoothstep(0.46, 0.66, caN1.g * 0.55 + caN3.r * 0.25 + caN2.g * 0.25) * 0.9;     // água branca só nas corredeiras
+#endif
     caEsp = clamp(caEsp * caAguaP.y, 0.0, 1.0);
     diffuseColor.rgb = mix(caCor, vec3(0.72, 0.76, 0.75), caEsp);
     float caBeira = smoothstep(0.0, 0.25, caBorda);                                        // a beira some no barranco (sem linha dura)
@@ -88,7 +98,7 @@ export function criarAtmosferaCinema(M, luzes){
   }`;
   const AGUA_DECL_F = "varying vec2 caFluxo; varying vec3 caAguaW; uniform sampler2D caRuido; uniform float caT; uniform vec4 caAguaCor, caAguaP; uniform vec3 caAguaRaso;\n";
 
-  registraGanchoShader({ chave: (m) => "a" + (S.atm ? 1 : 0) + (S.aguaOn && m.userData?.agua ? "w" : ""),
+  registraGanchoShader({ chave: (m) => "a" + (S.atm ? 1 : 0) + (S.aguaOn && m.userData?.agua ? (m.userData.aguaProf ? "wp" : "w") : ""),
     injeta(shader, m){
       let vs = shader.vertexShader, fs = shader.fragmentShader;
       if(S.atm && fs.includes("#include <fog_fragment>") && vs.includes("#include <fog_vertex>") && vs.includes("mvPosition") && !fs.includes("caFogW")){
@@ -100,6 +110,7 @@ export function criarAtmosferaCinema(M, luzes){
       if(S.aguaOn && m.userData?.agua && m.isMeshStandardMaterial && fs.includes("#include <lights_physical_fragment>") && !fs.includes("caFluxo")){
         vs = "attribute vec2 cfFluxo; varying vec2 caFluxo; varying vec3 caAguaW;\n" + vs.replace("#include <project_vertex>", "#include <project_vertex>\n caFluxo = cfFluxo; caAguaW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
         fs = AGUA_DECL_F + fs.replace("#include <lights_physical_fragment>", AGUA_FRAG + "\n#include <lights_physical_fragment>");
+        if(m.userData.aguaProf){ vs = "attribute vec2 cfLeito; varying vec2 caLeito;\n" + vs.replace("caFluxo = cfFluxo;", "caFluxo = cfFluxo; caLeito = cfLeito;"); fs = "#define CA_PROF\nvarying vec2 caLeito;\n" + fs; }
         Object.assign(shader.uniforms, { caRuido: UNI.caRuido, caT: UNI.caT, caAguaCor: UNI.caAguaCor, caAguaRaso: UNI.caAguaRaso, caAguaP: UNI.caAguaP });
         if(!fs.includes("uniform float caU;")) { fs = "uniform float caU;\n" + fs; shader.uniforms.caU = UNI.caU; }
         S.agua.add(m);

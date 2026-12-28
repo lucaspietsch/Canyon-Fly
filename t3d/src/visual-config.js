@@ -170,6 +170,23 @@ export const PAREDOES = {
   sombras: true              // os trechos próximos projetam sombra
 };
 
+/* ---------------- ETAPA 2: RIO DO CÂNION ----------------
+   O caminho vem da drenagem calculada no DEM (dados/drenagem-itaimbezinho.js). Aqui ficam só as medidas do desenho. */
+export const RIO = {
+  passoM: 9,                 // distância entre pontos do eixo
+  afastaParedeM: 75,         // o eixo procura ficar a pelo menos isto do pé do paredão (onde o vale permite)
+  folgaParedeM: 28,          // espaço que as curvas nunca invadem
+  curvaMaxM: 46,             // maior afastamento de uma curva em relação ao eixo da drenagem
+  suavizaPerfilM: 140,       // suaviza o perfil da descida (os saltos do piso do cânion viram declive contínuo)
+  larguraM: { estreito: 5, normal: 11, remanso: 25 },
+  profundidadeM: { corredeira: .4, normal: .9, remanso: 2.1 },
+  assimetria: .75,           // margem de fora mais funda, margem de dentro mais rasa
+  praiaM: [2.5, 13],         // praia de seixos: margem de fora / margem de dentro das curvas
+  ilhas: true,               // ilhas baixas de seixos nos remansos largos
+  seixos: { baixa: 0, media: 420, alta: 900 },   // pedrinhas por célula de 450 m
+  quedas: true               // filetes/cachoeiras só onde a drenagem do DEM cruza a borda
+};
+
 /* ---------------- ETAPA 4: PERSONAGENS COM ESQUELETO (GLB) — ver docs/PERSONAGENS-GLB.md ----------------
    Um personagem só troca de visual quando houver entrada aqui E o arquivo existir. Sem entrada: boneco atual.
    Exemplo:  pit: { arquivo: "assets/personagens/pit.glb", alturaM: 1.78, giro: 0, manter: [] }
