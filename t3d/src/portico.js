@@ -1,4 +1,5 @@
 import { Group, Mesh, BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, TubeGeometry, PlaneGeometry, InstancedMesh, MeshStandardMaterial, MeshBasicMaterial, Object3D, Quaternion, Vector3, Curve, DoubleSide } from "three";
+import { ALT_CHAO_M } from "./mundo/terreno/relevo-fortaleza.js";
 import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna, barra, grupo } from "./lib.js";
 
 /* ============================================================================================================
@@ -11,9 +12,16 @@ import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna,
 /* todos os 7 cabos ficam NA MESMA ALTURA: o dobro da altura de um personagem acima do deck (Pit ≈ 4,7 u → 9,4 u; deck em y = -6 → y = 3,4), paralelos e retos
    do palanque ao lançamento (só descem 2,4 u em 2100 u). */
 export const Y_COMUM = 3.4;
-const Y_LANCA = 1.0, XR = 30;
+/* LANÇAMENTO NA COTA REAL: o deck do KML está a 1.089 m no DEM; o recebimento, a 1.032 m no jogo. */
+export const ALT_LANCAMENTO_M = 1089, DY_LANCA = (ALT_LANCAMENTO_M - ALT_CHAO_M) * 2.94;
+const Y_LANCA = 1.0 + DY_LANCA, XR = 30;
+/* CATENÁRIA: os cabos pendem pelo próprio peso. FLECHA = afundamento no meio do vão (m); o parâmetro `a` da catenária sai dela. */
+export const FLECHA_M = 12.5;
+const CAT = (() => { const L = 2043, h = Y_LANCA - Y_COMUM, a = L * L / (8 * FLECHA_M * 2.94), xm = L / 2 - a * Math.asinh(h / (2 * a * Math.sinh(L / (2 * a)))); return { a, xm, c: Y_COMUM - a * Math.cosh(-xm / a) }; })();
 const xFimMola = (k) => PORT.x + .9 + 30 + (5 - k) * 5.5 + 2;
-export const cabY = (k, x) => Y_COMUM + (Y_LANCA - Y_COMUM) * Math.max(0, x) / PORT.lanca;      // k: 0..5 = cabos 01..06; 6 = cabo 07 (todos iguais)
+export const cabY = (k, x) => x <= 0 ? Y_COMUM : CAT.a * Math.cosh((x - CAT.xm) / CAT.a) + CAT.c;      // k: 0..5 = cabos 01..06; 6 = cabo 07 (todos iguais)
+/** folga (u) entre os cabos e uma altura `y` num ponto do mundo; Infinity fora do corredor da tirolesa */
+export const folgaCabos = (x, z, y) => x < 30 || x > PORT.lanca || z < -16 || z > PORT.zs[0] + 16 ? Infinity : cabY(0, x) - y;
 /* mapa do usuário: da casinha para o lado direito: cabo 07 (z = 0), depois 06, 05, 04, 03, 02, 01 (≈ 2 m entre eles). O pórtico fica 27 m atrás do deck. */
 export const PORT = { x: -50, zs: [40.7, 34.7, 28.7, 22.7, 16.7, 10.7], z7: 0, lanca: 2043 };
 const R_POSTE = .74, H_POSTE = Y_COMUM - NIVEL.CHAO + 1.5, Y_FIO = Y_COMUM;                    // altura do fio no palanque (y)
@@ -63,13 +71,15 @@ export function criarPortico({ ag, cena }){
   const dir = new Vector3(), q = new Quaternion(), UP = new Vector3(0, 1, 0);
   const segmento = (a, b, r = .1) => { segmento.ultimo = (a2, b2) => { segmento(a2, b2); return segmento.malha; }; dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = dir.length(); dir.normalize();
     const o = new Mesh(new CylinderGeometry(r, r, L, 8), cabo); o.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); o.quaternion.setFromUnitVectors(UP, dir); g.add(o); segmento.malha = o; return { L, dir: dir.clone() }; };
+  /* o vão até o lançamento: tubo fino que segue a catenária */
+  const vao = (a, b, r = .1) => { class Fio extends Curve { getPoint(t, o = new Vector3()){ const x = a[0] + (b[0] - a[0]) * t; return o.set(x, t === 0 ? a[1] : cabY(0, x), a[2]); } } g.add(new Mesh(new TubeGeometry(new Fio(), 72, r, 6, false), cabo)); };
   const xs = PORT.x + .9;
   const colunas = [];
   let cabo7Meio = null;
   zs.forEach((z, k) => {
     const a = [xs, Y_FIO, z], c = [PORT.lanca, Y_LANCA, z];
-    if(k === 6){ segmento(a, [-20, Y_COMUM, z]); cabo7Meio = segmento.ultimo([-20, Y_COMUM, z], [20, cabY(6, 20), z]); segmento([20, cabY(6, 20), z], c); }
-    else { const e = [xFimMola(k), Y_FIO, z], s1 = segmento(a, e); segmento(e, c); colunas.push({ k, a, dir: s1.dir, L: s1.L }); }
+    if(k === 6){ segmento(a, [-20, Y_COMUM, z]); cabo7Meio = segmento.ultimo([-20, Y_COMUM, z], [20, cabY(6, 20), z]); vao([20, cabY(6, 20), z], c); }
+    else { const e = [xFimMola(k), Y_FIO, z], s1 = segmento(a, e); vao(e, c); colunas.push({ k, a, dir: s1.dir, L: s1.L }); }
   });
 
   /* colunas de mola + tecnil (escalonadas: a do cabo mais baixo é a mais curta). Geometria única instanciada. */

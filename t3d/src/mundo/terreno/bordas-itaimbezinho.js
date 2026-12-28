@@ -20,12 +20,13 @@ export function criarBordasItaimbezinho(M){
  const S={pronto:false,indice:null,linhas:[],vivos:new Map(),fila:[],filaLonge:[],distantes:new Map(),gruposLonge:new Map(),celulas:new Map(),tempo:0,erro:null};
  const rioVisual=criarRioVisual(M,{S,tamanho:TAM});
  const original={chao:M.cen.chao,relevo:M.cen.relevo,limite:M.cen.extraChao.limite};
- const terraOriginal=(x,z)=>{const C=M.cen.campo;return C.emPoli(C.terraPoli,x,z)||C.emPoli(C.NORTE_POLI,x,z);};
+ const terraOriginal=(x,z)=>{const C=M.cen.campo;return C.emPoli(C.terraPoli,x,z)||C.emPoli(C.NORTE_POLI,x,z)||!!C.janela?.(x,z);};   // na janela do Fortaleza o terreno e a parede são os do relevo-fortaleza
+ const foraDoFortaleza=P=>{const C=M.cen.campo;if(!C.janela)return [P];const R=[];let r=[];for(const p of P){if(C.janela(p[0],p[1])){if(r.length>12)R.push(r);r=[];}else r.push(p);}if(r.length>12)R.push(r);return R;};
  let materiais=null,geos=null;
  function prepara(){
   if(S.pronto||!M.dem?.pronto||!Number.isFinite(M.estrada.S.altRef))return;
   const dem=(x,z)=>M.dem.altReal(x,z),y=(x,z)=>(dem(x,z)-M.estrada.S.altRef)*U+M.cen.campo.chao;
-  const fonte=BORDAS_ITAIMBEZINHO.map(b=>b.coordenadas.map(([lo,la])=>latLonParaMundo(la,lo))),linhas=juntaBordas(fonte).map(p=>suavizaBorda(p));
+  const fonte=BORDAS_ITAIMBEZINHO.map(b=>b.coordenadas.map(([lo,la])=>latLonParaMundo(la,lo))),linhas=juntaBordas(fonte).map(p=>suavizaBorda(p)).flatMap(foraDoFortaleza);
   S.linhas=linhas.map(P=>{let score=0;for(let i=5;i<P.length-5;i+=20){const a=P[i-1],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;score+=dem(P[i][0]+nx*120*U,P[i][1]+nz*120*U)-dem(P[i][0]-nx*120*U,P[i][1]-nz*120*U);}const sinal=score>0?-1:1;
    return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*sinal,nz=(b[0]-a[0])/l*sinal;
     const topo=Math.max(...[0,35,80,140].map(d=>y(p[0]-nx*d*U,p[1]-nz*d*U))),base=Math.min(...[30,65,110,180,260,350].map(d=>y(p[0]+nx*d*U,p[1]+nz*d*U)));

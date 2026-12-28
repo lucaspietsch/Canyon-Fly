@@ -11,7 +11,7 @@
  "fonte": "tiles SRTM 30 m",
  "gerado": "2026-10-28T21:06:42",
  "nota": "linha 0 = norte (lat0), coluna 0 = oeste (lon0); altitude = valor / escala (m)",
- "regioes": [
+ "regioes": ["fortaleza-leste", 
   "praia-grande",
   "jacinto-machado",
   "fortaleza-itaimbezinho",

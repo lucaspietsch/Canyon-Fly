@@ -1,6 +1,8 @@
 import {Group,Mesh,BufferGeometry,Float32BufferAttribute,MeshStandardMaterial,InstancedMesh,Object3D,ConeGeometry} from 'three';
 import {GEOMETRIAS_FLORESTA} from '../veg/arvores.js';
 import {U} from '../config.js';
+import {BORDAS_ITAIMBEZINHO} from '../dados/bordas-itaimbezinho.js';
+import {latLonParaMundo} from '../resgate/kml.js';
 import {prepararGradeCampo,cochilhaCampo,biomaCampo,hashCampo,ruidoCampo,suaviza} from './campos-perfil.js';
 const TAM=384*U,PASSO=24*U,CORES={campo:[.30,.40,.17],floresta:[.15,.27,.12],banhado:[.16,.29,.20],turfeira:[.29,.30,.15]};
 export function criarCampos(M){
@@ -10,17 +12,25 @@ export function criarCampos(M){
  let preparando = null, ultimoX = null, ultimoZ = null, vx = 0, vz = 0;
  let planoX = Infinity, planoZ = Infinity;
  const distCaixa=(x,z,b)=>Math.hypot(Math.max(b[0]-x,0,x-b[1]),Math.max(b[2]-z,0,z-b[3]));
- function parqueReservado(x,z){const C=M.cen.campo;if(C.emPoli(C.terraPoli,x,z)||C.emPoli(C.NORTE_POLI,x,z))return true;if(distCaixa(x,z,[-12600,11000,-11000,2100])===0)return true;return !!M.bordasItaimbezinho?.S.celulas?.has(Math.floor(x/(450*U))+','+Math.floor(z/(450*U)));}
- function peso(x,z){if(!M.dem?.pronto||parqueReservado(x,z))return 0;let d=distCaixa(x,z,[-12600,11000,-11000,2100]);
+ const distParque=(x,z)=>{const J=M.cen.campo.janelas;return J?Math.min(...J.map(b=>distCaixa(x,z,b))):distCaixa(x,z,[-12600,11000,-11000,2100]);};
+ function parqueReservado(x,z){const C=M.cen.campo;if(C.emPoli(C.terraPoli,x,z)||C.emPoli(C.NORTE_POLI,x,z))return true;if(distParque(x,z)===0)return true;return !!M.bordasItaimbezinho?.S.celulas?.has(Math.floor(x/(450*U))+','+Math.floor(z/(450*U)));}
+ function peso(x,z){if(!M.dem?.pronto||parqueReservado(x,z))return 0;let d=distParque(x,z);
   for(const u of M.zonas.urbano){const b=u.bb,v=distCaixa(x,z,b);if(v===0)return 0;d=Math.min(d,v);}
   const q=M.estrada.proximo(x,z);if(q)d=Math.min(d,q.d-M.estrada.CW-M.estrada.BORDA);if(d<=0)return 0;
   return suaviza(d/(180*U));
  }
- function baseReal(x,z){const T=M.zonas.Tde(x,z)||[0,0],rx=x-T[0],rz=z-T[1],D=M.dem;
-  if(!Number.isFinite(M.estrada.S.altRef))return orig.relevo(x,z);
+ /* DUAS REFERÊNCIAS DO MAPA. Em volta dos cânions cada ponto do jogo é o ponto real do KML (deslocamento zero: zona fiel).
+    Cambará, as vilas e as outras cidades foram aproximadas pela estrada encurtada e carregam um deslocamento próprio.
+    Entre uma e outra fica a zona de ligação: quanto mais perto do cânion, mais vale o DEM do próprio lugar. */
+ const FIEIS=[...(M.cen.campo.janelas||[]),...BORDAS_ITAIMBEZINHO.map(b=>{const P=b.coordenadas.map(([lo,la])=>latLonParaMundo(la,lo)),X=P.map(p=>p[0]),Z=P.map(p=>p[1]);return [Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)];})];
+ function ligacao(x,z){let a=Infinity,b=Infinity;for(const c of FIEIS)a=Math.min(a,distCaixa(x,z,c));if(a<=0)return 0;for(const u of M.zonas.urbano)b=Math.min(b,distCaixa(x,z,u.bb));return b===Infinity?0:suaviza((a/(a+b)-.35)/.4);}
+ function baseReal(x,z){if(!Number.isFinite(M.estrada.S.altRef))return orig.relevo(x,z);
+  const k=ligacao(x,z),T=k>0&&M.zonas.Tde(x,z)||[0,0];if(k<=0)return baseEm(x,z);const d=baseEm(x-T[0],z-T[1]);return k>=1?d:baseEm(x,z)*(1-k)+d*k;
+ }
+ function baseEm(rx,rz){const D=M.dem;
   const a=(dx,dz)=>(D.altRealVizinha||D.altReal)(rx+dx,rz+dz),r=75*U;return((a(0,0)*2+a(r,0)+a(-r,0)+a(0,r)+a(0,-r))/6-M.estrada.S.altRef)*U+M.cen.campo.chao;
  }
- function analitica(x,z,w=peso(x,z)){if(w<=0)return orig.chao(x,z,1e9);const b=baseReal(x,z)+cochilhaCampo(x,z);if(w===1)return b;const a=orig.relevo(x,z);return a+(b-a)*w;}
+ function analitica(x,z,w=peso(x,z)){if(w<=0)return orig.chao(x,z,1e9);const b=baseReal(x,z)+cochilhaCampo(x,z);if(w===1)return b;const a=M.cen.campo.emendaFora?.(x,z)??orig.relevo(x,z);return a+(b-a)*w;}
  function altura(x,z){if(peso(x,z)<=0)return null;const a=S.vivos.get(Math.floor(x/TAM)+','+Math.floor(z/TAM));return a?a.userData.grade.piso(x,z):analitica(x,z);}
  M.cen.relevo=(x,z)=>altura(x,z)??orig.relevo(x,z);
  M.cen.chao=(x,z,y=1e9)=>{let h=altura(x,z);if(h===null)return orig.chao(x,z,y);const fixo=M.cen.pisoEstrutural?.(x,z,y);if(fixo!==null&&fixo!==undefined&&fixo<=y+7)h=Math.max(h,fixo);for(const f of M.cen.extraChao.superficies||[])if(f.pisoFixo){const v=f(x,z,y);if(v!==null&&v!==undefined&&v<=y+7)h=Math.max(h,v);}return h;};
@@ -39,7 +49,7 @@ export function criarCampos(M){
   const grade=yield* prepararGradeCampo(ix,iz,TAM,PASSO,solo,(x,z)=>mascara(x,z)===0);
   if(!grade.indices.length)return null;materiaisComuns();const a=new Group(),col=[];a.name='campo-'+ix+','+iz;a.userData.grade=grade;a.userData.ix=ix;a.userData.iz=iz;a.userData.biomas=new Set();a.userData.plantas=[];let anexado=false;
   try {
-  for(let i=0;i<grade.pos.length;i+=3){const x=grade.pos[i],z=grade.pos[i+2],h=grade.pos[i+1],decl=Math.max(Math.abs(grade.piso(x+U,z)-h),Math.abs(grade.piso(x,z+U)-h))/U,tipo=biomaCampo(x,z,decl),c=CORES[tipo],k=.88+ruidoCampo(x/(30*U),z/(30*U),21)*.24;col.push(c[0]*k,c[1]*k,c[2]*k);a.userData.biomas.add(tipo);if(i%96===0)yield;}
+  for(let i=0;i<grade.pos.length;i+=3){const x=grade.pos[i],z=grade.pos[i+2],h=grade.pos[i+1],decl=Math.max(Math.abs(grade.piso(x+U,z)-h),Math.abs(grade.piso(x,z+U)-h))/U,tipo=biomaCampo(x,z,decl),c=corAltitude(CORES[tipo],h),k=.88+ruidoCampo(x/(30*U),z/(30*U),21)*.24;col.push(c[0]*k,c[1]*k,c[2]*k);a.userData.biomas.add(tipo);if(i%96===0)yield;}
   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(grade.pos,3));geo.setAttribute('color',new Float32BufferAttribute(col,3));geo.setIndex(grade.indices);geo.computeVertexNormals();const mesh=new Mesh(geo,materiais.solo);mesh.userData.pisoCaminhavel=true;a.add(mesh);
   // Vegetação em instâncias compartilhadas; áreas molhadas recebem juncos, sem obstáculos invisíveis.
   const grupos={folhosa:[],araucaria:[],junco:[]};for(let j=0;j<8;j++){yield;for(let i=0;i<8;i++){const x=(ix+(i+.2+.6*hashCampo(ix*8+i,iz*8+j,2))/8)*TAM,z=(iz+(j+.2+.6*hashCampo(ix*8+i,iz*8+j,3))/8)*TAM;if(peso(x,z)<.2)continue;const h=grade.piso(x,z),slope=Math.max(Math.abs(grade.piso(x+U,z)-h),Math.abs(grade.piso(x,z+U)-h))/U,tipo=biomaCampo(x,z,slope);if(slope>.5)continue;
@@ -61,7 +71,7 @@ export function criarCampos(M){
       cacheDistante.set(key,amostra);
     }
     pos[k*3]=px;pos[k*3+1]=amostra.h-6*U;pos[k*3+2]=pz;
-    cores.set(amostra.c,k*3);valido[k]=amostra.valido;
+    cores.set(corAltitude(amostra.c,amostra.h),k*3);valido[k]=amostra.valido;
     if((k+1)%8===0)yield;
   }
   const idx=[];
@@ -76,10 +86,20 @@ export function criarCampos(M){
   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new Float32BufferAttribute(cores,3));geo.setIndex(idx);geo.computeVertexNormals();
   if(distante){g.remove(distante);distante.geometry.dispose();}
-  distante=new Mesh(geo,materiais.solo);distante.name='campos-paisagem-distante';
+  distante=new Mesh(geo,materiais.solo);distante.name='campos-paisagem-distante';distante.renderOrder=3;
   distante.userData.cx=x;distante.userData.cz=z;g.add(distante);
   // O fundo cobre também a área próxima enquanto os blocos detalhados são preparados.
  }
+ /* vegetação por altitude: o campo é do planalto; abaixo de ~900 m a encosta é toda mata fechada, na cor do vale do Fortaleza */
+ const MATA=[.085,.16,.075];
+ function corAltitude(c,y){const m=M.estrada.S.altRef+(y-M.cen.campo.chao)/U,k=1-suaviza((m-780)/150);return k<=0?c:c.map((v,i)=>v+(MATA[i]-v)*k);}
+ /* SAIA DA JANELA DO FORTALEZA: a malha distante é larga (500 u) e não encosta na janela; esta faixa fina fecha o vão, logo abaixo dos campos detalhados */
+ let saia=null;
+ function montaSaia(){const J=M.cen.campo.janelas;if(saia||!J||!M.dem?.pronto||!Number.isFinite(M.estrada.S.altRef))return;const E=J[1],N=J[0],L=1100,p=100,pos=[],cor=[],idx=[];
+  const faixa=(x0,x1,z0,z1)=>{const nx=Math.round((x1-x0)/p),nz=Math.round((z1-z0)/p),o=pos.length/3;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*p,z=z0+j*p,d=distParque(x,z);const pista=x<400&&!!M.estrada.proximo(x,z),y=analitica(x,z,Math.max(1e-6,pista?peso(x,z):suaviza(d/(180*U))))-(pista?26:Math.min(9,d*.03));pos.push(x,y,z);const c=corAltitude(CORES[biomaCampo(x,z)],y);cor.push(c[0],c[1],c[2]);}
+   const w=nx+1;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=o+j*w+i;idx.push(a,a+w,a+1,a+1,a+w,a+w+1);}};
+  faixa(E[1],E[1]+L,N[2]-L,E[3]+L);faixa(400,E[1],E[3],E[3]+L);faixa(-5200,E[1],N[2]-L,N[2]);faixa(-12600,400,N[3],N[3]+L);faixa(N[0]-L,N[0],-11000,N[3]+L);
+  const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(pos,3));geo.setAttribute('color',new Float32BufferAttribute(cor,3));geo.setIndex(idx);geo.computeVertexNormals();materiaisComuns();saia=new Mesh(geo,materiais.solo);saia.name='fortaleza-saia';saia.renderOrder=3;g.add(saia);}
  function descarta(a){a.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();});a.removeFromParent();}
  function remove(k,a){descarta(a);S.vivos.delete(k);}
  function planeja(J, raio, adiante) {
@@ -105,6 +125,7 @@ export function criarCampos(M){
  }
  function tick(dt, J) {
   if (!J || !M.dem?.pronto) return;
+  if (!saia) montaSaia();
   const delta = ultimoX === null ? 0 : Math.hypot(J.x - ultimoX, J.z - ultimoZ);
   vx = dt > 0 && delta < 1500 * U ? (J.x - ultimoX) / dt : 0;
   vz = dt > 0 && delta < 1500 * U ? (J.z - ultimoZ) / dt : 0;

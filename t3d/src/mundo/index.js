@@ -190,7 +190,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     const aL = D ? D.altReal(l[0], l[1]) : null, aR = D ? D.altReal(r[0], r[1]) : null, desn = D ? aL - aR : null;
     console.info("Tirolesa (KML × jogo): lançamento KML x=" + l[0].toFixed(0) + " z=" + l[1].toFixed(0) + " u · no jogo x=" + (PORT.lanca + 6) + " z≈25 u · recebimento KML x=" + r[0].toFixed(0) + " z=" + r[1].toFixed(0) + " u · no jogo x≈0 z≈8 u"
       + "\n  distância horizontal real " + horizM.toFixed(0) + " m" + (D ? " · altitudes (DEM) lançamento " + aL.toFixed(0) + " m, recebimento " + aR.toFixed(0) + " m → desnível " + desn.toFixed(0) + " m · cabo reto esperado ≈ " + Math.hypot(horizM, desn).toFixed(0) + " m" : " · DEM ainda não carregado")
-      + "\n  cabo no jogo: " + jogoM.toFixed(0) + " m (desnível de só " + Math.abs(cabY(0, PORT.lanca) - cabY(0, 0)) / U + " m: o desnível real ainda não foi aplicado ao cabo)");
+      + "\n  cabo no jogo: " + jogoM.toFixed(0) + " m · desnível no jogo " + (Math.abs(cabY(0, PORT.lanca) - cabY(0, 0)) / U).toFixed(0) + " m");
   }
   M.kml.aoCarregar(relatorioTirolesa);                                                              // (o DEM, criado logo abaixo, chama de novo quando a elevação chega)
   /* ENTORNO DA RAIA (KMLs do Lucas): Rio Santana + ponte, estrada e empresa de olaria, trilha encantada com fadas e duendes. Monta quando o KML da Raia estiver posicionado. */
@@ -202,13 +202,13 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.corte = criarCorteDistancia(M); M.registra(M.corte);                                            // Etapa 2: objetos pequenos e distantes deixam de ser desenhados (por qualidade, altitude e Mach 3)
   M.luzCinema = criarLuzCinema(M, luzes); M.registra(M.luzCinema);                                 // Visual 1: tone mapping, luz do céu (IBL), sombras em cascata e detalhe PBR (valores em visual-config.js)
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
-  M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
+  M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); cen.atualizaVale?.(M.estrada); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
   /* Etapa 1 (paredões): malha própria de basalto nas bordas (Fortaleza aqui; Itaimbezinho quando as bordas do KML ficam prontas) */
   M.paredoesBasalto=criarParedoesBasalto(M);M.registra(M.paredoesBasalto);
   if(M.paredoesBasalto.ativo&&cen.campo){const C=cen.campo,Uu=2.94,Q=(cen.cascata?.quedas||[]).map(q=>[q.x,cen.cascata.z]);
     const prot=(x,z)=>{let k=0;for(const [qx,qz] of Q){const d=Math.hypot(x-qx,z-qz)/Uu;k=Math.max(k,1-Math.min(1,Math.max(0,(d-25)/45)));}return k;};
-    const linha=(rim,dentro)=>rim.map((p,i)=>{const a=rim[Math.max(0,i-2)],b=rim[Math.min(rim.length-1,i+2)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;let nx=tz/l,nz=-tx/l;if(dentro(p[0]+nx*5,p[1]+nz*5)){nx=-nx;nz=-nz;}return{x:p[0],z:p[1],nx,nz,topo:C.chao,base:C.chao-C.MID};});
+    const linha=(rim,dentro)=>rim.map((p,i)=>{const a=rim[Math.max(0,i-2)],b=rim[Math.min(rim.length-1,i+2)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;let nx=tz/l,nz=-tx/l;if(dentro(p[0]+nx*5,p[1]+nz*5)){nx=-nx;nz=-nz;}return{x:p[0],z:p[1],nx,nz,topo:C.chao+C.planalto(p[0],p[1]),base:C.chao+Math.min(C.vale(p[0],p[1]),C.vale(p[0]+nx*60,p[1]+nz*60))};});
     M.paredoesBasalto.adicionaLinha(linha(C.BORDA_PTS,(x,z)=>C.emPoli(C.terraPoli,x,z)),{talusGeo:true,extensaoM:30,protege:prot,s0:50000});
     M.paredoesBasalto.adicionaLinha(linha(C.NORTE_RIM,(x,z)=>C.emPoli(C.NORTE_POLI,x,z)),{talusGeo:true,extensaoM:30,escala:1.25,protege:prot,s0:90000});}
   M.bordasItaimbezinho=criarBordasItaimbezinho(M);M.registra(M.bordasItaimbezinho);

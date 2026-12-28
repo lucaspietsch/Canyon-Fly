@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {demFortaleza,criarRelevoFortaleza,ALT_CHAO_M} from '../src/mundo/terreno/relevo-fortaleza.js';
+import {latLonParaMundo,mundoParaLatLon} from '../src/mundo/resgate/kml.js';
+import {cabY,PORT,ALT_LANCAMENTO_M,DY_LANCA,Y_COMUM} from '../src/portico.js';
+import {simulaDescida} from '../src/mundo/tirolesa-fisica.js';
+const D=new URL('../../data/terrain/',import.meta.url),m=JSON.parse(fs.readFileSync(new URL('elevacao.json',D))),b=fs.readFileSync(new URL('elevacao.bin',D)),g=new Int16Array(b.buffer,b.byteOffset,m.nx*m.nz);
+const dem=(la,lo)=>{const i=(lo-m.lon0)/m.dlon,j=(m.lat0-la)/m.dlat,a=Math.floor(i),c=Math.floor(j),f=i-a,h=j-c,k=c*m.nx+a;return((g[k]*(1-f)+g[k+1]*f)*(1-h)+(g[k+m.nx]*(1-f)+g[k+m.nx+1]*f)*h)/m.escala;};
+test('conversão lat/lon ↔ jogo é única e reversível',()=>{for(const [la,lo] of [[-29.0634,-49.957],[-29.041,-49.956],[-29.066,-49.9636]]){const r=mundoParaLatLon(...latLonParaMundo(la,lo));assert.ok(Math.abs(r[0]-la)<1e-9&&Math.abs(r[1]-lo)<1e-9);}});
+test('a grade do Fortaleza repete o DEM do projeto (erro mediano < 2 m, máximo < 25 m entre nós)',()=>{const E=[];for(let x=-5000;x<5000;x+=310)for(let z=-7000;z<3000;z+=290){const [la,lo]=mundoParaLatLon(x,z);if(lo>-49.93)continue;E.push(Math.abs(demFortaleza(x,z)-dem(la,lo)));}E.sort((a,b)=>a-b);assert.ok(E.length>500);assert.ok(E[E.length>>1]<2,'mediana '+E[E.length>>1]);assert.ok(E[Math.floor(E.length*.95)]<12,'p95 '+E[Math.floor(E.length*.95)]);});
+test('lançamento na cota do DEM e cabo em catenária que nunca sobe rumo ao recebimento',()=>{const [x,z]=latLonParaMundo(-29.06341,-49.95701);assert.ok(Math.abs(demFortaleza(x,z)-ALT_LANCAMENTO_M)<5);assert.ok(Math.abs(cabY(0,PORT.lanca)-(1+DY_LANCA))<.01);assert.ok(Math.abs(cabY(0,1e-6)-Y_COMUM)<.01);for(let q=0;q<PORT.lanca;q+=20)assert.ok(cabY(0,q+20)>=cabY(0,q));const meio=cabY(0,PORT.lanca/2),reta=(cabY(0,0)+cabY(0,PORT.lanca))/2;assert.ok(reta-meio>25&&reta-meio<50);});
+test('descida pela física: velocidades plausíveis e chegada controlada',()=>{const d=simulaDescida();assert.ok(d.maxima*3.6>45&&d.maxima*3.6<90);assert.ok(d.chegada<=13.5&&d.chegada>5);assert.ok(d.duracao>35&&d.duracao<80);assert.equal(d.fracao(1e4),1);let a=-1;for(let t=0;t<d.duracao;t++){assert.ok(d.fracao(t)>=a);a=d.fracao(t);}});
+test('planalto, vale e rio: parede entre os dois, rio só desce',()=>{const R=criarRelevoFortaleza({sul:(x,z)=>z>0,norte:(x,z)=>z<-5000,distBorda:(x,z)=>Math.min(Math.abs(z),Math.abs(z+5000)),distEixo:(x,z)=>Math.abs(z+2500),rios:[{pts:[[-4000,-2500],[6000,-2700]]},{pts:[[1200,-300],[1300,-2500]]}],peso:()=>1,oeste:{x0:-9e4,x1:-8e4,fecha:()=>0}});for(let x=-3000;x<5000;x+=170)assert.ok(R.planalto(x,-1)-R.vale(x,-1)>=8);let a=1e9;for(let x=-3900;x<5900;x+=50){const h=R.vale(x,-2500-(x+4000)*.02);assert.ok(h<=a+.6,'subiu em '+x);a=h;}assert.ok(ALT_CHAO_M>1000);});

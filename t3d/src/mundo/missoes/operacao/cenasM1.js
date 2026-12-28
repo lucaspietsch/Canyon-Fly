@@ -1,3 +1,4 @@
+import { simulaDescida } from "../../tirolesa-fisica.js";
 import { PORT } from "../../../portico.js";
 import { U } from "../../config.js";
 import { PROCEDIMENTOS, BRIEFING, ITENS_DUPLA, RECEBIMENTO_LEGENDAS, VENTO_TABELA, CHECKLISTS } from "../../../../../data/missoes/procedimentos.js";
@@ -11,10 +12,6 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
-/* velocidade ao longo da descida (a mesma curva do jogo): acelera no começo, perde um pouco no final */
-const vel = (t) => clamp(t / .2, 0, 1) * (1 - .22 * ease((t - .72) / .28));
-const VTOT = (() => { let s = 0; for(let i = 0; i < 200; i++) s += vel(i / 200) / 200; return s; })();
-
 export function registraCenasM1(O){
   const { M, D, UI, W, reg } = O, G = () => M.H.jogo, A = () => G().atores, cen = M.cen;
   const LX = PORT.lanca;
@@ -26,13 +23,13 @@ export function registraCenasM1(O){
   const cliOpc = () => ({ ...C.cliente });
 
   /* ---------- movimento do cliente na descida (curva do jogo) ---------- */
-  function descida(X, { via = C.via, dur = C.descidaSegundos, tras = false, comemora = false, foto = false, xFim = 90 }){
+  function descida(X, { via = C.via, tras = false, comemora = false, foto = false, xFim = 90 }){
     const cli = cliOpc(), Dd = { via, t: 0, uau: 0, cli, tras, comemora: false, xFim, recua: 0, corte: true };
-    const comprimento = (LX + 3 - Dd.xFim) / U;                                   // m
-    let tn = 0, cum = 0; const out = { fim: false, metros: 0, vkmh: 0 };
+    const fis = simulaDescida(LX + 3, Dd.xFim), comprimento = fis.comprimento;              // m · física: gravidade, atrito e ar ao longo da catenária
+    let tn = 0, cum = 0, s = 0; const out = { fim: false, metros: 0, vkmh: 0 };
     D.roda((dt, t) => {
-      tn += dt / dur; const v = vel(clamp(tn, 0, 1)); cum = Math.min(1, cum + v * dt / dur / VTOT); Dd.t = .86 * cum;
-      out.metros = comprimento * cum; out.vkmh = v * 35; Dd.uau = clamp(tn * 1.8, 0, 1) * (1 - ease((tn - .85) / .15));
+      s += dt; tn = s / fis.duracao; cum = fis.fracao(s); const vm = fis.velocidade(s), v = vm / fis.maxima; Dd.t = .86 * cum; Dd.kmh = vm * 3.6;
+      out.metros = comprimento * cum; out.vkmh = vm * 3.6; Dd.uau = clamp(tn * 1.8, 0, 1) * (1 - ease((tn - .85) / .15));
       Dd.corte = false; if(comemora && out.metros > C.comemoraAposM && v > .55) Dd.comemora = true;
       if(tn > 0 && cum >= 0.995) out.fim = true;
       G().descida({ t, D: Dd });

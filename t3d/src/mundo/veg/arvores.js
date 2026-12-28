@@ -96,7 +96,7 @@ export function criarArvores(M, base, vento){
         const dTf = distTurf(x, z), t = Math.min(1, d / rinU), manchas = vn(x / (70 * U / 2.94), z / (70 * U / 2.94), 5), clareira = vn(x / (28 * U), z / (28 * U), 9) < .17;
         if(clareira && !o.denso) continue; if(fo && (Math.hypot(x - fo[0], z - fo[1]) > RD || Math.hypot(x - fo[0], z - fo[1]) < 16 * U)) continue;                // clareira de 16 m onde o jogador chega (e onde fica o portal de volta)
         let p = (baixa ? .5 : .62) * (.65 + .9 * manchas) * (t < .12 ? .55 : 1) * FATOR; if(o.denso) p = Math.min(.95, p * 1.3 + .25); if(r1 > p) continue;
-        if(!o.denso && !base.livreBase(x, z, 6)) continue; const dT = base.distTrilha(x, z); if(dT < 7 * U / 2.94 * 2.0) continue; if(base.naAgua(x, z) || base.excluir.some(f => f(x, z))) continue;
+        if(!o.denso && !base.livreBase(x, z, 6)) continue; if((M.cen.folgaCabo?.(x, z) ?? 1e9) < 36 * U) continue; const dT = base.distTrilha(x, z); if(dT < 7 * U / 2.94 * 2.0) continue; if(base.naAgua(x, z) || base.excluir.some(f => f(x, z))) continue;
         /* porte por camada: do centro (t alto) para a borda (t baixo) */
         const r = hash(cx, cz, 41 + pi); let esp;
         if(!baixa){ if(t > .6) esp = r < .25 ? "araucaria" : r < .70 ? "folhosa" : r < .94 ? (r < .82 ? "medio" : "podocarpo") : "pequeno"; else if(t > .28) esp = r < .12 ? "araucaria" : r < .36 ? "folhosa" : r < .55 ? "medio" : r < .6 ? "podocarpo" : r < .84 ? "pequeno" : "arbusto"; else esp = r < .02 ? "folhosa" : r < .12 ? "medio" : r < .32 ? "pequeno" : "arbusto"; }

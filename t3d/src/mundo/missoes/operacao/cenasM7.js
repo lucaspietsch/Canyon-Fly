@@ -108,7 +108,7 @@ export function registraCenasM7(O){
         /* 2 · descida: câmera de trás acompanha (cinema), comemora depois de ~30 m */
         D.mundoDesliga(); D.cinemaOn(); G().papelOp6(thay);
         X.msg("tirolesa", "Cliente " + (k + 1) + " lançado na Via " + via);
-        const longo = tipo === "moderada", d = m1.descida(X, { via, tras: true, comemora: tipo === "normal", xFim: longo ? 900 : 90, dur: C.descidaSegundos * (longo ? .55 : 1) });
+        const longo = tipo === "moderada", d = m1.descida(X, { via, tras: true, comemora: tipo === "normal", xFim: longo ? 900 : 90 });
         await X.esperaCond(() => d.fim, 240);
         D.cinemaOff(); G().papelOp6(thay);
         /* 3 · de volta ao deck do lançamento: a equipe do recebimento trabalha lá longe */

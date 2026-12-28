@@ -1,0 +1,13 @@
+{
+ "lat0": -29.012257781224445,
+ "lon0": -49.945,
+ "dlat": 0.0002777777777777778,
+ "dlon": 0.0002777777777777778,
+ "nx": 118,
+ "nz": 322,
+ "escala": 10,
+ "min": 88.4,
+ "max": 1121.4,
+ "fonte": "Copernicus DEM GLO-30",
+ "nota": "só completa a leste a janela do Fortaleza; linha 0 = norte"
+}

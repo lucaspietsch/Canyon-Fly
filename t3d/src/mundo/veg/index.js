@@ -10,6 +10,7 @@ import { qualidade } from "../config.js";
 /* VEGETAÇÃO: orquestra capim, samambaias/xaxins e árvores em camadas a partir das áreas do KML (mata, mata mediana/baixa, turfeira). */
 export function criarVegetacao(M, vento){
   const t0 = performance.now(), base = criarBase(M), Q = qualidade();
+  { const D = M.cen.lancamento?.deck; if(D) base.excluir.push((x, z) => x > D.x0 - 2 && x < D.x1 + 2 && z > D.z0 - 2 && z < D.z1 + 2); }          // o deck do lançamento não tem capim atravessando as tábuas
   base.excluir.push((x, z) => !!M.estrada && M.estrada.ocupa(x, z));                                   // nada cresce na pista, no acostamento nem no talude
   const t1 = performance.now(); const capim = criarCapim(M, base, vento);
   const t2 = performance.now(); const arvores = criarArvores(M, base, vento); const t3 = performance.now();

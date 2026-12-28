@@ -13,6 +13,8 @@ Todo o visual do plano "cinema" é gerado por código, sem arquivos de terceiros
 | Névoa física, névoa de vale e água | Shaders próprios (`mundo/visual/atmosfera-cinema.js`) | Próprio |
 | Paredões de basalto (malha, material, tálus e plantas) | Gerado por código (`mundo/terreno/paredao-basalto.js`) a partir das bordas KML e das altitudes do DEM | Próprio |
 | Traçado do rio do cânion e quedas-d'água | Drenagem D8 calculada por `tools/drenagem_itaimbezinho.py` sobre SRTM 30 m (tiles Terrarium, AWS Open Data) | SRTM: domínio público (NASA/USGS); tiles: Mapzen/Tilezen, com atribuição |
+| Relevo a leste do Fortaleza (`data/terrain/fortaleza-leste.*`), onde o SRTM do projeto não cobre | Copernicus DEM GLO-30 (AWS Open Data), recortado por `tools/gera_relevo_fortaleza.py` | Licença Copernicus DEM (uso livre com atribuição): © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved |
+| Relevo do Cânion Fortaleza no jogo (`t3d/src/mundo/dados/relevo-fortaleza.js`) | Amostrado do DEM do projeto por `tools/gera_relevo_fortaleza.py` | SRTM (domínio público) + Copernicus (linha acima) |
 | Personagem Pit (corpo, roupa, relevo e animações) | Gerado por código em `tools/pit-modelo` → `assets/personagens/pit.glb`. Ferramentas: glTF-Transform e meshoptimizer (MIT), só no gerador | Próprio |
 | Terreno, rocha e capim | Shaders próprios (`mundo/visual/terreno-cinema.js`) | Próprio |
 | Manequim de teste com esqueleto (`assets/personagens/teste/manequim.glb`) | Gerado por código (`tools/manequim-glb/gera.html`), só para `?glbteste=1` | Próprio |

@@ -1,7 +1,7 @@
 import {geometriaAndorinhaVoo} from './andorinha-visual.js';
 import { InstancedMesh, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, MeshStandardMaterial, DoubleSide, DynamicDrawUsage } from "three";
 import { U, ANDORINHAS as C, qualidade } from "../config.js";
-import { PORT, Y_COMUM } from "../../portico.js";
+import { PORT, Y_COMUM, DY_LANCA } from "../../portico.js";
 
 /* ============================================================================================================
    ANDORINHAS: revoada de ~300 boids no vão do cânion.
@@ -19,7 +19,7 @@ export function criarAndorinhas(M){
   const { cen } = M, Q = qualidade(), N = Math.round(C.quantidade * Math.min(1, Q.aves));
   const S = { t: 0, presenca: 0, alvo: 0, fim: 0, grupoT: 0, junto: false, ondaT: rnd(...C.ondaCada), onda: null, ultSom: 0 };
   /* eixo dos cabos (u): do pórtico ao lançamento, na altura dos cabos */
-  const A = [PORT.x, Y_COMUM, (PORT.z7 + PORT.zs[0]) / 2], B = [PORT.lanca, 1, (PORT.z7 + PORT.zs[0]) / 2], AB = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = AB[0] * AB[0] + AB[1] * AB[1] + AB[2] * AB[2];
+  const A = [PORT.x, Y_COMUM, (PORT.z7 + PORT.zs[0]) / 2], B = [PORT.lanca, 1 + DY_LANCA, (PORT.z7 + PORT.zs[0]) / 2], AB = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = AB[0] * AB[0] + AB[1] * AB[1] + AB[2] * AB[2];
   const dMin = C.cabosMin * U, dMax = C.cabosMax * U, dMed = (dMin + dMax) / 2;
   function distCabos(x, y, z, out){ let t = ((x - A[0]) * AB[0] + (y - A[1]) * AB[1] + (z - A[2]) * AB[2]) / L2; t = cl(t, .02, .98); const px = A[0] + AB[0] * t, py = A[1] + AB[1] * t, pz = A[2] + AB[2] * t, dx = x - px, dy = y - py, dz = z - pz, d = Math.hypot(dx, dy, dz) || 1; if(out){ out[0] = dx / d; out[1] = dy / d; out[2] = dz / d; out[3] = px; out[4] = py; out[5] = pz; } return d; }
 

@@ -2,7 +2,7 @@ import { personalizaKrig } from "./mundo/personagens/krig-visual.js";
 import { Group, Mesh, CylinderGeometry, TorusGeometry, BoxGeometry, SphereGeometry, Vector3, Quaternion, MathUtils } from "three";
 import { mat, NIVEL } from "./lib.js";
 import { camera360, cadeirinhaZip } from "./midia.js";
-import { PORT, cabY } from "./portico.js";
+import { PORT, cabY, DY_LANCA } from "./portico.js";
 import { escadaAluminio } from "./plataforma.js";
 
 /* ============================================================================================================
@@ -16,7 +16,7 @@ import { escadaAluminio } from "./plataforma.js";
 const VIAS = { 1: [0, 1], 3: [2, 3], 5: [4, 5] };
 const Y = new Vector3(0, 1, 0), v1 = new Vector3(), v2 = new Vector3();
 const LX = PORT.lanca;                                  // x do lançamento
-const DECK_REC = NIVEL.DECK, DECK_LAN = NIVEL.CHAO + .35;
+const DECK_REC = NIVEL.DECK, DECK_LAN = NIVEL.CHAO + DY_LANCA + .35;
 const clamp = MathUtils.clamp, lerp = MathUtils.lerp;
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
@@ -180,7 +180,7 @@ export function criarJogo3D({ ag, cam, renderer, pessoa3d, M, pele, equipe, lanc
     ator(op.coord, LP + 4, DECK_LAN, 44, -Math.PI / 2 - .3, "radio");
     ator(op.op8, LP + 7, DECK_LAN, 30, -Math.PI / 2 - .2, "idle");
   };
-  const camLancamento = (z = ZMEIO, d = -30, alt = -0.2) => camPara([LX - d, alt, z - 4], [LX - 90, -1.0, z], 46, false, .1);
+  const camLancamento = (z = ZMEIO, d = -30, alt = -0.2) => camPara([LX - d, DY_LANCA + alt, z - 4], [LX - 90, DY_LANCA - 1.0, z], 46, false, .1);
 
   const API = {
     pronto: true,
@@ -189,7 +189,7 @@ export function criarJogo3D({ ag, cam, renderer, pessoa3d, M, pele, equipe, lanc
       clima("poente"); esc(); T.visible = true; if(trolleyModo) trolleyModo(true); lona.visible = false; epi(epiTodo);
       equipeLancamento(t, null); lanFila(3);
       ator(cliente, LP + 2, DECK_LAN, ZMEIO - 6, -Math.PI / 2 + .3, "idle"); epi(epiTodo);
-      const a = t * .06; camPara([LX + 30 + Math.sin(a) * 2, 0.5, ZMEIO - 8.5 + Math.cos(a) * 5], [LX - 70, -1.0, ZMEIO], 48, false, .08);
+      const a = t * .06; camPara([LX + 30 + Math.sin(a) * 2, DY_LANCA + 0.5, ZMEIO - 8.5 + Math.cos(a) * 5], [LX - 70, DY_LANCA - 1.0, ZMEIO], 48, false, .08);
     },
     /* a plataforma e o checklist: cliente espera fora dos cabos e só se aproxima totalmente equipado */
     plataforma(o){
@@ -212,7 +212,7 @@ export function criarJogo3D({ ag, cam, renderer, pessoa3d, M, pele, equipe, lanc
       capCli.color.set(D.cli.capaceteCor || "#F2F6FF"); av.scale.setScalar(.92 * (D.cli.escala || 1)); epi(epiTodo);
       const bal = Math.sin(o.t * 1.4) * .05, py = yC - 4.7;
       penduraCliente(x, z, yC, -Math.PI / 2 + bal, D.comemora ? "comemora" : "sentado", o.t);
-      if(D.tras){ camPara([x + 9 + (D.recua || 0), py + 3.4 + Math.sin(o.t * .8) * .25, z + Math.sin(o.t * .6) * .8], [x - 14, py + 1.0, z], 62, !!D.corte, 0); return; }
+      if(D.tras){ camPara([x + 9 + (D.recua || 0), py + 3.4 + Math.sin(o.t * .8) * .25, z + Math.sin(o.t * .6) * .8], [x - 14, py - .6, z], 60 + Math.min(12, (D.kmh || 0) * .18), !!D.corte, 0); return; }
       const u = D.uau || 0, ahead = 5.4 + u * .8 + Math.sin(o.t * 1.1) * .25, up = 3.6 + Math.sin(o.t * .9) * .3;
       camPara([x - ahead, py + up, z + Math.sin(o.t * .7) * .6], [x, py + 2.2, z], 100, true, 0);
     },
@@ -332,7 +332,7 @@ export function criarJogo3D({ ag, cam, renderer, pessoa3d, M, pele, equipe, lanc
     extSimples: () => API.extSimples({ E: { sc: { pul0: true, pul: .5, cli: 0 }, def: { passos: [{ tipo: "puxar" }] }, i: 0 }, D: { via: 3, cli: { capaceteCor: "#F2F6FF", escala: 1 } } }),
     extModerada: () => API.extModerada({ E: { sc: { res0: true, res: .6, back: 0 } }, D: { via: 3, cli: { capaceteCor: "#F2F6FF", escala: 1 } } })
   };
-  alvoAtual.set(LX - 70, 0, ZMEIO);
+  alvoAtual.set(LX - 70, DY_LANCA, ZMEIO);
   /* fora do jogo (cenário/editor): equipe do recebimento junto ao deck, equipe do lançamento no deck do outro lado */
   escondeTodos();
   const FIXOS = [[renato, 14, DECK_REC, 2, Math.PI / 2 - .6, "Renato"], [marcos, 22, DECK_REC, 20, -Math.PI / 2 + .6, "Marcos"], [krig, LP + 4, DECK_LAN, 44, -Math.PI / 2 - .3, "Krig"], [carlos, LP + 4, DECK_LAN, 4, -Math.PI / 2 + .3, "Carlos"]];

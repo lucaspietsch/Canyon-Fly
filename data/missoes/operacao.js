@@ -11,7 +11,7 @@ export const OPERACAO = {
   /* pontos da inspeção diária (missão 4) no deck do recebimento (unidades do mundo) */
   pontos: { clips: { x: -30, z: 25 }, inclinometro: { x: -10, z: 25 }, trolley: { x: 0, z: 5 }, equipamentos: { x: 20, z: 30 }, liberar: { x: -9, z: 0 } },
   via: 3,                                   // via usada nos clientes das missões (1, 3 ou 5)
-  descidaSegundos: 42,                      // duração da descida (cena), em segundos reais
+  // a duração da descida vem da física do cabo (t3d/src/mundo/tirolesa-fisica.js)
   comemoraAposM: 30,                        // m: o cliente comemora levantando os braços depois de se afastar disto e ganhar velocidade
   setasAlcanceM: 720,                       // as setas sobre a equipe do recebimento aparecem a esta distância (tamanho constante na tela)
   cliente: { capaceteCor: "#4DA3FF", escala: 1, pesoKg: 74, mochilaKg: 3 },
