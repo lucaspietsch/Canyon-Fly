@@ -162,7 +162,7 @@ export function criarJogo3D({ ag, cam, renderer, pessoa3d, M, pele, equipe, lanc
   function aplicaCamera(dt){
     if(MODO.mundo) return;
     const k = C.snap ? 1 : Math.min(1, dt * 3.2);
-    cam.position.lerp(C.p, k); alvoAtual.lerp(C.a, k); C.snap = false; cam.lookAt(alvoAtual); if(ceu) ceu.position.set(cam.position.x, 0, cam.position.z);
+    cam.position.lerp(C.p, k); alvoAtual.lerp(C.a, k); C.snap = false; cam.lookAt(alvoAtual); if(ceu) ceu.position.set(cam.position.x, Math.min(0, cam.position.y - cen.campo.chao - 60), cam.position.z);
     if(Math.abs(cam.fov - C.fov) > .05){ cam.fov = lerp(cam.fov, C.fov, k); }
     const w = renderer.domElement.clientWidth || 1, h = renderer.domElement.clientHeight || 1;
     cam.setViewOffset(w, h, 0, h * C.off, w, h); cam.updateProjectionMatrix();

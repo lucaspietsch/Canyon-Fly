@@ -32,11 +32,13 @@ export function criarCidade(M){
 
   /* ---------- relevo ---------- */
   /* elevação do terreno urbano: DEM real (média de 5 pontos = suave) relativa à altitude de referência da estrada; sem DEM, só a ondulação suave da estrada */
-  const elevBruta = (x, z) => { const D = M.dem && M.dem.pronto ? M.dem : null, E = M.estrada; if(D && E.S.altRef !== undefined){ const T = Z.Tde(x, z), a = (dx, dz) => D.altReal(x - T[0] + dx, z - T[1] + dz); return ((a(0, 0) * 2 + a(45, 0) + a(-45, 0) + a(0, 45) + a(0, -45)) / 6 - E.S.altRef) * U * CD.escalaVertical; } return E.onda(x, z) * .5; };
+  const elevBruta = (x, z) => { const D = M.dem && M.dem.pronto ? M.dem : null, E = M.estrada; if(D && E.S.altRef !== undefined){ const T = Z.Tde(x, z), a = (dx, dz) => (D.altRealVizinha || D.altReal)(x - T[0] + dx, z - T[1] + dz); return ((a(0, 0) * 2 + a(45, 0) + a(-45, 0) + a(0, 45) + a(0, -45)) / 6 - E.S.altRef) * U * CD.escalaVertical; } return E.onda(x, z) * .5; };
+  /* distância até o contorno (0 dentro): o platô da fábrica segue o polígono do KML; o círculo que o envolvia achatava metade da Vila Ouro Verde */
+  const distPoli = (P, x, z) => { let dentro = false, m = Infinity; for(let i = 0, j = P.length - 1; i < P.length; j = i++){ const [ax, az] = P[i], [bx, bz] = P[j]; if((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) dentro = !dentro; const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(ax + dx * t - x, az + dz * t - z)); } return dentro ? 0 : m; };
   const correcao = () => 0;                                                                              // (a pista é que se funde ao terreno urbano nos últimos 2 km — ver estrada.calcPerfil)
   const ondaCid = (x, z) => { let v = elevBruta(x, z) + correcao(x, z);
     for(const u of Z.urbano){ if(u.pracaPoli||u.item?.regiao) continue; const L = C.praca.ladoM * U / 2, d = Math.max(Math.abs(x - u.praca[0]), Math.abs(z - u.praca[1])); if(d < L + 90){ const v0 = elevBruta(u.praca[0], u.praca[1]); v = v0 + (v - v0) * sst(L * .9, L + 90, d); } }       // praça provisória (sem polígono no KML)
-    for(const p of Z.platos){ const d = Math.hypot(x - p.c[0], z - p.c[1]); if(d < p.R + p.borda){ if(p.y === undefined) p.y = elevBruta(p.c[0], p.c[1]); v = p.y + (v - p.y) * sst(p.R, p.R + p.borda, d); } }       // platôs da praça e da fábrica (polígonos do KML)
+    for(const p of Z.platos){ const d = Math.hypot(x - p.c[0], z - p.c[1]); if(d < p.R + p.borda){ if(p.y === undefined) p.y = elevBruta(p.c[0], p.c[1]); v = p.y + (v - p.y) * (p.poli ? sst(p.pad, p.pad + p.borda, distPoli(p.poli, x, z)) : sst(p.R, p.R + p.borda, d)); } }       // platôs da praça e da fábrica (polígonos do KML)
     return v; };       // aplaina em volta
   function peso(x, z){ const u = Z.urbanoEm(x, z, C.margemU); if(!u) return 0; const b = u.bb, dx = Math.max(b[0] - x, 0, x - b[1]), dz = Math.max(b[2] - z, 0, z - b[3]), d = Math.hypot(dx, dz); return 1 - sst(0, C.margemU, d); }
   const rel = (x, z) => { const w = peso(x, z); return w > 0 ? ondaCid(x, z) : 0; };
@@ -125,5 +127,5 @@ export function criarCidade(M){
   function* preparaTemporal(J){for(const u of Z.urbano){const b=u.bb,d=Math.hypot(Math.max(b[0]-J.x,0,J.x-b[1]),Math.max(b[2]-J.z,0,J.z-b[3]));if(d>=C.cargaU)continue;yield {fase:'terreno-chegada',nome:u.nome};let g=S.zonas.get(u.nome);if(!g){g=constroi(u);S.zonas.set(u.nome,g);grupo.add(g);}g.visible=true;}}
   const pontosHorizonte = () => { const L = []; Z.urbano.forEach(u => { u.poli.forEach((p, i) => { if(i % 2 === 0) L.push([p[0], p[1], elevBruta(p[0], p[1])]); }); L.push([u.centro[0], u.centro[1], elevBruta(u.centro[0], u.centro[1])]); }); return L; };
   const destino = (u) => [u.praca[0], u.praca[1] - 0];
-  return { tick, refaz, preparaTemporal, rel, peso, elevBruta, pontosHorizonte, destino, info: () => "Cidade: " + Z.urbano.map(u => u.nome + (S.zonas.has(u.nome) ? " (carregada)" : "")).join(" · "), S };
+  return { onda: ondaCid, tick, refaz, preparaTemporal, rel, peso, elevBruta, pontosHorizonte, destino, info: () => "Cidade: " + Z.urbano.map(u => u.nome + (S.zonas.has(u.nome) ? " (carregada)" : "")).join(" · "), S };
 }

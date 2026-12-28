@@ -48,7 +48,7 @@ export const NIVEIS_VISUAIS = {
       ligado: true,                // névoa física em todos os materiais (substitui a névoa simples; a das lendas não muda)
       aereaPorKm: .08,             // perspectiva aérea: fração de "ar" acumulada por km (montanhas ao longe clareiam/azulam)
       mie: .25, mieExpoente: 8,    // brilho dourado do ar olhando para o lado do sol (raios de sol sutis)
-      vale: { densidadePorKm: .9, alturaEscalaM: 160, altitudeFundoM: 450, cor: [.78, .84, .9] }   // umidade no fundo do cânion: cai pela metade a cada ~110 m acima
+      vale: { densidadePorKm: .9, alturaEscalaM: 160, altitudeFundoM: 450, litoral: { fator: .06, abaixoM: 110, normalM: 280 }, cor: [.78, .84, .9] }   // litoral: abaixo de abaixoM a névoa cai para `fator`; acima de normalM vale inteira · umidade no fundo do cânion: cai pela metade a cada ~110 m acima
     },
     agua: {
       ligado: true,                // água com Fresnel, cor pela profundidade, ondas e espuma (rios com atributo cfFluxo)
@@ -105,7 +105,7 @@ export const NIVEIS_VISUAIS = {
     sol: 1.3,
     cor: { solDourado: .85, altDouradoGraus: 45, sombraAzulada: .6 },
     oclusao: { gtao: false, raioM: 1.8, intensidade: .7, resolucao: .5, amostras: 12, alcanceM: 150, contato: true, contatoRaioM: .6, contatoOpacidade: .5 },
-    atmosfera: { ligado: true, aereaPorKm: .09, mie: .3, mieExpoente: 8, vale: { densidadePorKm: 1, alturaEscalaM: 160, altitudeFundoM: 450, cor: [.78, .84, .9] } },
+    atmosfera: { ligado: true, aereaPorKm: .09, mie: .3, mieExpoente: 8, vale: { densidadePorKm: 1, alturaEscalaM: 160, altitudeFundoM: 450, litoral: { fator: .06, abaixoM: 110, normalM: 280 }, cor: [.78, .84, .9] } },
     agua: { ligado: true, corFundo: [.025, .09, .085], corRaso: [.17, .17, .12], ondas: .7, espuma: .9, velocidade: 1, opacidadeMin: .45 },
     sombras: { cascatas: 2, mapa: 1536, distanciaM: 260, suavidade: 1.4, suavidadePorCascata: [1, 3], transicaoSuave: false, casasProjetam: false },
     detalhe: { ligado: true, triplanar: false, escalaM: 2.2, forcaNormal: .22, variacaoRugosidade: .18, oclusao: .08 },
@@ -121,7 +121,7 @@ export const NIVEIS_VISUAIS = {
     sol: 1.35,
     cor: { solDourado: .9, altDouradoGraus: 45, sombraAzulada: .65 },
     oclusao: { gtao: true, raioM: 1.8, intensidade: .75, resolucao: .5, amostras: 12, alcanceM: 150, contato: true, contatoRaioM: .6, contatoOpacidade: .5 },
-    atmosfera: { ligado: true, aereaPorKm: .1, mie: .32, mieExpoente: 8, vale: { densidadePorKm: 1.1, alturaEscalaM: 160, altitudeFundoM: 450, cor: [.78, .84, .9] } },
+    atmosfera: { ligado: true, aereaPorKm: .1, mie: .32, mieExpoente: 8, vale: { densidadePorKm: 1.1, alturaEscalaM: 160, altitudeFundoM: 450, litoral: { fator: .06, abaixoM: 110, normalM: 280 }, cor: [.78, .84, .9] } },
     agua: { ligado: true, corFundo: [.025, .09, .085], corRaso: [.17, .17, .12], ondas: .8, espuma: 1, velocidade: 1, opacidadeMin: .42 },
     sombras: { cascatas: 3, mapa: 2048, distanciaM: 520, suavidade: 1.4, suavidadePorCascata: [.8, 2.2, 4.5], transicaoSuave: false, casasProjetam: true },
     detalhe: { ligado: true, triplanar: true, escalaM: 2.2, forcaNormal: .28, variacaoRugosidade: .22, oclusao: .1 },

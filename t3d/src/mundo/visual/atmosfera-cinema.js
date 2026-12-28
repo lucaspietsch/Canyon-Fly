@@ -119,10 +119,11 @@ export function criarAtmosferaCinema(M, luzes){
     } });
 
   const cor = new Color();
-  function tick(dt){
+  function tick(dt, J){
     UNI.caT.value = (UNI.caT.value + dt) % 3600;
     const Z = M.zonas;
     if(Z && Z.altitudeM){ const a0 = Z.altitudeM(0), a1 = Z.altitudeM(100 * U); if(Number.isFinite(a0) && Number.isFinite(a1)) UNI.caAlt.value.set(a0, (a1 - a0) / (100 * U)); }
+    { const y = J?.y, L = A.vale.litoral; if(L && Number.isFinite(y)){ const h = UNI.caAlt.value.x + y * UNI.caAlt.value.y, k = Math.max(0, Math.min(1, (h - L.abaixoM) / (L.normalM - L.abaixoM))); UNI.caVale.value.x = A.vale.densidadePorKm * (L.fator + (1 - L.fator) * k * k * (3 - 2 * k)); } }   // no litoral (Praia Grande, Jacinto Machado) a névoa do vale afina
     const E = M.ciclo?.estado; if(E && E.sunDir){ UNI.caSol.value.copy(E.sunDir).normalize();
       const k = Math.max(0, Math.min(1, (E.sunDir.y + .03) * 6)); cor.copy(luzes.sol.color).multiplyScalar(k * .55); UNI.caSolCor.value.copy(cor); }
   }

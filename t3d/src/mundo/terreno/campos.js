@@ -25,12 +25,25 @@ export function criarCampos(M){
  const FIEIS=[...(M.cen.campo.janelas||[]),...BORDAS_ITAIMBEZINHO.map(b=>{const P=b.coordenadas.map(([lo,la])=>latLonParaMundo(la,lo)),X=P.map(p=>p[0]),Z=P.map(p=>p[1]);return [Math.min(...X),Math.max(...X),Math.min(...Z),Math.max(...Z)];})];
  function ligacao(x,z){let a=Infinity,b=Infinity;for(const c of FIEIS)a=Math.min(a,distCaixa(x,z,c));if(a<=0)return 0;for(const u of M.zonas.urbano)b=Math.min(b,distCaixa(x,z,u.bb));return b===Infinity?0:suaviza((a/(a+b)-.35)/.4);}
  function baseReal(x,z){if(!Number.isFinite(M.estrada.S.altRef))return orig.relevo(x,z);
-  const k=ligacao(x,z),T=k>0&&M.zonas.Tde(x,z)||[0,0];if(k<=0)return baseEm(x,z);const d=baseEm(x-T[0],z-T[1]);return k>=1?d:baseEm(x,z)*(1-k)+d*k;
+  const k=ligacao(x,z);if(k<=0)return baseEm(x,z);const d=baseUrbana(x,z);return k>=1?d:baseEm(x,z)*(1-k)+d*k;
+ }
+ /* cada município ou grupo de vilas tem o próprio deslocamento: entre eles o relevo passa de um para o outro pela distância (antes trocava de uma vez e abria um degrau na divisa) */
+ let grupos=null,nGrupos=-1;
+ function baseUrbana(x,z){const V=M.zonas.urbano;if(nGrupos!==V.length){const m=new Map();for(const u of V){const T=u.T||[0,0],c=Math.round(T[0])+','+Math.round(T[1]);if(!m.has(c))m.set(c,{T,bbs:[]});m.get(c).bbs.push(u.bb);}grupos=[...m.values()];nGrupos=V.length;}
+  if(!grupos.length)return baseEm(x,z);let menor=Infinity;const D=grupos.map(q=>{const d=Math.min(...q.bbs.map(b=>distCaixa(x,z,b)));menor=Math.min(menor,d);return d;});if(menor<=0){const q=grupos[D.indexOf(menor)];return baseEm(x-q.T[0],z-q.T[1]);}
+  let soma=0,pesos=0;grupos.forEach((q,i)=>{const w=suaviza(((menor/D[i])**2-.03)/.97);if(w<=0)return;soma+=baseEm(x-q.T[0],z-q.T[1])*w;pesos+=w;});return soma/pesos;
  }
  function baseEm(rx,rz){const D=M.dem;
   const a=(dx,dz)=>(D.altRealVizinha||D.altReal)(rx+dx,rz+dz),r=75*U;return((a(0,0)*2+a(r,0)+a(-r,0)+a(0,r)+a(0,-r))/6-M.estrada.S.altRef)*U+M.cen.campo.chao;
  }
- function analitica(x,z,w=peso(x,z)){if(w<=0)return orig.chao(x,z,1e9);const b=baseReal(x,z)+cochilhaCampo(x,z);if(w===1)return b;const a=M.cen.campo.emendaFora?.(x,z)??orig.relevo(x,z);return a+(b-a)*w;}
+ /* altura de onde o campo parte, na faixa de 180 m em volta de cada vizinho: a do próprio vizinho na divisa (cânion, cidade ou estrada), pesada pela distância */
+ function emenda(x,z){const F=180*U;let soma=0,pesos=0;const junta=(h,d)=>{if(d>=F||!Number.isFinite(h))return;const w=((F-d)/(d+U))**2;soma+=h*w;pesos+=w;};
+  const dp=distParque(x,z);if(dp<F)junta(M.cen.campo.emendaFora?.(x,z)??orig.relevo(x,z),dp);
+  if(M.cidade?.onda)for(const u of M.zonas.urbano){const b=u.bb,d=distCaixa(x,z,b);if(d<F)junta(M.cen.campo.chao+M.cidade.onda(Math.max(b[0],Math.min(b[1],x)),Math.max(b[2],Math.min(b[3],z))),d);}
+  const q=M.estrada.proximo(x,z);if(q)junta(orig.relevo(x,z),Math.max(0,q.d-M.estrada.CW-M.estrada.BORDA));
+  return pesos>0?soma/pesos:orig.relevo(x,z);
+ }
+ function analitica(x,z,w=peso(x,z)){if(w<=0)return orig.chao(x,z,1e9);const b=baseReal(x,z)+cochilhaCampo(x,z);if(w===1)return b;return emenda(x,z)*(1-w)+b*w;}
  function altura(x,z){if(peso(x,z)<=0)return null;const a=S.vivos.get(Math.floor(x/TAM)+','+Math.floor(z/TAM));return a?a.userData.grade.piso(x,z):analitica(x,z);}
  M.cen.relevo=(x,z)=>altura(x,z)??orig.relevo(x,z);
  M.cen.chao=(x,z,y=1e9)=>{let h=altura(x,z);if(h===null)return orig.chao(x,z,y);const fixo=M.cen.pisoEstrutural?.(x,z,y);if(fixo!==null&&fixo!==undefined&&fixo<=y+7)h=Math.max(h,fixo);for(const f of M.cen.extraChao.superficies||[])if(f.pisoFixo){const v=f(x,z,y);if(v!==null&&v!==undefined&&v<=y+7)h=Math.max(h,v);}return h;};

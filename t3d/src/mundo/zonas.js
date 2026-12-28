@@ -52,7 +52,7 @@ export function criarZonas(M){
     });
     /* platôs: terreno plano sob a praça e a fábrica (o relevo da cidade se funde a eles) */
     S.platos = []; const circ = (P) => { const c = centro(P); return { c, R: Math.max(...P.map(p => Math.hypot(p[0] - c[0], p[1] - c[1]))) }; };
-    K.S.poligonos.filter(e => e.tipo === "praca" || e.tipo === "fabrica").forEach(e => { const P = e.mundoPts, o = circ(P); S.platos.push({ c: o.c, R: o.R + (e.tipo === "praca" ? 130 : 60), borda: e.tipo === "praca" ? 110 : 180, y: undefined, tipo: e.tipo }); });
+    K.S.poligonos.filter(e => e.tipo === "praca" || e.tipo === "fabrica").forEach(e => { const P = e.mundoPts, o = circ(P); S.platos.push({ c: o.c, R: o.R + (e.tipo === "praca" ? 130 : 60), borda: e.tipo === "praca" ? 110 : 180, y: undefined, tipo: e.tipo, poli: e.tipo === "fabrica" ? P : null, pad: 60 }); });
     M.estrada.aplicaDEM();                                                                              // refaz perfil e malha da pista com o terreno urbano já conhecido (fusão nos trechos de cidade/complexo)
     S.urbano.sort((a, b) => (a.bb[1] - a.bb[0]) * (a.bb[3] - a.bb[2]) - (b.bb[1] - b.bb[0]) * (b.bb[3] - b.bb[2]));            // o menor polígono que contém o ponto vence (Ouro Verde dentro do parque industrial)
     ouvintes.forEach(f => { try{ f(S); }catch(err){ console.warn("zonas:", err); } });

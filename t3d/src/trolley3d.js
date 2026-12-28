@@ -1023,7 +1023,7 @@ export function montar(el, opts = {}){
     if(opts.jogo3d && H.jogo) H.jogo.quadro(dtq, performance.now() / 1000); else if(andando()) andarMod.tick(dtq); else ctl.update();
     if(H.mundo) H.mundo.tick(dtq);
       if(H.cen && !andando() && !H.mundo?.congelado) H.cen.tick(dtq, 9999, 9999);
-      if(H.cen && H.cen.ceu) H.cen.ceu.position.set(cam.position.x, 0, cam.position.z);
+      if(H.cen && H.cen.ceu) H.cen.ceu.position.set(cam.position.x, Math.min(0, cam.position.y - H.cen.campo.chao - 60), cam.position.z);   // o horizonte desce junto: no fundo dos cânions e no litoral o céu ficava preso à altura do planalto
       if(H.jogo && !opts.jogo3d) H.jogo.rotulos();
       if(H.npcs && !H.mundo?.congelado){ H.tempoNpcs=(H.tempoNpcs||0)+dtq; const tn = H.tempoNpcs; H.npcs.forEach(p => { const s = Math.sin(tn * 1.3 + p.fase); p.tronco.scale.y = 1 + s * .008; p.cab.rotation.y = Math.sin(tn * .45 + p.fase) * .35; p.cab.rotation.x = Math.sin(tn * .7 + p.fase * 2) * .04; p.nome.rotation.y = Math.atan2(cam.position.x - p.av.position.x, cam.position.z - p.av.position.z) - p.av.rotation.y; }); }
     if(H.editor) H.editor.frame();
