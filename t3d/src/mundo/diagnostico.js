@@ -61,7 +61,7 @@ export function criarDiagnostico(M){
       "campos vivos " + a.camposVivos + "  fila " + a.camposFila + "\n" +
       "bordas vivas " + a.bordasVivos + "  fila " + a.bordasFila + "  cache " + a.bordasCache + "\n" +
       "Pit " + a.kmh + " km/h  altitude " + a.altM + " m\n" +
-      (M.luzCinema ? M.luzCinema.info() + "\n" : "") + (M.terrenoCinema && M.terrenoCinema.info() ? M.terrenoCinema.info() + "\n" : "") + (M.corte ? "corte por distância " + M.corte.S.cortados + "/" + M.corte.S.lista.length + (M.corte.S.fator < 1 ? " (×" + M.corte.S.fator + ")" : "") + "\n" : "") +
+      (M.luzCinema ? M.luzCinema.info() + "\n" : "") + (M.terrenoCinema && M.terrenoCinema.info() ? M.terrenoCinema.info() + "\n" : "") + (M.atmosferaCinema && M.atmosferaCinema.info() ? M.atmosferaCinema.info() + "\n" : "") + (M.corte ? "corte por distância " + M.corte.S.cortados + "/" + M.corte.S.lista.length + (M.corte.S.fator < 1 ? " (×" + M.corte.S.fator + ")" : "") + "\n" : "") +
       "zona " + a.zona + (S.voo ? "\nVOO AUTOMÁTICO " + Math.round(S.voo.restante) + " s" : "") +
       (S.erros ? "\nerros " + S.erros + (S.listaErros.length ? " · último: " + S.listaErros[S.listaErros.length - 1].origem + ": " + S.listaErros[S.listaErros.length - 1].msg.slice(0, 60) : "") : "") +
       (M.autosave && M.autosave.S.ultimo ? "\nsalvo há " + Math.round((Date.now() - M.autosave.S.ultimo) / 1000) + " s" : ""); }

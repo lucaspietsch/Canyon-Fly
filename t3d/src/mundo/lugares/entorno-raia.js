@@ -47,19 +47,19 @@ export function criarEntornoRaia(M, dados){
   /* as alturas do chão longe do jogador só existem quando ele chega perto: cada fita é feita em TRECHOS que reajustam a altura (reY) ao se aproximar */
   const trechos = [];
   function fita(L0, meia, dy, cor, opc = {}){ const mat = opc.mat || new MeshStandardMaterial({ color: cor, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6 }), N = 40;      // rente ao chão: o pé não afunda na faixa
-    for(let i0 = 0; i0 < L0.length - 1; i0 += N){ const L = L0.slice(i0, Math.min(L0.length, i0 + N + 1)), pos = [], uv = [], idx = [], xz = []; let acc = 0;
+    let acc0 = 0; for(let i0 = 0; i0 < L0.length - 1; i0 += N){ const L = L0.slice(i0, Math.min(L0.length, i0 + N + 1)), pos = [], uv = [], idx = [], xz = [], fl = []; let acc = 0;
       for(let i = 0; i < L.length; i++){ const gi = i0 + i, a = L0[Math.max(0, gi - 1)], b = L0[Math.min(L0.length - 1, gi + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l; if(i) acc += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]);
-        for(const s of [-1, 1]){ const x = L[i][0] + nx * meia * s, z = L[i][1] + nz * meia * s; pos.push(x, Y(x, z) + dy, z); xz.push([x, z]); uv.push(s < 0 ? 0 : 1, acc / (meia * 2)); }
+        for(const s of [-1, 1]){ const x = L[i][0] + nx * meia * s, z = L[i][1] + nz * meia * s; pos.push(x, Y(x, z) + dy, z); xz.push([x, z]); uv.push(s < 0 ? 0 : 1, acc / (meia * 2)); fl.push((acc0 + acc) / U, s < 0 ? 0 : 1); }
         if(i){ const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); } }
-      const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setAttribute("cfFluxo", new Float32BufferAttribute(fl, 2)); g.setIndex(idx); g.computeVertexNormals();
       const m = new Mesh(g, mat); m.receiveShadow = true; G.add(m); const c = L[Math.floor(L.length / 2)];
-      trechos.push({ m, xz, dy, cx: c[0], cz: c[1], reY(){ const P = g.attributes.position; let mud = 0; for(let k = 0; k < xz.length; k++){ const y = Y(xz[k][0], xz[k][1]) + dy; if(Math.abs(P.getY(k) - y) > .05) mud++; P.setY(k, y); } if(mud){ P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); } return mud; } }); }
+      trechos.push({ m, xz, dy, cx: c[0], cz: c[1], reY(){ const P = g.attributes.position; let mud = 0; for(let k = 0; k < xz.length; k++){ const y = Y(xz[k][0], xz[k][1]) + dy; if(Math.abs(P.getY(k) - y) > .05) mud++; P.setY(k, y); } if(mud){ P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); } return mud; } }); acc0 += acc; }
   }
   /* ---------- RIO SANTANA ---------- */
   const rioL = reamostra(chaikin(D.rio.map(W), 4), 8 * U), meiaRio = ENTORNO.larguraRioM * U / 2;
   /* nível da água: um pouco abaixo do menor relevo das margens em volta, sempre descendo no sentido da correnteza */
   /* (o nível da água acompanha o chão; ver fita) */
-  const aguaMat = new MeshStandardMaterial({ color: 0x3f5a52, roughness: .12, metalness: .35, transparent: true, opacity: .9 });
+  const aguaMat = new MeshStandardMaterial({ color: 0x3f5a52, roughness: .12, metalness: .35, transparent: true, opacity: .9 }); aguaMat.userData.agua = true;   // Etapa 3: água cinema
   /* o rio é cortado onde passa a RS-020: a estrada segue por cima (ponte) */
   const naPista = (x, z) => !!(M.estrada && M.estrada.ocupa && M.estrada.ocupa(x, z, 5 * U));
   const trechosRio = []; { let cur = []; rioL.forEach(p => { if(naPista(p[0], p[1])){ if(cur.length > 1) trechosRio.push(cur); cur = []; } else cur.push(p); }); if(cur.length > 1) trechosRio.push(cur); }

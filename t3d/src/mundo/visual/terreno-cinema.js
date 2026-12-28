@@ -100,10 +100,11 @@ export function criarTerrenoCinema(M, luzes){
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.12, 0.08), cfBarro * 0.6);
     vec2 cfW = mat2(0.83, -0.56, 0.56, 0.83) * cfP.xz + (cfNC.ba - 0.5) * 1.1;   // coordenadas giradas e deformadas: sem grade
     vec4 cfT = texture2D(cfRuido, cfW / 1.3), cfT2 = texture2D(cfRuido, mat2(0.6, 0.8, -0.8, 0.6) * cfP.xz / 0.37);                 // tufos de capim (perto)
-    float cfTufo = smoothstep(0.38, 0.62, cfT.b) - 0.5, cfTufo2 = smoothstep(0.35, 0.65, cfT2.a) - 0.5;
-    diffuseColor.rgb *= 1.0 + cfPerto * cfDesg.z * (cfTufo * 0.5 + cfTufo2 * 0.35) * (1.0 - cfSolo);
+    vec4 cfT3 = texture2D(cfRuido, mat2(-0.35, 0.94, -0.94, -0.35) * cfP.xz / 1.9);
+    float cfTufo = (cfT.b + cfT3.a) * 0.5 - 0.5, cfTufo2 = cfT2.a - 0.5;                              // duas redes giradas: sem quadradinhos
+    diffuseColor.rgb *= 1.0 + cfPerto * cfDesg.z * (cfTufo * 0.7 + cfTufo2 * 0.35) * (1.0 - cfSolo);
     /* touceiras de 3–9 m: capim verde-escuro × palha, visíveis até longe (o mip suaviza sozinho) */
-    float cfTouc = smoothstep(0.36, 0.64, (texture2D(cfRuido, cfW / 4.3 + vec2(0.31, 0.77)).b + texture2D(cfRuido, mat2(0.28, 0.96, -0.96, 0.28) * cfP.xz / 6.7).a) * 0.35 + cfNC.b * 0.3);
+    float cfTouc = smoothstep(0.25, 0.75, (texture2D(cfRuido, cfW / 4.3 + vec2(0.31, 0.77)).b + texture2D(cfRuido, mat2(0.28, 0.96, -0.96, 0.28) * cfP.xz / 6.7).a) * 0.35 + cfNC.b * 0.3);
     diffuseColor.rgb *= mix(1.0, mix(0.8, 1.16, cfTouc), cfDesg.z * 0.8 * (1.0 - cfSolo));
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.1, 1.04, 0.72), cfDesg.z * 0.45 * smoothstep(0.6, 0.8, cfNC.a));
     diffuseColor.rgb *= mix(1.0, 0.72, cfUmid * 0.6);
@@ -111,7 +112,7 @@ export function criarTerrenoCinema(M, luzes){
     float cfRochaM = smoothstep(cfRocha.x, cfRocha.y, cfIncl + (cfNB.b - 0.5) * 0.22);
     diffuseColor.rgb = mix(diffuseColor.rgb, cfBas, cfRochaM);
     roughnessFactor = mix(roughnessFactor, 0.92 - 0.3 * cfSulco - 0.3 * cfUmid, cfRochaM);
-    normal = normalize(normal + (viewMatrix * vec4((cfT.r - 0.5) * 0.5, 0.0, (cfT.g - 0.5) * 0.5, 0.0)).xyz * cfPerto * cfDesg.z * (1.0 - cfRochaM));`}
+    normal = normalize(normal + (viewMatrix * vec4((cfT.r + cfT3.g - 1.0) * 0.3, 0.0, (cfT.g + cfT3.r - 1.0) * 0.3, 0.0)).xyz * cfPerto * cfDesg.z * (1.0 - cfRochaM));`}
     /* relevo dos estratos na luz (paredão) */
     float cfDE = ((cfS1.b - 0.5) * 0.9 + (cfS2.a - 0.5) * 0.6) * cfEstr.y * cfParK;
     normal = normalize(normal + (viewMatrix * vec4(0.0, cfDE, 0.0, 0.0)).xyz);
