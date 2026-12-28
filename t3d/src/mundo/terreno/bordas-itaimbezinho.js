@@ -1,4 +1,4 @@
-import {profundidadeItaim,criarPerfilRio,zonaEcologica,corTopografia} from './itaim-perfil.js';
+import {criarPerfilRio,zonaEcologica,corTopografia} from './itaim-perfil.js';
 import {criarRioVisual} from './itaim-rio.js';
 import {Group,Mesh,BufferGeometry,Float32BufferAttribute,MeshStandardMaterial,DoubleSide,InstancedMesh,CylinderGeometry,IcosahedronGeometry,Object3D,Color} from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -29,9 +29,10 @@ export function criarBordasItaimbezinho(M){
   const fonte=BORDAS_ITAIMBEZINHO.map(b=>b.coordenadas.map(([lo,la])=>latLonParaMundo(la,lo))),linhas=juntaBordas(fonte).map(p=>suavizaBorda(p)).flatMap(foraDoFortaleza);
   S.linhas=linhas.map(P=>{let score=0;for(let i=5;i<P.length-5;i+=20){const a=P[i-1],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;score+=dem(P[i][0]+nx*120*U,P[i][1]+nz*120*U)-dem(P[i][0]-nx*120*U,P[i][1]-nz*120*U);}const sinal=score>0?-1:1;
    return P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*sinal,nz=(b[0]-a[0])/l*sinal;
-    const topo=Math.max(...[0,35,80,140].map(d=>y(p[0]-nx*d*U,p[1]-nz*d*U))),base=Math.min(...[30,65,110,180,260,350].map(d=>y(p[0]+nx*d*U,p[1]+nz*d*U)));
-    const [lat,lon]=mundoParaLatLon(...p),itaim=lat< -29.158&&lat> -29.221&&lon< -50.059,prof=itaim?profundidadeItaim(lat)*U:0;
-    return{x:p[0],z:p[1],nx,nz,topo,itaim,prof,base:itaim?topo-prof:Math.min(topo,base)};});});
+    const topo=Math.max(...[0,35,80,140].map(d=>y(p[0]-nx*d*U,p[1]-nz*d*U))),fundo=(...D)=>Math.min(...D.map(d=>y(p[0]+nx*d*U,p[1]+nz*d*U)));
+    const [lat,lon]=mundoParaLatLon(...p),itaim=lat< -29.158&&lat> -29.221&&lon< -50.059;
+    return{x:p[0],z:p[1],nx,nz,topo,itaim,base:Math.min(topo,itaim?fundo(25,45,70,100,130):fundo(30,65,110,180,260,350))};   // pé da parede sempre lido do DEM (30 m no Itaimbezinho)
+   });});
   if(PAREDOES.ligado)S.linhas.forEach(L=>suavizaAltitudes(L));   // o máximo das 4 amostras do DEM saltava nas curvas e serrilhava o lábio
   S.linhas.forEach((L,li)=>{let acc=0;L.forEach((p,i)=>{if(i)acc+=Math.hypot(p.x-L[i-1].x,p.z-L[i-1].z)/U;p.s=li*7919+acc;});});   // metros ao longo da borda (tálus e paredão usam a mesma coordenada)
   S.mapa=S.linhas.map(L=>L.filter((p,i)=>i%10===0||i===L.length-1).map(p=>[p.x,p.z]));S.indice=indiceBordas(S.linhas,RAIO);S.pronto=true;
@@ -40,15 +41,17 @@ export function criarBordasItaimbezinho(M){
   if(M.paredoesBasalto?.ativo)S.quedas=criarQuedas(M,S,DRENAGEM_QUEDAS.map(([lo,la,km2])=>{const [x,z]=latLonParaMundo(la,lo);return{x,z,km2};}));
   // Etapa 2: o eixo vem da drenagem do DEM, centrado no fundo do vale e com curvas irregulares
   const P=tracaRio(DRENAGEM_RIO.map(([lo,la])=>latLonParaMundo(la,lo)),S.indice);
-  S.rio=criarPerfilRio(P,(x,z)=>{const q=S.indice.proximo(x,z);return q?.base??y(x,z);});
+  S.rio=criarPerfilRio(P,(x,z)=>{let h=y(x,z);for(const d of [30,60])for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])h=Math.min(h,y(x+i*d*U,z+j*d*U));return h;});
   S.cartografia=[];S.cartografiaFila=[];const IT=S.linhas.flat().filter(p=>p.itaim),passo=160*U,x0=Math.floor(Math.min(...IT.map(p=>p.x))/passo)*passo,z0=Math.floor(Math.min(...IT.map(p=>p.z))/passo)*passo,x1=Math.max(...IT.map(p=>p.x))+RAIO,z1=Math.max(...IT.map(p=>p.z))+RAIO;for(let x=x0-RAIO;x<x1;x+=passo)for(let z=z0-RAIO;z<z1;z+=passo){const q=S.indice.proximo(x,z);if(q?.itaim)S.cartografiaFila.push({x,z});}
   // vértices do terreno acompanhando leito, praias e barrancos (a grade de 45 m não desenharia o rio)
   S.ancorasRio=[];S.rio.L.forEach((p,i)=>{const w=S.rio.secao(p.s/U).largura/2,pr=m=>S.rio.amostra(p.x+p.rx*m*(w+U),p.z+p.rz*m*(w+U))?.praia||4*U,e=pr(-1),d=pr(1);for(const o of [-w-e-16*U,-w-e-5*U,-w-e,-w-e*.4,-w,-w*.66,-w*.33,0,w*.33,w*.66,w,w+d*.4,w+d,w+d+5*U,w+d+16*U])if(Math.abs(o)<=w*1.01||i%2===0||Math.abs(o)<=w+Math.max(e,d))S.ancorasRio.push([p.x+p.rx*o,p.z+p.rz*o]);});
   // Só descritores leves de células; nenhuma geometria distante é montada no carregamento.
   for(const s of S.indice.segmentos)for(let ix=Math.floor((s.a.x-RAIO)/TAM);ix<=Math.floor((s.a.x+RAIO)/TAM);ix++)for(let iz=Math.floor((s.a.z-RAIO)/TAM);iz<=Math.floor((s.a.z+RAIO)/TAM);iz++){const k=ix+','+iz;S.celulas.set(k,{ix,iz,k,x:(ix+.5)*TAM,z:(iz+.5)*TAM});}
  }
- function analitica(x,z){const q=S.indice?.proximo(x,z);if(!q||terraOriginal(x,z))return null;const base=(M.dem.altReal(x,z)-M.estrada.S.altRef)*U+M.cen.campo.chao;const h=perfilBorda(q,base);return q.itaim&&q.lado>15*U&&S.rio?S.rio.cava(x,z,h,q.lado):h;}
- function altura(x,z){if(!S.pronto||!S.indice.proximo(x,z)||terraOriginal(x,z))return null;const ix=Math.floor(x/TAM),iz=Math.floor(z/TAM),v=S.vivos.get(ix+','+iz);let h=v?v.userData.dados.piso(x,z):analitica(x,z);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const p of S.vivos.get((ix+dx)+','+(iz+dz))?.userData.rochas||[]){if(Math.hypot(x-p.x,z-p.z)>p.r*1.5)continue;const y=p.piso.altura(x,z);if(y!==null)h=Math.max(h,y);}return h;}
+ /* dentro das células do cânion, longe da borda (mais de 750 m) o chão é o próprio DEM; antes ficava sem dono e virava uma laje a 1.032 m */
+ const naCelula=(x,z)=>S.celulas.has(Math.floor(x/TAM)+','+Math.floor(z/TAM));
+ function analitica(x,z){const q=S.indice?.proximo(x,z);if(!S.pronto||!q&&!naCelula(x,z)||terraOriginal(x,z))return null;const base=(M.dem.altReal(x,z)-M.estrada.S.altRef)*U+M.cen.campo.chao;if(!q)return base;const h=perfilBorda(q,base);return q.itaim&&q.lado>15*U&&S.rio?S.rio.cava(x,z,h,q.lado):h;}
+ function altura(x,z){if(!S.pronto||terraOriginal(x,z)||!naCelula(x,z)&&!S.indice.proximo(x,z))return null;const ix=Math.floor(x/TAM),iz=Math.floor(z/TAM),v=S.vivos.get(ix+','+iz);let h=v?v.userData.dados.piso(x,z):analitica(x,z);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const p of S.vivos.get((ix+dx)+','+(iz+dz))?.userData.rochas||[]){if(Math.hypot(x-p.x,z-p.z)>p.r*1.5)continue;const y=p.piso.altura(x,z);if(y!==null)h=Math.max(h,y);}return h;}
 
  M.cen.relevo=(x,z)=>altura(x,z)??original.relevo(x,z);
  M.cen.chao=(x,z,y=1e9)=>{const h=altura(x,z);return h===null?original.chao(x,z,y):h;};
@@ -67,7 +70,7 @@ if(vSeixo>.01){vec2 P=cfBordaP.xz/${U.toFixed(2)};float dc=length(cameraPosition
  vec2 dn=mix(b.xy*mb*1.5,a.xy*1.5,ma)*(1.-lon)*k;normal=normalize(normal-(viewMatrix*vec4(dn.x,0.,dn.y,0.)).xyz);}`);
 };mt.customProgramCacheKey=()=> 'bordas-basalticas-v3';materiais={terreno:mt,mata:new MeshStandardMaterial({color:0x244529,roughness:1}),araucaria:new MeshStandardMaterial({color:0x304f32,roughness:1})};mt.userData.terreno='solo';materiais.mata.userData.folhagem=materiais.araucaria.userData.folhagem=true;materiais.mata.userData.balanco=9;materiais.araucaria.userData.balanco=19;geos={mata:arvore(false),araucaria:arvore(true),samambaia:samambaia()};const tronco=new CylinderGeometry(.12,.18,1.8,5);tronco.translate(0,.9,0);const copa=samambaia();copa.translate(0,1.8,0);const tr=tronco.toNonIndexed();tr.deleteAttribute('uv');geos.xaxim=mergeGeometries([tr,copa]);tr.dispose();tronco.dispose();copa.dispose();}
 /* média móvel (~±45 m, 2 passadas) de topo e base ao longo da borda; não atravessa a divisa do trecho profundo */
- function suavizaAltitudes(L,k=4){for(let it=0;it<2;it++){const T=L.map(p=>p.topo),B=L.map(p=>p.base);L.forEach((p,i)=>{let t=0,b=0,w=0,wb=0;for(let j=Math.max(0,i-k);j<=Math.min(L.length-1,i+k);j++){const g=k+1-Math.abs(j-i);t+=T[j]*g;w+=g;if(L[j].itaim===p.itaim){b+=B[j]*g;wb+=g;}}p.topo=t/w;p.base=b/wb;});}for(const p of L){if(p.itaim)p.base=p.topo-p.prof;else p.base=Math.min(p.base,p.topo);delete p.prof;}}
+ function suavizaAltitudes(L,k=4){for(let it=0;it<2;it++){const T=L.map(p=>p.topo),B=L.map(p=>p.base);L.forEach((p,i)=>{let t=0,b=0,w=0,wb=0;for(let j=Math.max(0,i-k);j<=Math.min(L.length-1,i+k);j++){const g=k+1-Math.abs(j-i);t+=T[j]*g;w+=g;if(L[j].itaim===p.itaim){b+=B[j]*g;wb+=g;}}p.topo=t/w;p.base=b/wb;});}for(const p of L)p.base=Math.min(p.base,p.topo);}
  function filtraCortina(d,faixa){const T=d.tris,P=d.pos,out=[];for(let i=0;i<T.length;i+=3){const a=T[i],b=T[i+1],c=T[i+2];if(faixa[a]&&faixa[b]&&faixa[c]){const y0=Math.min(P[a*3+1],P[b*3+1],P[c*3+1]),y1=Math.max(P[a*3+1],P[b*3+1],P[c*3+1]);if(y1-y0>10*U)continue;}out.push(a,b,c);}return out;}
  function blocosTalus(c,d,segments){if(!M.paredoesBasalto?.ativo||!PAREDOES.talus.blocos)return null;
   const x0=c.ix*TAM,z0=c.iz*TAM,L=[];for(const s of segments){const drop=(s.a.topo-s.a.base)/U;if(drop<25||s.a.s===undefined)continue;const len=Math.sqrt(s.l2)/U,n=Math.ceil(len/4);for(let k=0;k<n;k++){const t=(k+.5)/n,sa=s.a.s+(s.b.s-s.a.s)*t,T=talusM(sa,drop);if(T.H<=0)continue;const px=s.a.x+s.dx*t,pz=s.a.z+s.dz*t,nx=s.a.nx+(s.b.nx-s.a.nx)*t,nz=s.a.nz+(s.b.nz-s.a.nz)*t;

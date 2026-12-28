@@ -3,8 +3,6 @@ import {suave,indiceBordas} from './bordas-perfil.js';
 import {normal2} from './itaim-tracado.js';
 import {fbm1,ruido2} from '../../paredoes.js';
 import {RIO} from '../../visual-config.js';
-export const PROFUNDIDADES_ITAIM={vertice:300,curva:500,portal:720};
-export function profundidadeItaim(lat){const a=-lat;if(a<29.166)return 300*suave(29.158,29.166,a);if(a<29.183)return 300+200*suave(29.166,29.183,a);return 500+220*suave(29.183,29.208,a);}
 export function zonaEcologica({ladoM,declive,distRioM=Infinity,alturaRelativaM=0}){if(declive>.9||ladoM>=0&&ladoM<14)return'paredao';if(ladoM<0)return alturaRelativaM> -70?'planalto':'encosta';return distRioM<18?'margem':ladoM<180?'pe-paredao':'fundo';}
 /* RIO (Etapa 2): perfil sempre descendente; largura, fundo e margens variam por ruído em mais de uma escala.
    remanso (0..1) = trecho largo, fundo e lento · corredeira (0..1) = trecho estreito entre blocos.
