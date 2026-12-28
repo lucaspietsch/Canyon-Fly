@@ -1,0 +1,198 @@
+import { AnimationMixer, LoopOnce, LoopRepeat, Box3, Vector3, Quaternion, Euler, MathUtils, MeshPhysicalMaterial, Color } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { U } from "../config.js";
+import { PERSONAGENS_GLB, ANIM_GLB } from "../../visual-config.js";
+
+/* ============================================================================================================
+   ETAPA 4 (plano cinema) — PERSONAGENS COM ESQUELETO (GLB)
+   Sincero: gente realista não se faz com cilindros e esferas em código. Este módulo é o caminho para modelos de
+   verdade (glTF 2.0 binário com esqueleto e animações, ver docs/PERSONAGENS-GLB.md). Enquanto o arquivo de um
+   personagem não existir, NADA muda: ele continua com o boneco atual (missões, poderes, transformações e saves iguais).
+   Com o arquivo em src/visual-config.js → PERSONAGENS_GLB:
+   • o modelo é preso ao mesmo objeto do boneco (física, colisão e câmera não mudam) e o corpo antigo é escondido;
+   • animações por estado (parado, andar, correr, pulo, queda, pouso, voo) com transição suave e velocidade dos
+     passos casada com a velocidade real (sem pé deslizando);
+   • camadas procedurais por cima: respiração (mais rápida depois de correr), cabeça acompanhando a câmera,
+     IK de duas articulações nas pernas (pé assenta em degrau e rampa, quadril desce) e ossos de roupa/cabelo
+     com mola reagindo ao vento do jogo e ao movimento;
+   • materiais pelo nome: pele (brilho avermelhado de pele, especular baixo), olhos (córnea com verniz), cabelo
+     (anisotropia + alpha hash para mechas em cartões), tecido (sheen de fibra), resto mantém o PBR do arquivo;
+   • LOD pelo nome da malha (_LOD1, _LOD2) e sombras ligadas.
+   Formatos: .glb (com ou sem compressão Meshopt). FBX não entra no jogo: converta para GLB (o FBX pesa mais, carrega
+   devagar no celular e o carregador do three é incompleto para materiais).
+   ============================================================================================================ */
+
+const v1 = new Vector3(), v2 = new Vector3(), v3 = new Vector3(), v4 = new Vector3(), q1 = new Quaternion(), q2 = new Quaternion();
+const NOMES = {                                                    // ossos procurados (Mixamo, Blender/Rigify e nomes genéricos)
+  quadril: /^(mixamorig:?)?hips$|^pelvis$|^root_?hips$/i, coluna: /^(mixamorig:?)?spine$|^spine_?01$/i, peito: /^(mixamorig:?)?spine2$|^spine_?03$|^chest$/i,
+  pescoco: /^(mixamorig:?)?neck$|^neck_?01$/i, cabeca: /^(mixamorig:?)?head$/i,
+  coxaE: /^(mixamorig:?)?leftupleg$|^thigh_l$|^upperleg\.l$/i, joelhoE: /^(mixamorig:?)?leftleg$|^calf_l$|^lowerleg\.l$/i, peE: /^(mixamorig:?)?leftfoot$|^foot_l$|^foot\.l$/i,
+  coxaD: /^(mixamorig:?)?rightupleg$|^thigh_r$|^upperleg\.r$/i, joelhoD: /^(mixamorig:?)?rightleg$|^calf_r$|^lowerleg\.r$/i, peD: /^(mixamorig:?)?rightfoot$|^foot_r$|^foot\.r$/i
+};
+const MOLA = /cloth|tecido|saia|skirt|capa|cape|poncho|cabelo|hair|rabo|tail|alca|strap|lenco|scarf/i;
+
+/** ossos-chave e ossos de mola de uma cena (exportado para os testes) */
+export function achaOssos(cena){
+  const ossos = {}, molas = [];
+  cena.traverse(o => { if(!o.isBone) return; for(const [k2, re] of Object.entries(NOMES)) if(!ossos[k2] && re.test(o.name)) ossos[k2] = o; if(MOLA.test(o.name) && o.parent?.isBone) molas.push({ o, q0: o.quaternion.clone(), ang: new Vector3(), vel: new Vector3() }); });
+  return { ossos, molas };
+}
+/** estado do jogo → clipe do GLB (nome exato primeiro, depois "contém" sem roubar o nome exato de outro estado) */
+export function mapaClipes(animacoes){
+  const nm = (c) => c.name.toLowerCase().replace(/^.*\|/, ""), r = {};
+  for(const [estado, nomes] of Object.entries(ANIM_GLB.clipes)){
+    const c = animacoes.find(a => nomes.includes(nm(a))) || animacoes.find(a => nomes.some(n => nm(a).includes(n)) && !Object.entries(ANIM_GLB.clipes).some(([e2, l2]) => e2 !== estado && l2.includes(nm(a))));
+    if(c) r[estado] = c;
+  }
+  return r;
+}
+
+function materialCinema(m){
+  const n = (m.name || "").toLowerCase(); if(!m.isMeshStandardMaterial) return m;
+  const base = { map: m.map, normalMap: m.normalMap, normalScale: m.normalScale, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, aoMap: m.aoMap, color: m.color, roughness: m.roughness, metalness: m.metalness, alphaMap: m.alphaMap, transparent: m.transparent, opacity: m.opacity, side: m.side, name: m.name };
+  if(/pele|skin|rosto|face|corpo_pele|body_skin/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: Math.max(.45, m.roughness), metalness: 0, sheen: .35, sheenRoughness: .6, sheenColor: new Color(.75, .32, .24), specularIntensity: .45 });
+  if(/olho|eye|cornea|iris/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: .15, metalness: 0, clearcoat: 1, clearcoatRoughness: .03 });
+  if(/cabelo|hair|barba|beard|sobrancelha|brow|cilio|lash/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: .38, metalness: 0, anisotropy: .85, sheen: .4, sheenRoughness: .35, alphaHash: !!(m.map || m.alphaMap), transparent: false, side: 2 });
+  if(/roupa|tecido|cloth|camisa|shirt|calca|pants|jeans|jaqueta|jacket|poncho|la\b|wool|algodao|cotton/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: Math.max(.75, m.roughness), metalness: 0, sheen: .6, sheenRoughness: .8, sheenColor: m.color.clone().multiplyScalar(.6) });
+  return m;
+}
+
+/* IK analítico de duas articulações: gira coxa e joelho para o tornozelo chegar em `alvo` (mundo), mantendo o plano do joelho */
+function ik2(coxa, joelho, pe, alvo){
+  const A = coxa.getWorldPosition(v1), B = joelho.getWorldPosition(v2), C = pe.getWorldPosition(v3);
+  const a = A.distanceTo(B), b = B.distanceTo(C), c = MathUtils.clamp(A.distanceTo(alvo), Math.abs(a - b) + 1e-4, a + b - 1e-4);
+  const angAtual = Math.acos(MathUtils.clamp(v4.copy(A).sub(B).normalize().dot(C.clone().sub(B).normalize()), -1, 1));
+  const angAlvo = Math.acos(MathUtils.clamp((a * a + b * b - c * c) / (2 * a * b), -1, 1));
+  const eixo = v4.copy(B).sub(A).cross(C.clone().sub(B)); if(eixo.lengthSq() < 1e-10) eixo.set(1, 0, 0); eixo.normalize();
+  giraMundo(joelho, eixo, angAtual - angAlvo);
+  coxa.updateMatrixWorld(true);
+  const C2 = pe.getWorldPosition(new Vector3()), A2 = coxa.getWorldPosition(new Vector3());
+  q1.setFromUnitVectors(C2.sub(A2).normalize(), alvo.clone().sub(A2).normalize());
+  giraMundoQ(coxa, q1); coxa.updateMatrixWorld(true);
+}
+function giraMundo(osso, eixo, ang){ giraMundoQ(osso, q1.setFromAxisAngle(eixo, ang)); }
+function giraMundoQ(osso, qMundo){
+  const pai = osso.parent.getWorldQuaternion(q2), mundo = osso.getWorldQuaternion(new Quaternion());
+  osso.quaternion.copy(pai.clone().invert().multiply(qMundo).multiply(mundo)); osso.updateMatrixWorld(true);
+}
+
+export function criarAvatarGLB(M){
+  const S = { ativos: {}, carregando: {}, erros: {}, loader: null };
+  const loader = () => S.loader || (S.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
+  const avatarAtual = () => { const am = M.H?.andarMod; const A = am?.avatar ? am.avatar() : M.ctx?.avatar?.(); return A || null; };
+
+  function carrega(id){
+    const cfg = PERSONAGENS_GLB[id]; if(!cfg || S.carregando[id] || S.ativos[id] || S.erros[id]) return null;
+    S.carregando[id] = new Promise((ok) => loader().load(cfg.arquivo, (g) => { ok(g); }, undefined, (e) => { S.erros[id] = String(e?.message || e); M.registraErro?.("glb:" + id, e); ok(null); }));
+    return S.carregando[id];
+  }
+
+  function monta(id, g, AV){
+    const cfg = PERSONAGENS_GLB[id], modelo = g.scene;
+    modelo.updateMatrixWorld(true);
+    const caixa = new Box3().setFromObject(modelo), alt = caixa.max.y - caixa.min.y || 1;
+    const k = (cfg.alturaM || 1.75) * U / alt; modelo.scale.setScalar(k); modelo.position.y = -caixa.min.y * k;
+    modelo.rotation.y = cfg.giro || 0;
+    const { ossos, molas } = achaOssos(modelo), lods = [];
+    modelo.traverse(o => {
+      if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; if(o.isSkinnedMesh) o.frustumCulled = false; o.material = Array.isArray(o.material) ? o.material.map(materialCinema) : materialCinema(o.material);
+        const l = /_lod(\d)$/i.exec(o.name); if(l) lods.push({ o, n: +l[1] }); }
+    });
+    const mixer = new AnimationMixer(modelo), acoes = {};
+    for(const [estado, clip] of Object.entries(mapaClipes(g.animations))){
+      const a = mixer.clipAction(clip); a.enabled = true; a.setEffectiveWeight(0); a.play();
+      if(estado === "pouso" || estado === "pulo"){ a.setLoop(LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(LoopRepeat, Infinity);
+      acoes[estado] = { a, clip, peso: 0 };
+    }
+    const antigos = []; for(const c of AV.av.children){ if(c !== modelo && !(cfg.manter || []).includes(c.name) && !c.userData.efeito) antigos.push(c); }
+    AV.av.add(modelo);
+    const repouso = [...new Set([...Object.values(ossos), ...molas.map(m => m.o)])].map(o => ({ o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() }));
+    const R = { id, modelo, mixer, acoes, ossos, molas, lods, antigos, AV, cfg, repouso, resp: 0, esforco: 0, noChaoAntes: true, quadrilY0: ossos.quadril ? ossos.quadril.position.y : 0, olhar: new Euler(), escala: k };
+    S.ativos[id] = R; return R;
+  }
+
+  /* estado do jogador → pesos das animações */
+  function alvos(R, E, voando){
+    const vel = Math.abs(E.vel || 0) / U, t = {}; for(const k2 of Object.keys(R.acoes)) t[k2] = 0;
+    const tem = (k2) => !!R.acoes[k2];
+    if(voando){ const kmh = vel * 3.6; const est = kmh > 400 && tem("vooHorizontal") ? "vooHorizontal" : kmh > 40 && tem("vooDiagonal") ? "vooDiagonal" : tem("vooEmPe") ? "vooEmPe" : "queda"; t[est] = 1; return { t, vel }; }
+    if(!E.noChao){ t[(E.vy || 0) > 0 && tem("pulo") ? "pulo" : "queda"] = 1; return { t, vel }; }
+    const andarV = ANIM_GLB.andarMS, correrV = ANIM_GLB.correrMS;
+    if(vel < .15) t.parado = 1;
+    else if(vel < andarV){ const f = vel / andarV; t.parado = 1 - f; t.andar = f; }
+    else if(vel < correrV){ const f = (vel - andarV) / (correrV - andarV); t.andar = 1 - f; t.correr = f; }
+    else t.correr = 1;
+    return { t, vel };
+  }
+
+  function anima(R, dt){
+    const am = M.H?.andarMod, E = am?.estado ? am.estado() : null; if(!E) return;
+    const cap = am.capturaTemporal ? am.capturaTemporal() : {}; E.vy = cap.vy;
+    const voando = !!M.poderes?.pit?.mobilidade?.S?.voando && R.id === "pit";
+    const { t, vel } = alvos(R, E, voando);
+    if(E.noChao && !R.noChaoAntes && R.acoes.pouso){ const p = R.acoes.pouso; p.a.reset(); p.peso = 1; }
+    R.noChaoAntes = !!E.noChao;
+    const suave = 1 - Math.exp(-dt * ANIM_GLB.transicao);
+    for(const [k2, A] of Object.entries(R.acoes)){
+      let alvo = t[k2] || 0; if(k2 === "pouso" && A.peso > 0 && A.a.time < A.clip.duration * .9) alvo = Math.max(alvo, .7);
+      A.peso += (alvo - A.peso) * suave; A.a.setEffectiveWeight(A.peso);
+    }
+    if(R.acoes.andar) R.acoes.andar.a.timeScale = MathUtils.clamp(vel / ANIM_GLB.andarMS, .5, 2);
+    if(R.acoes.correr) R.acoes.correr.a.timeScale = MathUtils.clamp(vel / ANIM_GLB.correrMS, .6, 1.8);
+    for(const r of R.repouso){ r.o.quaternion.copy(r.q); r.o.position.copy(r.p); r.o.scale.copy(r.s); }   // as camadas procedurais partem da pose de repouso (ossos sem clipe não acumulam)
+    R.mixer.update(dt);
+    R.modelo.updateMatrixWorld(true);
+    /* respiração: mais rápida e funda depois de correr; decai em ~20 s */
+    R.esforco = MathUtils.clamp(R.esforco + (vel > ANIM_GLB.andarMS ? dt * .08 : -dt * .05), 0, 1);
+    R.resp += dt * (0.25 + .45 * R.esforco) * Math.PI * 2;
+    const r = Math.sin(R.resp) * (ANIM_GLB.respiracao * (1 + R.esforco));
+    if(R.ossos.peito){ R.ossos.peito.rotateX(-r * .6); R.ossos.peito.scale.setScalar(1 + r * .35); }
+    if(R.ossos.coluna) R.ossos.coluna.rotateX(r * .25);
+    /* cabeça acompanha a direção da câmera (limitado) */
+    if(R.ossos.cabeca && E.camYaw !== undefined && !voando){
+      let d = (E.camYaw + Math.PI) - E.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const alvoY = MathUtils.clamp(-d, -ANIM_GLB.cabecaMax, ANIM_GLB.cabecaMax) * (vel < ANIM_GLB.correrMS ? 1 : .3);
+      R.olhar.y += (alvoY - R.olhar.y) * (1 - Math.exp(-dt * 4)); R.ossos.cabeca.rotateY(R.olhar.y * .7); if(R.ossos.pescoco) R.ossos.pescoco.rotateY(R.olhar.y * .3);
+    }
+    R.modelo.updateMatrixWorld(true);
+    /* IK dos pés: só parado/andando no chão */
+    if(ANIM_GLB.ikPes && E.noChao && !voando && vel < ANIM_GLB.correrMS && R.ossos.coxaE && R.ossos.joelhoE && R.ossos.peE && R.ossos.coxaD && R.ossos.joelhoD && R.ossos.peD && M.cen?.chao){
+      const pes = [[R.ossos.coxaE, R.ossos.joelhoE, R.ossos.peE], [R.ossos.coxaD, R.ossos.joelhoD, R.ossos.peD]];
+      const base = R.AV.av.getWorldPosition(new Vector3()).y, alt = [];
+      for(const [, , pe] of pes){ const p = pe.getWorldPosition(new Vector3()); alt.push({ p, chao: M.cen.chao(p.x, p.z, base + 1.5 * U) }); }
+      const desce = Math.min(0, ...alt.map(a => a.chao - base)); const lim = -ANIM_GLB.ikMaxM * U;
+      if(R.ossos.quadril && desce < 0){ R.ossos.quadril.position.y += Math.max(desce, lim) / (R.escala * R.modelo.parent.getWorldScale(v1).y || 1); R.modelo.updateMatrixWorld(true); }
+      pes.forEach(([c, j, pe], i) => { const a = alt[i], tornozelo = pe.getWorldPosition(new Vector3()), alturaTornozelo = a.p.y - base;
+        const alvo = tornozelo.clone(); alvo.y = MathUtils.clamp(a.chao, base + lim, base + ANIM_GLB.ikMaxM * U) + Math.max(0, alturaTornozelo);
+        if(Math.abs(alvo.y - tornozelo.y) > .01 * U) ik2(c, j, pe, alvo); });
+    }
+    /* molas de roupa/cabelo: vento do jogo + arrasto do movimento */
+    if(R.molas.length){
+      const Vv = M.vento?.U?.uVento?.value, vento = v1.set(Vv ? Vv.x : 0, 0, Vv ? Vv.y : 0).multiplyScalar(Vv ? Vv.z * ANIM_GLB.ventoRoupa : 0);
+      const arr = v2.set(-Math.sin(E.yaw || 0), 0, -Math.cos(E.yaw || 0)).multiplyScalar(-vel * .04);
+      const forca = vento.add(arr);
+      for(const m of R.molas){
+        const alvoX = MathUtils.clamp(forca.z, -.6, .6), alvoZ = MathUtils.clamp(-forca.x, -.6, .6) + Math.sin(R.resp * 1.7 + m.o.id) * .02 * (Vv ? Vv.z : 0);
+        m.vel.x += ((alvoX - m.ang.x) * 40 - m.vel.x * 6) * dt; m.vel.z += ((alvoZ - m.ang.z) * 40 - m.vel.z * 6) * dt;
+        m.ang.x += m.vel.x * dt; m.ang.z += m.vel.z * dt;
+        m.o.rotateX(m.ang.x * .5); m.o.rotateZ(m.ang.z * .5);
+      }
+    }
+    /* LOD por distância à câmera */
+    if(R.lods.length && M.cam){ const d = M.cam.position.distanceTo(R.AV.av.getWorldPosition(v3)) / U, n = d > ANIM_GLB.lodM[1] ? 2 : d > ANIM_GLB.lodM[0] ? 1 : 0;
+      const maxN = Math.max(...R.lods.map(l => l.n)); for(const l of R.lods) l.o.visible = l.n === Math.min(n, maxN); }
+  }
+
+  function tick(dt){
+    const A = avatarAtual(); if(!A) return;
+    const id = M.personagens?.ativo; if(!id || !PERSONAGENS_GLB[id]) return;
+    const R = S.ativos[id];
+    if(!R){ const p = carrega(id); if(p) p.then(g => { if(g && !S.ativos[id]) monta(id, g, A); }); return; }
+    if(R.AV !== A){ R.AV.av.remove(R.modelo); A.av.add(R.modelo); R.AV = A; R.antigos = A.av.children.filter(c => c !== R.modelo && !c.userData.efeito); }
+    for(const c of R.antigos) if(c.visible) c.visible = false;          // o boneco antigo fica escondido (transformações tentam reexibir)
+    anima(R, Math.min(dt, .1));
+  }
+  function info(){ const n = Object.keys(S.ativos).length, e = Object.keys(S.erros).length; return n || e ? "personagens GLB " + n + (e ? " · erros " + e : "") : ""; }
+  return { S, tick, info, carrega, nome: "avatar-glb", semCongelar: true };
+}

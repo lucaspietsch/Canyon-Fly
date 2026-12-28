@@ -133,6 +133,31 @@ export const NIVEIS_VISUAIS = {
 };
 
 /* qualidade do jogo (baixa/media/alta) → nível visual */
+/* ---------------- ETAPA 4: PERSONAGENS COM ESQUELETO (GLB) — ver docs/PERSONAGENS-GLB.md ----------------
+   Um personagem só troca de visual quando houver entrada aqui E o arquivo existir. Sem entrada: boneco atual.
+   Exemplo:  pit: { arquivo: "assets/personagens/pit.glb", alturaM: 1.78, giro: 0, manter: [] }
+     alturaM: altura real (o modelo é escalado por ela) · giro: correção se o modelo olhar para trás (radianos)
+     manter: nomes de grupos do boneco antigo que continuam visíveis (ex.: efeitos presos ao corpo)
+   Teste do caminho (manequim cinza com esqueleto, NÃO é arte final): ?glbteste=1 no link. */
+export const PERSONAGENS_GLB = {};
+if(typeof location !== "undefined" && /[?&]glbteste=1/.test(location.search)) PERSONAGENS_GLB.pit = { arquivo: "assets/personagens/teste/manequim.glb", alturaM: 1.78 };
+
+export const ANIM_GLB = {
+  clipes: {                    // nome do estado → nomes aceitos do clipe no GLB (primeiro o nome exato, depois "contém")
+    parado: ["idle", "parado", "breathing idle"], andar: ["walk", "walking", "andar"], correr: ["run", "running", "correr"],
+    pulo: ["jump", "pulo"], queda: ["fall", "falling", "queda"], pouso: ["land", "landing", "pouso"],
+    vooEmPe: ["fly_idle", "voo_pe"], vooDiagonal: ["fly_forward", "voo_diagonal"], vooHorizontal: ["fly_fast", "voo_horizontal"]
+  },
+  andarMS: 2.2,                // velocidade (m/s) em que o clipe de andar roda a 1× (o jogo anda a ~3 m/s; o clipe acelera junto)
+  correrMS: 6,                 // idem para correr (o jogo corre a ~9 m/s)
+  transicao: 8,                // rapidez da mistura entre animações (maior = troca mais rápida)
+  respiracao: .012,            // amplitude da respiração em repouso (dobra depois de correr)
+  cabecaMax: .9,               // quanto a cabeça gira para acompanhar a câmera (radianos)
+  ikPes: true, ikMaxM: .35,    // pés assentam em degraus/rampas até 35 cm (o quadril desce junto)
+  ventoRoupa: .5,              // quanto o vento do jogo move ossos de roupa/cabelo (nomes com cloth, saia, capa, poncho, cabelo, hair…)
+  lodM: [25, 70]               // malhas _LOD1 a partir de 25 m e _LOD2 a partir de 70 m
+};
+
 export function nivelVisual(qualidade){
   const q = qualidade === "baixa" ? "baixo" : qualidade === "alta" ? "alto" : "medio";
   return { nome: q, ...NIVEIS_VISUAIS[q] };

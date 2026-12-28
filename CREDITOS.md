@@ -10,6 +10,10 @@ Todo o visual do plano "cinema" é gerado por código, sem arquivos de terceiros
 | Mancha de contato sob o personagem | Gradiente desenhado em canvas | Próprio |
 | Sombras em cascata | `CSM` dos exemplos do three.js | MIT (three.js) |
 | Oclusão de ambiente | `GTAOPass` dos exemplos do three.js | MIT (three.js) |
+| Névoa física, névoa de vale e água | Shaders próprios (`mundo/visual/atmosfera-cinema.js`) | Próprio |
+| Terreno, rocha e capim | Shaders próprios (`mundo/visual/terreno-cinema.js`) | Próprio |
+| Manequim de teste com esqueleto (`assets/personagens/teste/manequim.glb`) | Gerado por código (`tools/manequim-glb/gera.html`), só para `?glbteste=1` | Próprio |
+| Carregador GLB e decodificador Meshopt | `GLTFLoader` e `meshopt_decoder` dos exemplos do three.js | MIT (three.js) |
 
 three.js © 2010-2024 three.js authors, licença MIT (https://github.com/mrdoob/three.js/blob/dev/LICENSE).
 

@@ -45,6 +45,7 @@ import { criarCorteDistancia } from "./corte-distancia.js";
 import { criarLuzCinema } from "./visual/luz-cinema.js";
 import { criarTerrenoCinema } from "./visual/terreno-cinema.js";
 import { criarAtmosferaCinema } from "./visual/atmosfera-cinema.js";
+import { criarAvatarGLB } from "./personagens/avatar-glb.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -210,6 +211,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
       M.kmlPronto=Promise.all([ler(KMLCFG.arquivoPadrao), ler(KMLCFG.arquivoDetalhes)]).then(([a, b]) => { const ta = a && a.length > 200 ? a : KML_VEGETACAO, tb = b && b.length > 200 ? b : KML_DETALHES; if(ta.trim() !== KML_VEGETACAO.trim() || tb.trim() !== KML_DETALHES.trim()){ try{ M.kml.carrega([ta, tb, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML arquivo:", e); } } }); } }catch(_){ /* sem fetch */ }
   M.vento = criarVento(M); M.registra({ tick: (dt, J, E) => M.vento.tick(dt, J, E), info: () => M.vento.info(), desliga: () => M.vento.parar() });
   M.terrenoCinema = criarTerrenoCinema(M, luzes); M.registra(M.terrenoCinema);   // Etapa 2: terreno e materiais (só shader)
+  M.avatarGLB = criarAvatarGLB(M); M.registra(M.avatarGLB);   // Etapa 4: personagem com esqueleto quando houver GLB (sem arquivo: nada muda)
   M.atmosferaCinema = criarAtmosferaCinema(M, luzes); M.registra(M.atmosferaCinema);                 // Etapa 3: perspectiva aérea, névoa de vale, brilho do sol no ar e água (só shader)
   M.cascata = criarCascata(M, M.vento); M.registra({ zona: "parque", tick: (dt, J, E) => M.cascata.tick(dt, J, E), info: () => M.cascata.info(), desliga: () => M.cascata.desliga() });
   M.vegetacao = criarVegetacao(M, M.vento); M.registra({ tick: (dt, J, E) => M.vegetacao.tick(dt, J, E), info: () => M.vegetacao.info(), tecla: (e) => M.vegetacao.placas.tecla(e), desliga: () => M.vegetacao.placas.desliga() }); M.kml.aoCarregar(() => M.vegetacao.regenera());

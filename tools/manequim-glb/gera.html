@@ -1,0 +1,75 @@
+<!doctype html><meta charset="utf-8"><title>Gera manequim de teste (GLB com esqueleto)</title>
+<!-- Ferramenta de desenvolvimento: gera assets/personagens/teste/manequim.glb, um manequim CINZA com esqueleto
+     no padrão Mixamo e clipes simples (idle, walk, run, jump, fall, land), só para testar o caminho GLB do jogo
+     (?glbteste=1). Não é arte final. Abrir servido pela raiz do repositório; o GLB sai em window.__glb (base64). -->
+<script type="importmap">{"imports":{"three":"/t3d/node_modules/three/build/three.module.js","three/addons/":"/t3d/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from "three";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+
+/* esqueleto (metros, olhando para +Z, pose em T) */
+const D = [ ["Hips", null, [0, .95, 0]], ["Spine", "Hips", [0, .1, 0]], ["Spine1", "Spine", [0, .12, 0]], ["Spine2", "Spine1", [0, .12, 0]],
+  ["Neck", "Spine2", [0, .16, 0]], ["Head", "Neck", [0, .09, 0]],
+  ["LeftShoulder", "Spine2", [.06, .12, 0]], ["LeftArm", "LeftShoulder", [.12, 0, 0]], ["LeftForeArm", "LeftArm", [.27, 0, 0]], ["LeftHand", "LeftForeArm", [.25, 0, 0]],
+  ["RightShoulder", "Spine2", [-.06, .12, 0]], ["RightArm", "RightShoulder", [-.12, 0, 0]], ["RightForeArm", "RightArm", [-.27, 0, 0]], ["RightHand", "RightForeArm", [-.25, 0, 0]],
+  ["LeftUpLeg", "Hips", [.1, -.06, 0]], ["LeftLeg", "LeftUpLeg", [0, -.43, 0]], ["LeftFoot", "LeftLeg", [0, -.41, 0]], ["LeftToeBase", "LeftFoot", [0, -.04, .13]],
+  ["RightUpLeg", "Hips", [-.1, -.06, 0]], ["RightLeg", "RightUpLeg", [0, -.43, 0]], ["RightFoot", "RightLeg", [0, -.41, 0]], ["RightToeBase", "RightFoot", [0, -.04, .13]],
+  ["Cape_1", "Spine2", [0, .1, -.13]], ["Cape_2", "Cape_1", [0, -.3, -.01]], ["Cape_3", "Cape_2", [0, -.3, 0]] ];
+const ossos = {}, lista = [];
+for(const [n, p, pos] of D){ const b = new T.Bone(); b.name = n; b.position.fromArray(pos); if(p) ossos[p].add(b); ossos[n] = b; lista.push(b); }
+const raiz = ossos.Hips; raiz.updateMatrixWorld(true);
+const idx = (n) => lista.indexOf(ossos[n]), mundo = (n) => ossos[n].getWorldPosition(new T.Vector3());
+
+/* peças rígidas presas a um osso (e meio a meio com o pai perto da junta) */
+const pecas = [];
+function peca(geo, osso, grupo, pai = null){
+  const g = geo.toNonIndexed(), n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  for(let i = 0; i < n; i++){ si[i * 4] = idx(osso); sw[i * 4] = 1; if(pai){ si[i * 4 + 1] = idx(pai); } }
+  g.setAttribute("skinIndex", new T.Uint16BufferAttribute(si, 4)); g.setAttribute("skinWeight", new T.Float32BufferAttribute(sw, 4)); g.deleteAttribute("uv"); pecas.push({ g, grupo }); }
+function entre(a, b, r, osso, grupo){ const A = mundo(a), B = mundo(b), L = A.distanceTo(B), geo = new T.CapsuleGeometry(r, Math.max(.01, L - r * 1.2), 6, 14);
+  const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); geo.applyQuaternion(q); geo.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); peca(geo, osso, grupo); }
+const PELE = 0, ROUPA = 1, OLHO = 2, CAPA = 3;
+entre("Hips", "Spine1", .14, "Spine", ROUPA); entre("Spine1", "Neck", .16, "Spine2", ROUPA);
+{ const g = new T.SphereGeometry(.15, 18, 12); g.scale(1.05, .9, .8); const h = mundo("Hips"); g.translate(h.x, h.y - .02, h.z); peca(g, "Hips", ROUPA); }
+entre("Neck", "Head", .05, "Neck", PELE);
+{ const g = new T.SphereGeometry(.105, 24, 18); g.scale(.92, 1.15, 1); const h = mundo("Head"); g.translate(h.x, h.y + .07, h.z + .01); peca(g, "Head", PELE);
+  for(const s of [1, -1]){ const o = new T.SphereGeometry(.017, 12, 8); o.translate(h.x + s * .036, h.y + .09, h.z + .1); peca(o, "Head", OLHO); } }
+for(const L of ["Left", "Right"]){
+  entre(L + "Arm", L + "ForeArm", .05, L + "Arm", ROUPA); entre(L + "ForeArm", L + "Hand", .042, L + "ForeArm", PELE);
+  { const g = new T.BoxGeometry(.09, .035, .1); g.scale(1, 1, 1); const h = mundo(L + "Hand"); g.translate(h.x + (L === "Left" ? .05 : -.05), h.y, h.z); peca(g, L + "Hand", PELE); }
+  entre(L + "UpLeg", L + "Leg", .075, L + "UpLeg", ROUPA); entre(L + "Leg", L + "Foot", .058, L + "Leg", ROUPA);
+  { const g = new T.BoxGeometry(.1, .08, .26); const h = mundo(L + "Foot"); g.translate(h.x, h.y - .03, h.z + .06); peca(g, L + "Foot", ROUPA); }
+}
+/* capa: painel com 3 faixas presas aos ossos Cape_* (testa a mola de roupa com o vento) */
+{ const nomes = ["Cape_1", "Cape_2", "Cape_3"]; for(let i = 0; i < 3; i++){ const a = mundo(nomes[i]); const g = new T.PlaneGeometry(.42, .3, 4, 2); g.translate(a.x, a.y - .15, a.z - .005); peca(g, nomes[i], CAPA); } }
+
+const porMat = [0, 1, 2, 3].map(m => mergeVertices(mergeGeometries(pecas.filter(p => p.grupo === m).map(p => p.g)), 1e-4));
+const geo = mergeGeometries(porMat, true);                                    // uma malha, 4 materiais (4 primitivas)
+const mats = [ Object.assign(new T.MeshStandardMaterial({ color: 0xb7b2ab, roughness: .6 }), { name: "Pele_manequim" }), Object.assign(new T.MeshStandardMaterial({ color: 0x4a5560, roughness: .85 }), { name: "Roupa_tecido" }),
+  Object.assign(new T.MeshStandardMaterial({ color: 0x20262a, roughness: .2 }), { name: "Olho" }), Object.assign(new T.MeshStandardMaterial({ color: 0x7a3328, roughness: .9, side: T.DoubleSide }), { name: "Capa_tecido" }) ];
+const malha = new T.SkinnedMesh(geo, mats); malha.name = "manequim_LOD0";
+const esq = new T.Skeleton(lista); const cena = new T.Group(); cena.name = "Manequim"; cena.add(raiz); cena.add(malha); malha.bind(esq);
+
+/* clipes */
+const E = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, "ZXY"));
+function clipe(nome, dur, n, f){ const tr = {}, tempos = []; for(let i = 0; i <= n; i++){ const t = dur * i / n; tempos.push(t); const pose = f(i / n * Math.PI * 2, i / n);
+  for(const [osso, v] of Object.entries(pose)){ const key = osso + (v.isVector3 ? ".position" : ".quaternion"); (tr[key] ||= []).push(...v.toArray()); } }
+  return new T.AnimationClip(nome, dur, Object.entries(tr).map(([k2, v]) => k2.endsWith(".position") ? new T.VectorKeyframeTrack(k2, tempos, v) : new T.QuaternionKeyframeTrack(k2, tempos, v))); }
+const H0 = ossos.Hips.position.clone(), braco = (s, sw, cot = .25) => ({ [s > 0 ? "LeftArm" : "RightArm"]: E(sw, 0, -s * 1.22), [s > 0 ? "LeftForeArm" : "RightForeArm"]: E(0, -s * cot, 0) });
+const passo = (a, amp, dobra, lean, bob) => ({ Hips: H0.clone().add(new T.Vector3(0, -Math.abs(Math.sin(a)) * bob, 0)), Spine: E(lean, Math.sin(a) * .08, 0),
+  LeftUpLeg: E(Math.sin(a) * amp, 0, 0), RightUpLeg: E(-Math.sin(a) * amp, 0, 0),
+  LeftLeg: E(Math.max(0, -Math.cos(a)) * dobra, 0, 0), RightLeg: E(Math.max(0, Math.cos(a)) * dobra, 0, 0),
+  LeftFoot: E(-Math.sin(a) * .2, 0, 0), RightFoot: E(Math.sin(a) * .2, 0, 0),
+  ...braco(1, -Math.sin(a) * amp * .8, .25 + dobra * .4), ...braco(-1, Math.sin(a) * amp * .8, .25 + dobra * .4) });
+const clipes = [
+  clipe("Idle", 3, 24, (a) => ({ Hips: H0.clone().add(new T.Vector3(Math.sin(a) * .006, 0, 0)), Spine: E(0, 0, Math.sin(a) * .015), Head: E(Math.sin(a * 2) * .02, Math.sin(a) * .05, 0), ...braco(1, .04, .2), ...braco(-1, .04, .2), LeftUpLeg: E(0, 0, 0), RightUpLeg: E(0, 0, 0), LeftLeg: E(0, 0, 0), RightLeg: E(0, 0, 0) })),
+  clipe("Walk", 1, 24, (a) => passo(a, .45, .65, .04, .025)),
+  clipe("Run", .66, 20, (a) => passo(a, .85, 1.5, .22, .06)),
+  clipe("Jump", .5, 10, (a, t) => ({ Hips: H0.clone(), LeftUpLeg: E(-.9 * Math.sin(t * Math.PI), 0, 0), RightUpLeg: E(-.6 * Math.sin(t * Math.PI), 0, 0), LeftLeg: E(1.3 * Math.sin(t * Math.PI), 0, 0), RightLeg: E(.9 * Math.sin(t * Math.PI), 0, 0), ...braco(1, -1.2 * t, .3), ...braco(-1, -1.2 * t, .3) })),
+  clipe("Fall", 1.2, 12, (a) => ({ Hips: H0.clone(), LeftUpLeg: E(-.3 + Math.sin(a) * .1, 0, 0), RightUpLeg: E(-.15 - Math.sin(a) * .1, 0, 0), LeftLeg: E(.5, 0, 0), RightLeg: E(.3, 0, 0), ...braco(1, -.4 + Math.sin(a) * .1, .2), ...braco(-1, -.4 - Math.sin(a) * .1, .2) })),
+  clipe("Land", .45, 9, (a, t) => { const k2 = Math.sin(t * Math.PI); return { Hips: H0.clone().add(new T.Vector3(0, -.18 * k2, 0)), Spine: E(.25 * k2, 0, 0), LeftUpLeg: E(-.7 * k2, 0, 0), RightUpLeg: E(-.7 * k2, 0, 0), LeftLeg: E(1.2 * k2, 0, 0), RightLeg: E(1.2 * k2, 0, 0), LeftFoot: E(-.5 * k2, 0, 0), RightFoot: E(-.5 * k2, 0, 0), ...braco(1, -.3 * k2, .3), ...braco(-1, -.3 * k2, .3) }; })
+];
+new GLTFExporter().parse(cena, (buf) => { let s = ""; const u = new Uint8Array(buf); for(let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); window.__glb = btoa(s); document.title = "ok " + u.length; },
+  (e) => { window.__glbErro = String(e); }, { binary: true, animations: clipes });
+</script>
