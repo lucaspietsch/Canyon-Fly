@@ -6,6 +6,8 @@
 
    Etapas do plano visual (cada uma acrescenta o seu bloco):
    • Visual 1 — materiais e luz: tone mapping, luz do céu (IBL), sombras em cascata e detalhe PBR.
+   • Etapa 1 (plano cinema) — luz e céu: sol dourado no fim da tarde, sombras azuladas, sombra nítida no contato e difusa
+     ao longe (suavidade por cascata), oclusão de ambiente (GTAO na tela, só no Alto) e sombra de contato sob o personagem.
    ============================================================================================================ */
 
 export const NIVEIS_VISUAIS = {
@@ -21,12 +23,29 @@ export const NIVEIS_VISUAIS = {
       reducaoAmbiente: 0
     },
     sol: 1,                        // multiplicador da luz direta do sol sobre o valor do ciclo do dia
+    cor: {
+      solDourado: .6,              // quanto o sol esquenta (dourado) quando está baixo (0–1)
+      altDouradoGraus: 45,         // abaixo desta altura do sol começa o dourado; máximo perto do horizonte
+      sombraAzulada: .35           // a luz que preenche as sombras (céu/hemisfério) puxa para o azul (0–1)
+    },
+    oclusao: {
+      gtao: false,                 // oclusão de ambiente na tela (fendas, sob a vegetação, contato); pesa (uma passada extra de profundidade): só no Alto
+      raioM: 1.8,                  // alcance da oclusão, em metros
+      intensidade: .7,
+      resolucao: .5,               // fração da resolução da tela usada no cálculo (0.5 = metade, 4× mais leve)
+      amostras: 12,
+      alcanceM: 150,               // a oclusão só é calculada até esta distância do jogador (ao longe gera manchas)
+      contato: true,               // mancha suave de oclusão sob os pés do personagem (barata, todos os níveis)
+      contatoRaioM: .6,
+      contatoOpacidade: .5
+    },
     sombras: {
       cascatas: 0,                 // 0 = mantém a sombra única em volta do jogador (como antes)
       casasProjetam: false,        // casas, cercas e objetos do cenário também projetam sombra (mais caro)
       mapa: 1024,
       distanciaM: 0,
       suavidade: 2,
+      suavidadePorCascata: [],     // [perto, meio, longe]: nítida no contato, difusa ao longe (vazio = usa "suavidade")
       transicaoSuave: false        // mistura entre cascatas (o modo do three deixa a sombra fraca nesta cena; fica desligado)
     },
     detalhe: {
@@ -43,7 +62,9 @@ export const NIVEIS_VISUAIS = {
     exposicao: 1.05,
     ibl: { ligado: true, intensidade: .3, intervaloS: 5, reducaoHemisferio: .7, reducaoAmbiente: .75 },
     sol: 1.3,
-    sombras: { cascatas: 2, mapa: 1536, distanciaM: 260, suavidade: 1.4, transicaoSuave: false, casasProjetam: false },
+    cor: { solDourado: .85, altDouradoGraus: 45, sombraAzulada: .6 },
+    oclusao: { gtao: false, raioM: 1.8, intensidade: .7, resolucao: .5, amostras: 12, alcanceM: 150, contato: true, contatoRaioM: .6, contatoOpacidade: .5 },
+    sombras: { cascatas: 2, mapa: 1536, distanciaM: 260, suavidade: 1.4, suavidadePorCascata: [1, 3], transicaoSuave: false, casasProjetam: false },
     detalhe: { ligado: true, triplanar: false, escalaM: 2.2, forcaNormal: .22, variacaoRugosidade: .18, oclusao: .08 }
   },
   alto: {
@@ -51,7 +72,9 @@ export const NIVEIS_VISUAIS = {
     exposicao: 1.05,
     ibl: { ligado: true, intensidade: .32, intervaloS: 3, reducaoHemisferio: .7, reducaoAmbiente: .75 },
     sol: 1.35,
-    sombras: { cascatas: 3, mapa: 2048, distanciaM: 520, suavidade: 1.4, transicaoSuave: false, casasProjetam: true },
+    cor: { solDourado: .9, altDouradoGraus: 45, sombraAzulada: .65 },
+    oclusao: { gtao: true, raioM: 1.8, intensidade: .75, resolucao: .5, amostras: 12, alcanceM: 150, contato: true, contatoRaioM: .6, contatoOpacidade: .5 },
+    sombras: { cascatas: 3, mapa: 2048, distanciaM: 520, suavidade: 1.4, suavidadePorCascata: [.8, 2.2, 4.5], transicaoSuave: false, casasProjetam: true },
     detalhe: { ligado: true, triplanar: true, escalaM: 2.2, forcaNormal: .28, variacaoRugosidade: .22, oclusao: .1 }
   }
 };

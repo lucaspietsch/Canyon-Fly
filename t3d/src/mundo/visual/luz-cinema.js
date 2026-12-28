@@ -1,5 +1,7 @@
-import { ACESFilmicToneMapping, AgXToneMapping, NoToneMapping, PMREMGenerator, Scene, Mesh, Vector3, DataTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from "three";
+import { Box3 } from "three";
+import { ACESFilmicToneMapping, AgXToneMapping, NoToneMapping, PMREMGenerator, Scene, Mesh, Vector3, Vector2, Color, DataTexture, PlaneGeometry, MeshBasicMaterial, CanvasTexture, SRGBColorSpace, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, UnsignedByteType } from "three";
 import { CSM } from "three/examples/jsm/csm/CSM.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { registraGanchoShader } from "../sepia.js";
 import { nivelVisual } from "../../visual-config.js";
 import { U } from "../config.js";
@@ -86,7 +88,7 @@ export function criarLuzCinema(M, luzes){
     const csm = new CSM({ camera: M.cam, parent: cena, cascades: SH.cascatas, maxFar: SH.distanciaM * U, mode: "practical", shadowMapSize: mapa,
       lightDirection: new Vector3(-1, -1, -1).normalize(), lightIntensity: 0, lightNear: 1, lightFar: 6000, lightMargin: 260 });
     csm.fade = !!SH.transicaoSuave;
-    csm.lights.forEach(l => { l.shadow.bias = -.00025; l.shadow.normalBias = .06; l.shadow.radius = SH.suavidade; l.visible = false; l.castShadow = true; });
+    csm.lights.forEach((l, i) => { l.shadow.bias = -.00025; l.shadow.normalBias = .06; l.shadow.radius = (SH.suavidadePorCascata && SH.suavidadePorCascata[i]) || SH.suavidade; l.visible = false; l.castShadow = true; });   // perto nítida, longe difusa
     S.csm = csm; S.camAnt = "";
     /* o gancho liga USE_CSM só nos programas compilados com a cascata ativa (o número de luzes muda e o three recompila) */
     const breaks = [], UC = { CSM_cascades: { value: breaks }, cameraNear: { value: M.cam.near }, shadowFar: { value: SH.distanciaM * U } };
@@ -110,6 +112,7 @@ export function criarLuzCinema(M, luzes){
     if(!S.csm) return false;
     ligaCascata(deve);
     if(!deve) return false;
+    gradeLuz(E);
     const sol = luzes.sol, csm = S.csm;
     csm.lightDirection.copy(E.sunDir).multiplyScalar(-1).normalize();
     csm.lights.forEach(l => { l.color.copy(sol.color); l.intensity = sol.intensity * (V.sol || 1); });
@@ -143,6 +146,7 @@ export function criarLuzCinema(M, luzes){
     /* alto: objetos do cenário de até ~25 m (casas, cercas, postes, pedras) também projetam; terreno e paredões não (são enormes e já se sombreiam pelo relevo) */
     if(SH.casasProjetam && !o.castShadow && !projeta.has(o) && !o.isInstancedMesh){ projeta.add(o); const g = o.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); const esc = o.matrixWorld.getMaxScaleOnAxis ? o.matrixWorld.getMaxScaleOnAxis() : 1; if(g.boundingSphere && g.boundingSphere.radius * esc < 25 * U && !o.material.transparent) o.castShadow = true; } }); }
   function tick(dt){
+    gradeLuz(M.ciclo?.estado); contato(); if(S.gtao) S.gtao.refaz(dt);
     if(S.cascataAtiva){ S.tMarca -= dt; if(S.tMarca <= 0){ S.tMarca = 3; marcaRecebe(); } }
     if(!S.pmrem) return;
     const E = M.ciclo.estado, modo = M.cen.ceu.material;
@@ -152,6 +156,84 @@ export function criarLuzCinema(M, luzes){
     if(cena.environment && cena.environmentIntensity !== IB.intensidade) cena.environmentIntensity = IB.intensidade;
     reduz(luzes.hemi, IB.reducaoHemisferio, "ultHemi"); reduz(luzes.amb, IB.reducaoAmbiente, "ultAmb");
   }
-  function info(){ return "visual " + S.nivel + (S.cascataAtiva ? " · cascatas " + S.csm.cascades : "") + (S.envRT ? " · IBL " + S.envMs.toFixed(1) + " ms" : ""); }
-  return { S, V, tick, sombras, info, semCongelar: true, nome: "luz-cinema" };
+  /* ---------- Etapa 1: sol dourado e sombras azuladas ----------
+     O ciclo do dia reescreve as cores a cada quadro; aqui elas são ajustadas uma vez por quadro (sem acumular: guarda a cor
+     escrita e só mexe quando o ciclo pôs outra). Quem preenche as sombras é o céu (IBL + hemisfério), então "sombra azulada"
+     é puxar essa luz para o azul; o sol baixo vai para o dourado. */
+  const COR = V.cor || { solDourado: 0, sombraAzulada: 0, altDouradoGraus: 30 };
+  const gs = { sol: new Color(), hemi: new Color(), amb: new Color() }, OURO = new Color(1, .74, .46), AZUL = new Color(.8, .9, 1.18), tmp = new Color();
+  function ajustaCor(luz, guardada, alvo, k){ if(k <= 0 || !luz) return; if(luz.color.equals(guardada)) return; luz.color.lerp(tmp.copy(luz.color).multiply(alvo), k); guardada.copy(luz.color); }
+  function gradeLuz(E){
+    if(!E) return;
+    const alt = E.alt ?? 90, dia = Math.max(0, Math.min(1, (alt + 2) / 6));
+    const ouro = COR.solDourado * dia * Math.max(0, Math.min(1, 1 - (alt - 4) / Math.max(1, COR.altDouradoGraus - 4)));
+    ajustaCor(luzes.sol, gs.sol, OURO, ouro);
+    ajustaCor(luzes.hemi, gs.hemi, AZUL, COR.sombraAzulada * dia);
+    ajustaCor(luzes.amb, gs.amb, AZUL, COR.sombraAzulada * dia * .8);
+  }
+
+  /* ---------- Etapa 1: oclusão de ambiente ----------
+     • GTAO do three.js na tela (Alto): usa só a profundidade da própria renderização (normais reconstruídas), sem desenhar a
+       cena de novo; calculado em meia resolução e limpo com o filtro de Poisson; escurece fendas, a base das árvores e o
+       contato dos pés. Com ele o quadro passa por um compositor (render → GTAO → saída com o tone mapping). O HUD é HTML e
+       fica fora disso.
+     • Mancha de contato sob o personagem (todos os níveis): disco suave no chão que some quando ele sobe. */
+  const OC = V.oclusao || {};
+  const toqueAO = !!M.ctx?.toque || matchMedia("(pointer:coarse)").matches;          // celular: sem GTAO mesmo no Alto (fica só a mancha de contato)
+  if(OC.gtao && !toqueAO && R.capabilities.isWebGL2){
+    try{
+      const tam = new Vector2(); R.getDrawingBufferSize(tam); const k = OC.resolucao || .5;
+      const w = () => Math.max(1, Math.ceil(tam.x * k)), h = () => Math.max(1, Math.ceil(tam.y * k));
+      const g = new GTAOPass(cena, M.cam, w(), h());
+      g.updateGtaoMaterial({ radius: OC.raioM * U, distanceExponent: 1.6, thickness: 1.2 * U, scale: 1, samples: OC.amostras || 12, distanceFallOff: 1, screenSpaceRadius: false });
+      g.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 });
+      g.output = GTAOPass.OUTPUT.Off;
+      /* o three percorre a cena inteira duas vezes por quadro para esconder pontos/linhas; aqui a lista do que esconder
+         (pontos, linhas, transparentes, materiais invisíveis/aditivos/sem profundidade, céu e a mancha de contato: com o material trocado pelo de normais eles apareceriam) é refeita a cada 2 s e só ela é ligada/desligada */
+      const ocultos = [], estado = []; let tLista = 0;
+      g.overrideVisibility = () => { for(let i = 0; i < ocultos.length; i++){ const o = ocultos[i]; estado[i] = o.visible; o.visible = false; } };
+      g.restoreVisibility = () => { for(let i = 0; i < ocultos.length; i++) ocultos[i].visible = estado[i]; };
+      const refazLista = () => { ocultos.length = 0; cena.traverse(o => { if(o.isPoints || o.isLine || o.isSprite || o === M.cen?.ceu || o === S.contato || (o.isMesh && o.material && [].concat(o.material).some(m => m.transparent || m.visible === false || m.colorWrite === false || m.depthWrite === false || m.blending !== 1))) ocultos.push(o); }); };
+      S.gtao = { g, tam, k, caixa: new Box3(), refaz: (dt) => { tLista -= dt; if(tLista <= 0){ tLista = 2; refazLista(); } } };
+    }catch(e){ S.gtao = null; M.diagnostico?.registraErro("gtao", e); }
+  }
+  /* depois do quadro normal (desenhado direto na tela, igual a antes): calcula a oclusão em meia resolução e multiplica
+     por cima. Os shaders próprios do jogo (céu, névoa, efeitos) continuam desenhando na tela do jeito que foram feitos. */
+  function render(){
+    const G = S.gtao; if(!G || M.H.mundo?.transicaoTemporal) return false;
+    R.render(cena, M.cam);
+    try{
+      const t = new Vector2(); R.getDrawingBufferSize(t);
+      if(t.x !== G.tam.x || t.y !== G.tam.y){ G.tam.copy(t); G.g.setSize(Math.max(1, Math.ceil(t.x * G.k)), Math.max(1, Math.ceil(t.y * G.k))); }
+      const au = R.shadowMap.autoUpdate, ar = R.info.autoReset; R.shadowMap.autoUpdate = false; R.info.autoReset = false;   // a passada de profundidade/normais não redesenha as sombras
+      const J = M.jogador && M.jogador();                         // oclusão só perto do jogador: ao longe a profundidade perde precisão e o GTAO faz manchas no céu/horizonte
+      if(J){ const r = (OC.alcanceM || 150) * U; G.caixa.min.set(J.x - r, J.y - r * .6, J.z - r); G.caixa.max.set(J.x + r, J.y + r * .6, J.z + r); G.g.setSceneClipBox(G.caixa); }
+      G.g.render(R, null, null);
+      G.g.blendMaterial.uniforms.intensity.value = OC.intensidade; G.g.blendMaterial.uniforms.tDiffuse.value = G.g.pdRenderTarget.texture;
+      G.g.renderPass(R, G.g.blendMaterial, null);
+      R.shadowMap.autoUpdate = au; R.info.autoReset = ar; R.setRenderTarget(null);
+    }catch(e){ M.diagnostico?.registraErro("gtao", e); S.gtao = null; }
+    return true;
+  }
+  if(OC.contato){
+    const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(.45, "rgba(0,0,0,.55)"); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
+    const mat = new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: OC.contatoOpacidade, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
+    mat.userData.semSepia = true; mat.userData.semDetalhe = true;
+    const geo = new PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+    const disco = new Mesh(geo, mat); disco.name = "oclusao-contato"; disco.renderOrder = 2; disco.frustumCulled = false; disco.userData.semSombra = true; cena.add(disco);
+    S.contato = disco;
+  }
+  function contato(){
+    const d = S.contato; if(!d) return; const J = M.jogador && M.jogador();
+    if(!J || !M.cen?.chao){ d.visible = false; return; }
+    const y = M.cen.chao(J.x, J.z, J.y + 2 * U), h = Number.isFinite(y) ? (J.y - y) / U : 99;
+    const k = Math.max(0, 1 - Math.max(0, h) / 2.5);
+    d.visible = k > .02; if(!d.visible) return;
+    d.position.set(J.x, y + .02 * U, J.z); const r = OC.contatoRaioM * U * 2 * (1 + Math.max(0, h) * .35); d.scale.set(r, 1, r); d.material.opacity = OC.contatoOpacidade * k;
+  }
+
+  function info(){ return "visual " + S.nivel + (S.cascataAtiva ? " · cascatas " + S.csm.cascades : "") + (S.envRT ? " · IBL " + S.envMs.toFixed(1) + " ms" : "") + (S.gtao ? " · GTAO " + Math.round(S.gtao.k * 100) + "%" : ""); }
+  return { S, V, tick, sombras, render, info, semCongelar: true, nome: "luz-cinema" };
 }

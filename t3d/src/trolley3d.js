@@ -1027,7 +1027,7 @@ export function montar(el, opts = {}){
       if(H.jogo && !opts.jogo3d) H.jogo.rotulos();
       if(H.npcs && !H.mundo?.congelado){ H.tempoNpcs=(H.tempoNpcs||0)+dtq; const tn = H.tempoNpcs; H.npcs.forEach(p => { const s = Math.sin(tn * 1.3 + p.fase); p.tronco.scale.y = 1 + s * .008; p.cab.rotation.y = Math.sin(tn * .45 + p.fase) * .35; p.cab.rotation.x = Math.sin(tn * .7 + p.fase * 2) * .04; p.nome.rotation.y = Math.atan2(cam.position.x - p.av.position.x, cam.position.z - p.av.position.z) - p.av.rotation.y; }); }
     if(H.editor) H.editor.frame();
-    renderer.render(cena, cam);if(andando())H.quadrosJogador=(H.quadrosJogador||0)+1;
+    if(!(H.mundo?.luzCinema?.render?.())) renderer.render(cena, cam);if(andando())H.quadrosJogador=(H.quadrosJogador||0)+1;
     cam.getWorldPosition(cp);
     Object.entries(marcadores).forEach(([id, m]) => {
       if(andando()){ m.style.display = "none"; return; }
