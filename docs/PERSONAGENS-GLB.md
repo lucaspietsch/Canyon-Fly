@@ -11,6 +11,19 @@ Sem isso, ele continua com o boneco atual, e missões, poderes, transformações
 
 **Por que arquivo e não código:** gente realista (pele, rosto, cabelo, roupa com caimento) não se faz com cilindros e esferas no código. Precisa de modelo esculpido, texturizado e com esqueleto, feito numa ferramenta 3D ou comprado ou licenciado.
 
+## Pit (piloto, já no jogo)
+
+`assets/personagens/pit.glb` é gerado por código em `tools/pit-modelo` (sem modelo nem textura de terceiros):
+- `anatomia.mjs`: formas do corpo, rosto, roupa e equipamento como volumes (campos de distância), que viram superfície contínua;
+- `esqueleto.mjs`: 24 ossos, pesos por posição e os 6 clipes (a duração do passo sai da passada, para o pé não patinar);
+- `gera.mjs`: cores, relevo fino, 3 níveis de detalhe (55 mil, 16 mil e 6 mil triângulos) e o arquivo final;
+- `estudio.html`: visualizador, aberto pelo servidor na raiz do repositório.
+
+Para refazer: `cd tools/pit-modelo && npm install && ln -sfn ../../../t3d/node_modules/three node_modules/three && npm run gera`.
+
+Continuam com o corpo anterior: a armadura e o voo do Pit, o operador na tirolesa e o Pit que acompanha as missões do Dia 1.
+Para desligar o piloto, apague a linha `pit` de `PERSONAGENS_GLB` em `t3d/src/visual-config.js`.
+
 ## Teste do caminho
 
 Abra o jogo com `?glbteste=1` no link. O Pit vira um **manequim cinza com capa**. Ele não é arte final; serve só para provar o caminho completo:

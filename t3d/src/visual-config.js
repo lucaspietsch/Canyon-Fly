@@ -193,7 +193,9 @@ export const RIO = {
      alturaM: altura real (o modelo é escalado por ela) · giro: correção se o modelo olhar para trás (radianos)
      manter: nomes de grupos do boneco antigo que continuam visíveis (ex.: efeitos presos ao corpo)
    Teste do caminho (manequim cinza com esqueleto, NÃO é arte final): ?glbteste=1 no link. */
-export const PERSONAGENS_GLB = {};
+export const PERSONAGENS_GLB = {
+  pit: { arquivo: "assets/personagens/pit.glb", alturaM: 1.83 }   // piloto: corpo contínuo gerado por tools/pit-modelo (altura com capacete e bota). Apague a linha para voltar ao boneco antigo
+};
 if(typeof location !== "undefined" && /[?&]glbteste=1/.test(location.search)) PERSONAGENS_GLB.pit = { arquivo: "assets/personagens/teste/manequim.glb", alturaM: 1.78 };
 
 export const ANIM_GLB = {

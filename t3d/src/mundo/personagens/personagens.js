@@ -75,7 +75,7 @@ export function criarPersonagens(M){
   function retrato(id, graus = 0, opc = {}){
     const am = H.andarMod, r = opc.objeto ? { p: { av: opc.objeto } } : id === "pit" ? (H.PIT_RIG ? { p: H.PIT_RIG } : null) : rig(id); if(!r || !r.p || !r.p.av) return null;
     const av = r.p.av, pai = av.parent, pos = av.position.clone(), rot = av.rotation.y, vis = av.visible, px = opc.px || 420;
-    const pitVisual=id === "pit" ? visualPitDe(av) : null, pitArmado=pitVisual?.armado, posePit=pitVisual && r.p.bE ? [r.p.bE.pv.rotation.clone(),r.p.bE.co.rotation.clone()] : null; pitVisual?.forma(!!opc.transformado);
+    const pitVisual=id === "pit" ? visualPitDe(av) : null, pitArmado=pitVisual?.armado, posePit=pitVisual && r.p.bE ? [r.p.bE.pv.rotation.clone(),r.p.bE.co.rotation.clone()] : null; pitVisual?.forma(!!opc.transformado); M.avatarGLB?.sincroniza?.();
     const cena = new Scene();cena.name="retrato-estudio"; cena.background = new Color(opc.fundo !== undefined ? opc.fundo : 0x2b3324); cena.add(new HemisphereLight(0xe6eeff, 0x4a4634, 1.2));
     const luz = new DirectionalLight(0xffffff, 1.7); luz.position.set(3, 8, 6); cena.add(luz); const luz2 = new DirectionalLight(0xffe0b0, .6); luz2.position.set(-4, 3, -3); cena.add(luz2);
     const esc0 = av.scale.x, esc = opc.escala || 1; cena.add(av); av.position.set(0, 0, 0); av.rotation.y = graus * Math.PI / 180; av.visible = true; if(esc !== 1) av.scale.setScalar(esc0 * esc);
@@ -84,12 +84,13 @@ export function criarPersonagens(M){
     const cam = new PerspectiveCamera(26, 1, .1, 100); if(opc.rosto){ cam.position.set(0, 4.15, 6.2); cam.lookAt(0, 3.95, 0); } else { cam.position.set(0, (id === "pit" ? 2.9 : 2.5) * esc, (id === "pit" ? 15 : id === "jackao" ? 15.5 : 12.5) * esc); cam.lookAt(0, (id === "pit" ? 2.85 : 2.45) * esc, 0); }
     if(comparacao){cam.position.set(0,6.4,36);cam.lookAt(0,6.4,0);}
     if(opc.alvoY!==undefined){cam.position.set(0,opc.alvoY+.15,opc.distancia||8);cam.lookAt(0,opc.alvoY,0);}
-    const R = M.renderer, tam = new Vector2(); R.getSize(tam); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(px, px, false); R.render(cena, cam);
+    const R = M.renderer, tam = new Vector2(); R.getSize(tam); const pr = R.getPixelRatio(); R.setPixelRatio(1); R.setSize(px, px, false); av.updateMatrixWorld(true); av.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.update();});   // o three refaz os ossos só uma vez por quadro; aqui o boneco mudou de lugar
+    R.render(cena, cam);
     const url = R.domElement.toDataURL("image/png");
     R.setPixelRatio(pr); R.setSize(tam.x, tam.y, false);
     if(opc.transformado && M.transformacao && !(M.transformacao.ativa() && M.transformacao.S.id === id && S.ativo === id)) M.transformacao.despeEm(av); if(opc.transformado && r.fx && !(M.transformacao && M.transformacao.ativa() && M.transformacao.S.id === id)) r.fx.desliga();
     if(opc.transformado && id === "pit" && M.poderes && M.poderes.pit && !(M.transformacao && M.transformacao.ativa())) M.poderes.pit.despeEm(av);
-    if(pitVisual){pitVisual.forma(pitArmado);if(posePit){r.p.bE.pv.rotation.copy(posePit[0]);r.p.bE.co.rotation.copy(posePit[1]);}}
+    if(pitVisual){pitVisual.forma(pitArmado);if(posePit){r.p.bE.pv.rotation.copy(posePit[0]);r.p.bE.co.rotation.copy(posePit[1]);} M.avatarGLB?.sincroniza?.();}
     cena.remove(av); if(pai) pai.add(av); av.position.copy(pos); av.rotation.y = rot; av.visible = vis; if(esc !== 1 || comparacao) av.scale.setScalar(esc0);comparacaoMats.forEach(m=>m.dispose());return url;
   }
   function fechaTela(escolheu=false){ if(S.inicial&&!escolheu)return; if(S.tela){ S.tela.remove(); S.tela = null; } if(S.inicial){S.inicial=false;M.selecionandoInicial=false;M.H.andarMod?.parar();} }

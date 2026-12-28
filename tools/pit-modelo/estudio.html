@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>Estúdio do pit.glb</title><style>body{margin:0;background:#222}</style>
+<!-- Visualizador de desenvolvimento: abrir servido pela raiz do repositório. ?clipe=Walk para tocar uma animação. -->
+<script type="importmap">{"imports":{"three":"/t3d/node_modules/three/build/three.module.js","three/addons/":"/t3d/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from "three"; import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"; import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"; import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(R.domElement); R.setSize(innerWidth, innerHeight); R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+const c = new T.Scene(); c.background = new T.Color(0x5d666a); c.environment = new T.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture; c.environmentIntensity = .55; const s = new T.DirectionalLight(0xfff0dc, 3.2); s.position.set(2.2, 4, 3); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -1.4, right: 1.4, top: 2, bottom: -1.4, far: 12 }); s.shadow.normalBias = .004; c.add(s);
+const b = new T.DirectionalLight(0xbcd4ff, 1.1); b.position.set(-3, 2, -3); c.add(b); const ch = new T.Mesh(new T.CircleGeometry(4, 48).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x6f726c, roughness: .95 })); ch.receiveShadow = true; c.add(ch);
+const cam = new T.PerspectiveCamera(24, innerWidth / innerHeight, .05, 60), ctl = new OrbitControls(cam, R.domElement); cam.position.set(0, 1.2, 5); ctl.target.set(0, .95, 0); ctl.update();
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/assets/personagens/pit.glb?" + Date.now()); c.add(g.scene); const M = new T.AnimationMixer(g.scene);
+const lod = (n) => g.scene.traverse(o => { const m = /_LOD(\d)/.exec(o.name); if(m) o.visible = +m[1] === n; if(o.isMesh){ o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); lod(0);
+const rep = []; g.scene.traverse(o => { if(o.isBone) rep.push([o, o.position.clone(), o.quaternion.clone()]); });
+window.foto = (graus, alvoY, dist, clipe, f = 0, n = 0, alvoX = 0) => { M.stopAllAction(); for(const [o, p, r] of rep){ o.position.copy(p); o.quaternion.copy(r); } lod(n); if(clipe){ const k = g.animations.find(a => a.name === clipe); M.clipAction(k).reset().play(); M.setTime(f * k.duration * .9999); } const a = graus * Math.PI / 180; cam.position.set(Math.sin(a) * dist + alvoX, alvoY + dist * .06, Math.cos(a) * dist); cam.lookAt(alvoX, alvoY, 0); R.render(c, cam); };
+window.pronto = true; const q = new URLSearchParams(location.search).get("clipe"); if(!window.navigator.webdriver){ if(q) M.clipAction(g.animations.find(a => a.name === q)).play(); const k = new T.Clock(); R.setAnimationLoop(() => { M.update(k.getDelta()); ctl.update(); R.render(c, cam); }); }
+</script>

@@ -28,7 +28,9 @@ const NOMES = {                                                    // ossos proc
   quadril: /^(mixamorig:?)?hips$|^pelvis$|^root_?hips$/i, coluna: /^(mixamorig:?)?spine$|^spine_?01$/i, peito: /^(mixamorig:?)?spine2$|^spine_?03$|^chest$/i,
   pescoco: /^(mixamorig:?)?neck$|^neck_?01$/i, cabeca: /^(mixamorig:?)?head$/i,
   coxaE: /^(mixamorig:?)?leftupleg$|^thigh_l$|^upperleg\.l$/i, joelhoE: /^(mixamorig:?)?leftleg$|^calf_l$|^lowerleg\.l$/i, peE: /^(mixamorig:?)?leftfoot$|^foot_l$|^foot\.l$/i,
-  coxaD: /^(mixamorig:?)?rightupleg$|^thigh_r$|^upperleg\.r$/i, joelhoD: /^(mixamorig:?)?rightleg$|^calf_r$|^lowerleg\.r$/i, peD: /^(mixamorig:?)?rightfoot$|^foot_r$|^foot\.r$/i
+  coxaD: /^(mixamorig:?)?rightupleg$|^thigh_r$|^upperleg\.r$/i, joelhoD: /^(mixamorig:?)?rightleg$|^calf_r$|^lowerleg\.r$/i, peD: /^(mixamorig:?)?rightfoot$|^foot_r$|^foot\.r$/i,
+  bracoE: /^(mixamorig:?)?leftarm$|^upperarm_l$/i, anteE: /^(mixamorig:?)?leftforearm$|^lowerarm_l$/i, maoE: /^(mixamorig:?)?lefthand$|^hand_l$/i,
+  bracoD: /^(mixamorig:?)?rightarm$|^upperarm_r$/i, anteD: /^(mixamorig:?)?rightforearm$|^lowerarm_r$/i, maoD: /^(mixamorig:?)?righthand$|^hand_r$/i
 };
 const MOLA = /cloth|tecido|saia|skirt|capa|cape|poncho|cabelo|hair|rabo|tail|alca|strap|lenco|scarf/i;
 
@@ -48,13 +50,15 @@ export function mapaClipes(animacoes){
   return r;
 }
 
-function materialCinema(m){
+/* o relevo fino já vem no arquivo: o detalhe PBR genérico é preso ao mundo e deslizaria sobre o corpo em movimento */
+function materialCinema(m){ const r = acabamento(m); r.userData = { ...r.userData, semDetalhe: true }; return r; }
+function acabamento(m){
   const n = (m.name || "").toLowerCase(); if(!m.isMeshStandardMaterial) return m;
-  const base = { map: m.map, normalMap: m.normalMap, normalScale: m.normalScale, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, aoMap: m.aoMap, color: m.color, roughness: m.roughness, metalness: m.metalness, alphaMap: m.alphaMap, transparent: m.transparent, opacity: m.opacity, side: m.side, name: m.name };
+  const base = { map: m.map, normalMap: m.normalMap, normalScale: m.normalScale, roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap, aoMap: m.aoMap, color: m.color, roughness: m.roughness, metalness: m.metalness, alphaMap: m.alphaMap, transparent: m.transparent, opacity: m.opacity, side: m.side, name: m.name, vertexColors: m.vertexColors };
   if(/pele|skin|rosto|face|corpo_pele|body_skin/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: Math.max(.45, m.roughness), metalness: 0, sheen: .35, sheenRoughness: .6, sheenColor: new Color(.75, .32, .24), specularIntensity: .45 });
   if(/olho|eye|cornea|iris/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: .15, metalness: 0, clearcoat: 1, clearcoatRoughness: .03 });
   if(/cabelo|hair|barba|beard|sobrancelha|brow|cilio|lash/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: .38, metalness: 0, anisotropy: .85, sheen: .4, sheenRoughness: .35, alphaHash: !!(m.map || m.alphaMap), transparent: false, side: 2 });
-  if(/roupa|tecido|cloth|camisa|shirt|calca|pants|jeans|jaqueta|jacket|poncho|la\b|wool|algodao|cotton/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: Math.max(.75, m.roughness), metalness: 0, sheen: .6, sheenRoughness: .8, sheenColor: m.color.clone().multiplyScalar(.6) });
+  if(/roupa|tecido|cloth|camisa|shirt|calca|pants|jeans|jaqueta|jacket|poncho|la\b|wool|algodao|cotton/.test(n)) return new MeshPhysicalMaterial({ ...base, roughness: Math.max(.75, m.roughness), metalness: 0, sheen: .6, sheenRoughness: .8, sheenColor: m.vertexColors ? new Color(.05, .06, .055) : m.color.clone().multiplyScalar(.6) });
   return m;
 }
 
@@ -78,13 +82,13 @@ function giraMundoQ(osso, qMundo){
 }
 
 export function criarAvatarGLB(M){
-  const S = { ativos: {}, carregando: {}, erros: {}, loader: null };
+  const S = { ativos: {}, carregando: {}, prontos: {}, erros: {}, loader: null };
   const loader = () => S.loader || (S.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
   const avatarAtual = () => { const am = M.H?.andarMod; const A = am?.avatar ? am.avatar() : M.ctx?.avatar?.(); return A || null; };
 
   function carrega(id){
-    const cfg = PERSONAGENS_GLB[id]; if(!cfg || S.carregando[id] || S.ativos[id] || S.erros[id]) return null;
-    S.carregando[id] = new Promise((ok) => loader().load(cfg.arquivo, (g) => { ok(g); }, undefined, (e) => { S.erros[id] = String(e?.message || e); M.registraErro?.("glb:" + id, e); ok(null); }));
+    const cfg = PERSONAGENS_GLB[id]; if(!cfg || S.ativos[id] || S.erros[id]) return null; if(S.carregando[id]) return S.carregando[id];
+    S.carregando[id] = new Promise((ok) => loader().load(cfg.arquivo, (g) => { S.prontos[id] = g; ok(g); }, undefined, (e) => { S.erros[id] = String(e?.message || e); M.registraErro?.("glb:" + id, e); ok(null); }));
     return S.carregando[id];
   }
 
@@ -97,7 +101,7 @@ export function criarAvatarGLB(M){
     const { ossos, molas } = achaOssos(modelo), lods = [];
     modelo.traverse(o => {
       if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; if(o.isSkinnedMesh) o.frustumCulled = false; o.material = Array.isArray(o.material) ? o.material.map(materialCinema) : materialCinema(o.material);
-        const l = /_lod(\d)$/i.exec(o.name); if(l) lods.push({ o, n: +l[1] }); }
+        const l = /_lod(\d)(?:_\d+)?$/i.exec(o.name); if(l) lods.push({ o, n: +l[1] }); }
     });
     const mixer = new AnimationMixer(modelo), acoes = {};
     for(const [estado, clip] of Object.entries(mapaClipes(g.animations))){
@@ -105,12 +109,22 @@ export function criarAvatarGLB(M){
       if(estado === "pouso" || estado === "pulo"){ a.setLoop(LoopOnce, 1); a.clampWhenFinished = true; } else a.setLoop(LoopRepeat, Infinity);
       acoes[estado] = { a, clip, peso: 0 };
     }
-    const antigos = []; for(const c of AV.av.children){ if(c !== modelo && !(cfg.manter || []).includes(c.name) && !c.userData.efeito) antigos.push(c); }
     AV.av.add(modelo);
     const repouso = [...new Set([...Object.values(ossos), ...molas.map(m => m.o)])].map(o => ({ o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() }));
-    const R = { id, modelo, mixer, acoes, ossos, molas, lods, antigos, AV, cfg, repouso, resp: 0, esforco: 0, noChaoAntes: true, quadrilY0: ossos.quadril ? ossos.quadril.position.y : 0, olhar: new Euler(), escala: k };
-    S.ativos[id] = R; return R;
+    const R = { id, modelo, mixer, acoes, ossos, molas, lods, AV, mostra: null, carga: 0, fase: 0, cfg, repouso, resp: 0, esforco: 0, noChaoAntes: true, quadrilY0: ossos.quadril ? ossos.quadril.position.y : 0, olhar: new Euler(), escala: k };
+    S.ativos[id] = R; mostraGLB(R, !armado(R)); return R;
   }
+
+  /* troca corpo GLB ↔ boneco antigo. O antigo é escondido por CAMADA (layers), não por `visible`: caminhada, missões,
+     transformação e tirolesa continuam mandando no `visible` das peças e nada se perde ao voltar. */
+  const armado = (R) => R.id === "pit" && !!R.AV.pitVisual?.armado;
+  function mostraGLB(R, sim){
+    if(R.mostra === sim) return; R.mostra = sim; R.modelo.visible = sim;
+    for(const c of R.AV.av.children){ if(c === R.modelo || (R.cfg.manter || []).includes(c.name) || c.userData.efeito) continue;
+      c.traverse(o => { if(!o.isMesh && !o.isLine && !o.isPoints) return; if(sim){ if(o.userData.camadaGLB === undefined){ o.userData.camadaGLB = o.layers.mask; o.layers.mask = 0; } } else if(o.userData.camadaGLB !== undefined){ o.layers.mask = o.userData.camadaGLB; delete o.userData.camadaGLB; } }); }
+  }
+  /** acerta na hora qual corpo aparece (retrato, transformação) */
+  function sincroniza(){ for(const R of Object.values(S.ativos)) mostraGLB(R, !armado(R)); }
 
   /* estado do jogador → pesos das animações */
   function alvos(R, E, voando){
@@ -138,8 +152,12 @@ export function criarAvatarGLB(M){
       let alvo = t[k2] || 0; if(k2 === "pouso" && A.peso > 0 && A.a.time < A.clip.duration * .9) alvo = Math.max(alvo, .7);
       A.peso += (alvo - A.peso) * suave; A.a.setEffectiveWeight(A.peso);
     }
-    if(R.acoes.andar) R.acoes.andar.a.timeScale = MathUtils.clamp(vel / ANIM_GLB.andarMS, .5, 2);
-    if(R.acoes.correr) R.acoes.correr.a.timeScale = MathUtils.clamp(vel / ANIM_GLB.correrMS, .6, 1.8);
+    /* passo em fase: andar e correr começam no mesmo apoio (pé esquerdo) e usam UMA fase só. Misturados fora de fase, o pé patinava.
+       A cadência sai da passada (metros por ciclo) da mistura atual, então o pé apoiado acompanha o chão em qualquer velocidade. */
+    const PA = R.acoes.andar, PC = R.acoes.correr, pA = PA ? PA.peso : 0, pC = PC ? PC.peso : 0;
+    if(pA + pC > .01){ const passada = ((PA ? pA * PA.clip.duration * ANIM_GLB.andarMS : 0) + (PC ? pC * PC.clip.duration * ANIM_GLB.correrMS : 0));
+      R.fase = (R.fase + dt * MathUtils.clamp(vel / Math.max(.4, passada), 0, 3.2)) % 1; } else R.fase = 0;
+    for(const A of [PA, PC]) if(A){ A.a.timeScale = 0; A.a.time = R.fase * A.clip.duration; }
     for(const r of R.repouso){ r.o.quaternion.copy(r.q); r.o.position.copy(r.p); r.o.scale.copy(r.s); }   // as camadas procedurais partem da pose de repouso (ossos sem clipe não acumulam)
     R.mixer.update(dt);
     R.modelo.updateMatrixWorld(true);
@@ -155,6 +173,12 @@ export function criarAvatarGLB(M){
       const alvoY = MathUtils.clamp(-d, -ANIM_GLB.cabecaMax, ANIM_GLB.cabecaMax) * (vel < ANIM_GLB.correrMS ? 1 : .3);
       R.olhar.y += (alvoY - R.olhar.y) * (1 - Math.exp(-dt * 4)); R.ossos.cabeca.rotateY(R.olhar.y * .7); if(R.ossos.pescoco) R.ossos.pescoco.rotateY(R.olhar.y * .3);
     }
+    /* carregando peça (modo construir): braços estendidos para a frente, como no boneco antigo */
+    const carrega = E.noChao && (R.AV.bD?.pv.rotation.x ?? 0) < -1.2 && (R.AV.bE?.pv.rotation.x ?? 0) < -1.2;
+    R.carga += ((carrega ? 1 : 0) - R.carga) * (1 - Math.exp(-dt * 10));
+    if(R.carga > .02 && R.ossos.bracoE && R.ossos.bracoD){ const yaw = E.yaw || 0, frente = new Vector3(Math.sin(yaw), -.12, Math.cos(yaw)).normalize();
+      for(const l of ["E", "D"]) for(const [o, f] of [[R.ossos["braco" + l], R.ossos["ante" + l]], [R.ossos["ante" + l], R.ossos["mao" + l]]]){ if(!o || !f) continue; o.updateMatrixWorld(true);
+        const d = f.getWorldPosition(new Vector3()).sub(o.getWorldPosition(new Vector3())).normalize(), q = new Quaternion().setFromUnitVectors(d, frente); giraMundoQ(o, new Quaternion().slerp(q, R.carga)); } }
     R.modelo.updateMatrixWorld(true);
     /* IK dos pés: só parado/andando no chão */
     if(ANIM_GLB.ikPes && E.noChao && !voando && vel < ANIM_GLB.correrMS && R.ossos.coxaE && R.ossos.joelhoE && R.ossos.peE && R.ossos.coxaD && R.ossos.joelhoD && R.ossos.peD && M.cen?.chao){
@@ -185,14 +209,18 @@ export function criarAvatarGLB(M){
   }
 
   function tick(dt){
+    if(M.andando && !M.andando()){ if(!S.fora){ S.fora = true; desliga(); } return; } S.fora = false;   // tirolesa: o boneco antigo tem os gestos do operador
     const A = avatarAtual(); if(!A) return;
     const id = M.personagens?.ativo; if(!id || !PERSONAGENS_GLB[id]) return;
     const R = S.ativos[id];
-    if(!R){ const p = carrega(id); if(p) p.then(g => { if(g && !S.ativos[id]) monta(id, g, A); }); return; }
-    if(R.AV !== A){ R.AV.av.remove(R.modelo); A.av.add(R.modelo); R.AV = A; R.antigos = A.av.children.filter(c => c !== R.modelo && !c.userData.efeito); }
-    for(const c of R.antigos) if(c.visible) c.visible = false;          // o boneco antigo fica escondido (transformações tentam reexibir)
+    if(!R){ if(S.prontos[id]) monta(id, S.prontos[id], A); else carrega(id); return; }
+    if(R.AV !== A){ mostraGLB(R, false); R.AV.av.remove(R.modelo); A.av.add(R.modelo); R.AV = A; R.mostra = null; }
+    mostraGLB(R, !armado(R)); if(!R.mostra) return;                     // armadura do Pit (e o voo): corpo próprio dela, com todos os poderes
     anima(R, Math.min(dt, .1));
   }
   function info(){ const n = Object.keys(S.ativos).length, e = Object.keys(S.erros).length; return n || e ? "personagens GLB " + n + (e ? " · erros " + e : "") : ""; }
-  return { S, tick, info, carrega, nome: "avatar-glb", semCongelar: true };
+  /* fora do modo a pé (tirolesa): volta o boneco antigo, que tem as poses do cabo; ao ligar, já deixa o arquivo a caminho */
+  function desliga(){ for(const R of Object.values(S.ativos)) mostraGLB(R, false); }
+  function liga(){ const id = M.personagens?.ativo; if(id) carrega(id); }
+  return { S, tick, info, carrega, liga, desliga, sincroniza, nome: "avatar-glb", semCongelar: true };
 }
