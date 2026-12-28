@@ -215,7 +215,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.campos=criarCampos(M);M.registra(M.campos);
   M.dadosProntos=M.dem.carrega();                                                                                    // elevação real (data/terrain): chega em segundo plano e refaz a estrada/cidade
   /* o arquivo data/kml/parque.kml (se o servidor entregar) tem prioridade sobre a cópia embutida: troque o arquivo e recarregue a página */
-  try{ if(typeof fetch === "function" && /^https?:/.test(location.protocol)){ const ler = (u) => fetch(u, { cache: "no-cache" }).then(r => r.ok ? r.text() : null).catch(() => null);
+  try{ if(typeof fetch === "function" && (/^https?:/.test(location.protocol) || globalThis.__CF_ARQ__)){ const ler = (u) => fetch(u, { cache: "no-cache" }).then(r => r.ok ? r.text() : null).catch(() => null);
       M.kmlPronto=Promise.all([ler(KMLCFG.arquivoPadrao), ler(KMLCFG.arquivoDetalhes)]).then(([a, b]) => { const ta = a && a.length > 200 ? a : KML_VEGETACAO, tb = b && b.length > 200 ? b : KML_DETALHES; if(ta.trim() !== KML_VEGETACAO.trim() || tb.trim() !== KML_DETALHES.trim()){ try{ M.kml.carrega([ta, tb, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML arquivo:", e); } } }); } }catch(_){ /* sem fetch */ }
   M.vento = criarVento(M); M.registra({ tick: (dt, J, E) => M.vento.tick(dt, J, E), info: () => M.vento.info(), desliga: () => M.vento.parar() });
   M.terrenoCinema = criarTerrenoCinema(M, luzes); M.registra(M.terrenoCinema);   // Etapa 2: terreno e materiais (só shader)

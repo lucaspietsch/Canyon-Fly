@@ -27,7 +27,7 @@ export function criarDEM(M){
   const altRealVizinha=(x,z)=>{const[la,lo]=mundoParaLatLon(x,z);return altVizinha(la,lo);};
   async function carrega(){
     try{
-      if(typeof fetch !== "function" || !/^https?:/.test(location.protocol)) { S.erro = "sem servidor (abra pelo Live Server)"; return false; }
+      if(typeof fetch !== "function" || !(/^https?:/.test(location.protocol) || globalThis.__CF_ARQ__)) { S.erro = "sem servidor (abra pelo Live Server)"; return false; }   // __CF_ARQ__: HTML único, com os dados embutidos
       const r = await fetch(C.pasta + "elevacao.json", { cache: "no-cache" }); if(!r.ok){ S.erro = "data/terrain/elevacao.json não encontrado (rode tools/baixar_elevacao.py)"; return false; }
       const meta = await r.json(), b = await fetch(C.pasta + "elevacao.bin", { cache: "no-cache" }); if(!b.ok){ S.erro = "elevacao.bin não encontrado"; return false; }
       const buf = await b.arrayBuffer(); if(buf.byteLength < meta.nx * meta.nz * 2){ S.erro = "elevacao.bin incompleto"; return false; }
