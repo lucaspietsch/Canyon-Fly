@@ -7,7 +7,8 @@ import { criarCasinha, CASA } from "./casinha.js";
 import { criarPortico, PORT } from "./portico.js";
 import { PARQUE_REAL } from "./mundo/dados/parque-real.js";
 import { criarTerreno, texAguaCorrente, TERR } from "./terreno.js";
-import { deformaLinha, criaParedao, materialRocha } from "./paredoes.js";
+import { deformaLinha, criaParedao, materialRocha, tiraLadosNaBorda } from "./paredoes.js";
+import { PAREDOES } from "./visual-config.js";
 import { ShapeGeometry, Path, Shape, ExtrudeGeometry, BufferGeometry, Float32BufferAttribute, TubeGeometry, CatmullRomCurve3, TorusGeometry as TG2, CircleGeometry, AdditiveBlending, ConeGeometry, Color } from "three";
 
 /* ============================================================================================================
@@ -217,7 +218,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const densa = (pts, passo) => { const o = []; for(let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / passo)); for(let k = 0; k < n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } o.push(pts[pts.length - 1]); return o; };
   { const sh = new Shape(); sh.moveTo(terraPoli[0][0], -terraPoli[0][1]); terraPoli.slice(1).forEach(([x, z]) => sh.lineTo(x, -z)); sh.closePath();
     const furo = new Path(); [[TERR.x0, -330], [506, -330], [506, 1020], [TERR.x0, 1020]].forEach(([x, z], i) => (i ? furo.lineTo(x, -z) : furo.moveTo(x, -z))); furo.closePath(); sh.holes.push(furo);
-    const fg = new ExtrudeGeometry(sh, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fg.rotateX(-Math.PI / 2);
+    const fg = new ExtrudeGeometry(sh, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fg.rotateX(-Math.PI / 2); if(PAREDOES.ligado) tiraLadosNaBorda(fg, BORDA_PTS);   // a face lisa do bloco aparecia atrás das reentrâncias do paredão novo
     const topo = texCampoAlt(); topo.repeat.set(1 / 9, 1 / 9); const latTx = texCamadas(); latTx.wrapS = latTx.wrapT = RepeatWrapping; latTx.repeat.set(1 / 140, 1 / 2650); latTx.offset.y = (2650 - MID) / 2650;
     const terra = new Mesh(fg, [Object.assign(new MeshStandardMaterial({ map: topo, roughness: 1 }), { userData: { terreno: "solo" } }), Object.assign(new MeshStandardMaterial({ map: latTx, roughness: 1 }), { userData: { terreno: "parede" } })]); terra.userData.pisoCaminhavel=true; terra.position.y = chao - .02 - MID; terra.material[1].visible = false; g.add(terra);                 // só o topo: a parede lateral agora é a malha natural (paredoes.js)
     /* friso de rocha ao longo do lábio (faixa vertical voltada para o vão); sgn = lado do vão em relação ao sentido do contorno */
@@ -236,7 +237,7 @@ export function criarCenario({ ag, cena, M, luzes }){
       const NORTE_PTS = deformaLinha(NORTE_PTS_RETA, { seed: 23, passo: 90, A: [170, 60, 14], L: [2600, 650, 170], dentro: (x, z) => emPoli(nzRaw, x, z) });                // a margem do outro lado também deixa de ser reta
       const nz = [...NORTE_PTS, [12000, -12000], [-13000, -12000], [-13000, 300]];                         // a terra fica ao norte da linha (a linha vai ao vértice e volta pelo outro lado)
       const shn = new Shape(); shn.moveTo(nz[0][0], -nz[0][1]); nz.slice(1).forEach(([x, z]) => shn.lineTo(x, -z)); shn.closePath();
-      const fgn = new ExtrudeGeometry(shn, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fgn.rotateX(-Math.PI / 2);
+      const fgn = new ExtrudeGeometry(shn, { depth: MID, bevelEnabled: false, curveSegments: 1 }); fgn.rotateX(-Math.PI / 2); if(PAREDOES.ligado) tiraLadosNaBorda(fgn, NORTE_PTS);
       const terraN = new Mesh(fgn, [Object.assign(new MeshStandardMaterial({ map: topo, roughness: 1 }), { userData: { terreno: "solo" } }), Object.assign(new MeshStandardMaterial({ map: latTx, roughness: 1 }), { userData: { terreno: "parede" } })]); terraN.userData.pisoCaminhavel=true; terraN.position.y = chao - .02 - MID; terraN.material[1].visible = false; g.add(terraN);
       NORTE_POLI.push(...nz); NORTE_RIM.push(...NORTE_PTS); }
     /* parede invisível ao longo do lábio (só onde o Pit pode chegar): ele não cai no vão */
@@ -259,7 +260,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const Hvale = (x, z) => { if(!noVazio(x, z)) return -MID; const dw = indiceRim.distancia(x,z), dr = indiceEixo.distancia(x,z), t = dw / (dw + dr + .001), sv = t * t * (3 - 2 * t) * .35 + t * .65, fundo = -(MID + (FUNDO_H - MID) * sv), f = fechamento(x, z); return fundo * (1 - f) + (-4) * f; };
   /* paredões naturais (camadas de basalto, saliências, balanços, tálus, liquens e umidade): malha única gerada no carregamento */
   const mapaParede = texCamadas(); mapaParede.wrapS = RepeatWrapping; const rochaM = materialRocha(mapaParede);
-  { const p1 = criaParedao(BORDA_PTS, { dentro: (x, z) => emPoli(terraPoli, x, z), Hvale, chao, MID, seed: 3, material: rochaM.mat }); p1.mesh.name="fortaleza-paredao-sul";g.add(p1.mesh);
+  if(!PAREDOES.ligado){ const p1 = criaParedao(BORDA_PTS, { dentro: (x, z) => emPoli(terraPoli, x, z), Hvale, chao, MID, seed: 3, material: rochaM.mat }); p1.mesh.name="fortaleza-paredao-sul";g.add(p1.mesh);
     const p2 = criaParedao(NORTE_RIM, { dentro: (x, z) => emPoli(NORTE_POLI, x, z), Hvale, chao, MID, seed: 7, material: rochaM.mat, escalaH: 2.2, talus: .35 }); p2.mesh.name="fortaleza-paredao-norte";g.add(p2.mesh); }
   let fitaRio = null;
   const tigreTex = texAguaCorrente(); tigreTex.wrapS = tigreTex.wrapT = RepeatWrapping;
@@ -711,5 +712,5 @@ export function criarCenario({ ag, cena, M, luzes }){
   };
   terr.troncos.forEach(([x, z]) => colisores.push({ x0: x - .95, x1: x + .95, z0: z - .95, z1: z + .95 }));          // tronco das araucárias dos capões
   const tickAmb = tick;
-  return { cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: chao - MID + 2 }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, AXIS }, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: FUNDO_H, chao, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, pisoEstrutural,chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };
+  return { cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: chao - MID + 2 }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, AXIS }, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: FUNDO_H, chao, MID, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, pisoEstrutural,chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };
 }

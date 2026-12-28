@@ -132,7 +132,44 @@ export const NIVEIS_VISUAIS = {
   }
 };
 
-/* qualidade do jogo (baixa/media/alta) → nível visual */
+/* ============================================================================================================
+   PAREDÕES DE BASALTO (plano "paredões, rio e personagens", Etapa 1) — mundo/terreno/paredao-basalto.js
+   A linha da borda (KML) e as altitudes de topo/base continuam sendo a fonte da verdade. Sobre ela nasce uma malha
+   própria de paredão, soldada ao lábio do platô, com relevo 3D na direção da normal:
+     • grande: contrafortes, reentrâncias e ravinas;
+     • média: derrames de basalto empilhados (espessuras diferentes, degraus e platôs estreitos nos contatos,
+       pequenos tetos), fraturas verticais, blocos e cicatrizes de queda;
+     • fina: mapa de normais com microfissuras e juntas colunares (só em parte dos derrames).
+   A malha é dividida em trechos com nível de detalhe por distância (árvore 1D: 120 m → 480 m → 1,9 km → 7,7 km).
+   ============================================================================================================ */
+export const PAREDOES = {
+  ligado: true,
+  /* espaçamento da malha em metros por nível de detalhe: [ao longo da borda, na vertical] (nível 0 = perto) */
+  passo: {
+    baixa: [[5, 6], [18, 20], [55, 60], [170, 160]],
+    media: [[3.5, 4], [13, 13], [40, 40], [130, 120]],
+    alta:  [[3, 3.5], [12, 12], [36, 36], [110, 100]]
+  },
+  noM: 120,                  // tamanho do menor trecho (nível 0); cada nível acima cobre 4 trechos
+  refina: 1.1,               // o trecho se divide quando a câmera está a menos de refina × tamanho dele
+  orcamentoMs: 7,            // tempo máximo por quadro para montar trechos novos
+  cacheTrechos: 90,          // trechos montados guardados (voltar a um lugar não remonta)
+  amplitude: 1,              // escala geral do relevo da rocha
+  contrafortesM: 28,         // saliências/reentrâncias grandes ao longo da parede
+  ravinasM: 44,              // profundidade das ravinas (cortes em V vindos do topo)
+  derrameM: [9, 44],         // espessura dos derrames de basalto (min, max)
+  recuoDerrameM: 8,          // quanto cada derrame avança/recua em relação aos vizinhos (degraus, platôs e tetos)
+  colunarFracao: .33,        // fração dos derrames com disjunção colunar
+  fraturasM: 2.8,            // profundidade das fraturas verticais
+  blocosM: 1.2,              // relevo dos blocos
+  cicatrizesM: 3.2,          // recuo das cicatrizes de queda (rocha fresca, mais clara)
+  recuoMedioM: 7,            // compensa o recuo médio das ravinas/fraturas: a parede média fica no traçado do KML
+  talus: { fracaoQueda: .055, maxM: 38, minM: 6, comprimento: 2.4, blocos: true },   // rampa de blocos caídos no pé
+  tufos: { baixa: 0, media: 90, alta: 200 },   // plantas (samambaias/gravatás) por trecho próximo, só em platôs, fendas e pontos úmidos
+  corBasalto: [.135, .134, .132],    // basalto cinza-escuro (multiplicado pelo tom de cada derrame)
+  sombras: true              // os trechos próximos projetam sombra
+};
+
 /* ---------------- ETAPA 4: PERSONAGENS COM ESQUELETO (GLB) — ver docs/PERSONAGENS-GLB.md ----------------
    Um personagem só troca de visual quando houver entrada aqui E o arquivo existir. Sem entrada: boneco atual.
    Exemplo:  pit: { arquivo: "assets/personagens/pit.glb", alturaM: 1.78, giro: 0, manter: [] }
@@ -158,6 +195,7 @@ export const ANIM_GLB = {
   lodM: [25, 70]               // malhas _LOD1 a partir de 25 m e _LOD2 a partir de 70 m
 };
 
+/* qualidade do jogo (baixa/media/alta) → nível visual */
 export function nivelVisual(qualidade){
   const q = qualidade === "baixa" ? "baixo" : qualidade === "alta" ? "alto" : "medio";
   return { nome: q, ...NIVEIS_VISUAIS[q] };

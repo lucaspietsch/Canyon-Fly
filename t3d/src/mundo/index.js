@@ -46,6 +46,7 @@ import { criarLuzCinema } from "./visual/luz-cinema.js";
 import { criarTerrenoCinema } from "./visual/terreno-cinema.js";
 import { criarAtmosferaCinema } from "./visual/atmosfera-cinema.js";
 import { criarAvatarGLB } from "./personagens/avatar-glb.js";
+import { criarParedoesBasalto } from "./terreno/paredao-basalto.js";
 import { criarAnimaisVilas } from "./fauna/vilas-animais.js";
 import { criarEntornoRaia } from "./lugares/entorno-raia.js";
 import { criarMinimapa } from "./minimapa.js";
@@ -203,6 +204,13 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
   M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
+  /* Etapa 1 (paredões): malha própria de basalto nas bordas (Fortaleza aqui; Itaimbezinho quando as bordas do KML ficam prontas) */
+  M.paredoesBasalto=criarParedoesBasalto(M);M.registra(M.paredoesBasalto);
+  if(M.paredoesBasalto.ativo&&cen.campo){const C=cen.campo,Uu=2.94,Q=(cen.cascata?.quedas||[]).map(q=>[q.x,cen.cascata.z]);
+    const prot=(x,z)=>{let k=0;for(const [qx,qz] of Q){const d=Math.hypot(x-qx,z-qz)/Uu;k=Math.max(k,1-Math.min(1,Math.max(0,(d-25)/45)));}return k;};
+    const linha=(rim,dentro)=>rim.map((p,i)=>{const a=rim[Math.max(0,i-2)],b=rim[Math.min(rim.length-1,i+2)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;let nx=tz/l,nz=-tx/l;if(dentro(p[0]+nx*5,p[1]+nz*5)){nx=-nx;nz=-nz;}return{x:p[0],z:p[1],nx,nz,topo:C.chao,base:C.chao-C.MID};});
+    M.paredoesBasalto.adicionaLinha(linha(C.BORDA_PTS,(x,z)=>C.emPoli(C.terraPoli,x,z)),{talusGeo:true,extensaoM:30,protege:prot,s0:50000});
+    M.paredoesBasalto.adicionaLinha(linha(C.NORTE_RIM,(x,z)=>C.emPoli(C.NORTE_POLI,x,z)),{talusGeo:true,extensaoM:30,escala:1.25,protege:prot,s0:90000});}
   M.bordasItaimbezinho=criarBordasItaimbezinho(M);M.registra(M.bordasItaimbezinho);
   M.campos=criarCampos(M);M.registra(M.campos);
   M.dadosProntos=M.dem.carrega();                                                                                    // elevação real (data/terrain): chega em segundo plano e refaz a estrada/cidade

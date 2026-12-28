@@ -148,3 +148,23 @@ export function criaParedao(rim, { dentro, Hvale, chao, MID, seed = 3, material,
   const mesh = new Mesh(g, material || new MeshStandardMaterial({ color: 0x9a968c, roughness: 1, side: DoubleSide })); mesh.material.side = DoubleSide; mesh.frustumCulled = false; mesh.receiveShadow = false;
   return { mesh, perfil, rim, nor, cum };
 }
+
+/* ---------- tira as faces laterais de um ExtrudeGeometry que ficam sobre a linha da borda (o paredão de basalto
+   assume ali; as laterais longe da borda, como o furo do vale do arroio, continuam) ---------- */
+export function tiraLadosNaBorda(geo, rim, tol = 4){
+  const cel = 60, grade = new Map();
+  for(let i = 0; i < rim.length - 1; i++){ const a = rim[i], b = rim[i + 1];
+    for(let x = Math.floor((Math.min(a[0], b[0]) - tol) / cel); x <= Math.floor((Math.max(a[0], b[0]) + tol) / cel); x++) for(let z = Math.floor((Math.min(a[1], b[1]) - tol) / cel); z <= Math.floor((Math.max(a[1], b[1]) + tol) / cel); z++){ const k = x + "," + z; if(!grade.has(k)) grade.set(k, []); grade.get(k).push(i); } }
+  const perto = (x, z) => { for(const i of grade.get(Math.floor(x / cel) + "," + Math.floor(z / cel)) || []){ const a = rim[i], b = rim[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; let t = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; if(Math.hypot(x - a[0] - vx * t, z - a[1] - vz * t) < tol) return true; } return false; };
+  const P = geo.attributes.position.array, attrs = Object.keys(geo.attributes), novos = {}; attrs.forEach(n => novos[n] = []);
+  const grupos = []; let total = 0;
+  for(const g of geo.groups){ const ini = total;
+    for(let v = g.start; v < g.start + g.count; v += 3){
+      if(g.materialIndex === 1){ const cx = (P[v * 3] + P[v * 3 + 3] + P[v * 3 + 6]) / 3, cz = (P[v * 3 + 2] + P[v * 3 + 5] + P[v * 3 + 8]) / 3; if(perto(cx, cz)) continue; }
+      for(const n of attrs){ const A = geo.attributes[n], k = A.itemSize; for(let q = 0; q < 3; q++) for(let c = 0; c < k; c++) novos[n].push(A.array[(v + q) * k + c]); }
+      total += 3; }
+    if(total > ini) grupos.push({ start: ini, count: total - ini, materialIndex: g.materialIndex }); }
+  for(const n of attrs) geo.setAttribute(n, new Float32BufferAttribute(novos[n], geo.attributes[n].itemSize));
+  geo.clearGroups(); grupos.forEach(g => geo.addGroup(g.start, g.count, g.materialIndex)); geo.computeBoundingSphere();
+  return geo;
+}
