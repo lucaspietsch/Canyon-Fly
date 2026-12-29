@@ -30,14 +30,15 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 29/12/2026: **Lobisomem é o chefão piloto.** Construção só depois da primeira leva (nesta leva, a Equipe D entrega apenas conceitos).
 
 ## Andamento
-- 15 chefões: conceito `032bfd6` **reprovado (1 de 3)**, notas 7/7/7/7. Na fila, espera vaga (limite de 4 editando). Correções:
+- 15 chefões: conceito `032bfd6` **reprovado (1 de 3)**, notas 7/7/7/7. Em correção. Itens:
   1. Gritador: mão em concha junto à boca e brilho na garganta.
   2. Lobisomem, fase 3: criar janela do ponto fraco, definir como vencer a perseguição e tratar o fim no 7º marco (`chefoes.js:118`).
   3. Um só código de formas de aviso, igual no texto e na folha, com todos os ataques.
   4. Devolver dupla, névoa, galhada, moradores falsos e espinhos, ou listar como cortes para o Lucas decidir.
   5. Desenhar as outras 5 formas do Anhangá e uma pose de aviso por chefão.
   6. Citar a fonte de "1,1 km" e acertar a escala das araucárias.
-- 16 robôs pequenos: conceito em andamento. Depois: 17 e 18.
+- 16 robôs pequenos: conceito entregue (`50559a5`), em avaliação do Supervisor. Na fila: 17 e 18.
+- 22 modo de teste: 1º commit (`9606a23`); roteiros e gravador em andamento.
 
 ## Defeitos confirmados nas lutas (simulação, falta reproduzir no jogo)
 - Investida e salto não ferem quem está no caminho (Lobisomem; mesma falha de investida no Gritador e no Anhangá).
