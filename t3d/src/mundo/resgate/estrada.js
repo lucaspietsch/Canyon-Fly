@@ -2,6 +2,7 @@ import { Mesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial } fr
 import { canvasTex } from "../../lib.js";
 import { U, ESTRADA as C, DEM as CD } from "../config.js";
 import { distPoli, dentroPoli } from "../veg/base.js";
+import { materialEstrada, LADRILHO_M } from "./estrada-visual.js";
 import { ROTA_VERTICE } from "../dados/vertice-fortaleza.js";
 import { VERTICE } from "../../visual-config.js";
 
@@ -193,18 +194,15 @@ export function criarEstrada(M){
   /* ---------- faixa de terra desenhada (pista + acostamento + taludes) ---------- */
   function constroi(){
     if(malha){ malha.parent && malha.parent.remove(malha); malha.geometry.dispose(); }
-    const pos = [], uv = [], idx = [], n = Math.max(2, Math.ceil(S.len / C.passoMalhaU)), EST = [-(BED + TALUDE), -(BED + 3), -BED, -W, 0, W, BED, BED + 3, BED + TALUDE], nc = EST.length;
-    for(let k = 0; k <= n; k++){ const q = amostra(S.len * k / n), nx = -q.tz, nz = q.tx, ql = proximo(q.x, q.z), lift = ql ? liftEm(ql) : 0;
-      for(let c = 0; c < nc; c++){ const lat = EST[c], x = q.x + nx * lat, z = q.z + nz * lat, y0 = cen.relevo(x, z); const a = Math.abs(lat), h = a > BED + .5 ? (a < BED + TALUDE - .5 ? perfil(lat, lift) * (a > BED + 2 ? 1 : 1) + .03 : .02) : perfil(lat, lift);
-        pos.push(x, y0 + h, z); uv.push(a > BED ? (lat < 0 ? 0 : 1) : .12 + (lat + BED) / (2 * BED) * .76, S.len * k / n / (8 * U)); }
-      if(k) for(let c = 0; c < nc - 1; c++){ const a = (k - 1) * nc + c, b = (k - 1) * nc + c + 1, c2 = k * nc + c, d = k * nc + c + 1; idx.push(a, b, c2, b, d, c2); } }
-    const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const tx = canvasTex(128, 64, (c, w, h) => { c.fillStyle = "#6c7a3a"; c.fillRect(0, 0, w, h); c.fillStyle = "#a5593b"; c.fillRect(w * .12, 0, w * .76, h);
-      for(let i = 0; i < 700; i++){ const t = Math.random(); c.fillStyle = "rgba(" + (120 + t * 60 | 0) + "," + (55 + t * 35 | 0) + "," + (30 + t * 20 | 0) + ",.4)"; c.fillRect(w * .12 + Math.random() * w * .76, Math.random() * h, 2, 2); }
-      for(let i = 0; i < 120; i++){ c.fillStyle = "rgba(210,200,185,.55)"; c.fillRect(w * .12 + Math.random() * w * .76, Math.random() * h, 1, 1); }
-      c.fillStyle = "rgba(70,32,20,.3)"; c.fillRect(w * .3, 0, 3, h); c.fillRect(w * .66, 0, 3, h); c.fillStyle = "rgba(100,120,50,.45)"; c.fillRect(w * .485, 0, 4, h); }, { repeat: [1, 1] });
-    tx.wrapS = tx.wrapT = 1000; tx.repeat.set(1, 1);
-    malha = new Mesh(g, new MeshStandardMaterial({ map: tx, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); malha.userData.pisoCaminhavel=true;malha.receiveShadow = true; malha.renderOrder = 2; malha.frustumCulled = false; cen.grupo.add(malha);
+    /* cor por vértice: manchas largas de terra úmida e seca; alfa 0 fora da pista (aparece o campo) e 1 nos taludes do aterro */
+    const pos = [], uv = [], cor = [], idx = [], n = Math.max(2, Math.ceil(S.len / C.passoMalhaU)), M_ = W * .5, EST = [-(BED + TALUDE), -(BED + 3), -BED, -W, -M_, 0, M_, W, BED, BED + 3, BED + TALUDE], nc = EST.length;
+    for(let k = 0; k <= n; k++){ const q = amostra(S.len * k / n), nx = -q.tz, nz = q.tx, ql = proximo(q.x, q.z), lift = ql ? liftEm(ql) : 0, talude = Math.min(1, lift / .35);
+      for(let c = 0; c < nc; c++){ const lat = EST[c], x = q.x + nx * lat, z = q.z + nz * lat, y0 = cen.relevo(x, z), a = Math.abs(lat), fora = a > BED + .5, h = fora ? (a < BED + TALUDE - .5 ? perfil(lat, lift) + .03 : .02) : perfil(lat, lift);
+        const t = .9 + .1 * Math.sin(x * .021 + Math.sin(z * .017) * 2) + .07 * Math.sin(z * .063 + x * .041);
+        pos.push(x, y0 + h, z); uv.push(fora ? .5 : (lat + BED) / (2 * BED), S.len * k / n / (LADRILHO_M * U)); if(fora) cor.push(.34, .5, .2, talude); else cor.push(t, t * .985, t * .97, 1); }
+      if(k) for(let c = 0; c < nc - 1; c++){ const a = (k - 1) * nc + c, b = (k - 1) * nc + c + 1, c2 = k * nc + c, d = k * nc + c + 1; if((c < 2 || c > nc - 4) && cor[a * 4 + 3] + cor[b * 4 + 3] + cor[c2 * 4 + 3] + cor[d * 4 + 3] <= 2.01 && talude <= 0) continue; idx.push(a, b, c2, b, d, c2); } }
+    const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setAttribute("color", new Float32BufferAttribute(cor, 4)); g.setIndex(idx); g.computeVertexNormals();
+    malha = new Mesh(g, materialEstrada()); malha.name = "estrada-pista"; malha.userData.pisoCaminhavel = true; malha.receiveShadow = true; malha.renderOrder = 2; malha.frustumCulled = false; cen.grupo.add(malha);
   }
   function amostra(s){
     s = Math.max(0, Math.min(S.len, s)); let i = 0; while(i < S.pts.length - 2 && S.cum[i + 1] < s) i++;

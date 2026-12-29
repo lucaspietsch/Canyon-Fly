@@ -45,14 +45,14 @@ export function criarMinimapa(M){
     c.clearRect(0, 0, W, Hh);
     c.fillStyle = "#1c3042"; c.fillRect(0, 0, W, Hh);                                  // o vão do cânion
     /* terra firme */
-    c.fillStyle = "#4a5a34"; caminho(c, terraPoli, cx, cy, esc, ox, oz, B, true); c.fill();
+    c.fillStyle = "#4a5a34"; caminho(c, terraPoli, cx, cy, esc, ox, oz, B, true); c.fill(); if(cen.campo.NORTE_POLI){ caminho(c, cen.campo.NORTE_POLI, cx, cy, esc, ox, oz, B, true); c.fill(); }
     /* corredor da estrada (campo em volta dela), mata do KML e cidade/vila */
     if(M.estrada && M.estrada.len){ c.save(); c.lineJoin = "round"; c.strokeStyle = "#4a5a34"; c.lineWidth = Math.max(3, M.estrada.CW * esc * 1.3); caminho(c, M.estrada.pts, cx, cy, esc, ox, oz, B, false); c.stroke(); c.restore(); }
     if(M.vegetacao){ c.fillStyle = "rgba(46,118,46,.6)"; [...M.vegetacao.base.A.mata, ...M.vegetacao.base.A.mataBaixa].forEach(o => { caminho(c, o.pts, cx, cy, esc, ox, oz, B, true); c.fill(); }); }
     if(M.zonas) M.zonas.urbano.forEach(u => { c.fillStyle = u.tipo === "vila" ? "#6b6a5a" : u.tipo === "olaria" ? "#4a3a5a" : u.tipo === "industrial" ? "#5a5a4a" : "#74705e"; caminho(c, u.poli, cx, cy, esc, ox, oz, B, true); c.fill(); c.strokeStyle = "#d8c36a"; c.lineWidth = grande ? 2 : 1.4; c.stroke();
       c.strokeStyle = "#b8b6a4"; c.lineWidth = Math.max(.8, 26 * esc); (u.ruas || []).forEach(R => { caminho(c, R, cx, cy, esc, ox, oz, B, false); c.stroke(); }); });
     /* borda do cânion */
-    c.strokeStyle = "#c9b98a"; c.lineWidth = grande ? 3 : 2; caminho(c, BORDA_PTS, cx, cy, esc, ox, oz, B, false); c.stroke();
+    c.strokeStyle = "#c9b98a"; c.lineWidth = grande ? 3 : 2; caminho(c, BORDA_PTS, cx, cy, esc, ox, oz, B, false); c.stroke(); if(cen.campo.NORTE_RIM){ caminho(c, cen.campo.NORTE_RIM, cx, cy, esc, ox, oz, B, false); c.stroke(); }
     if(M.bordasItaimbezinho?.S.pronto){const T=M.bordasItaimbezinho;for(const a of T.S.cartografia||[]){const q=proj(a.x,a.z,cx,cy,esc,ox,oz,B),tam=160*U*esc;if(q[0]<-tam||q[0]>W+tam||q[1]<-tam||q[1]>Hh+tam)continue;c.fillStyle=a.cor;caminho(c,[[a.x,a.z],[a.x+160*U,a.z],[a.x+160*U,a.z+160*U],[a.x,a.z+160*U]],cx,cy,esc,ox,oz,B,true);c.fill();}if(T.S.rio){c.strokeStyle='#3eabc9';c.lineWidth=grande?2.5:1.8;caminho(c,T.S.rio.L.map(p=>[p.x,p.z]),cx,cy,esc,ox,oz,B,false);c.stroke();}c.strokeStyle='#c9b98a';c.lineWidth=grande?2:1.3;for(const P of M.bordasItaimbezinho.S.mapa){caminho(c,P,cx,cy,esc,ox,oz,B,false);c.stroke();}}
     /* rios */
     c.strokeStyle = "#5aa9e0"; c.lineWidth = grande ? 3 : 2; c.lineJoin = "round"; caminho(c, A, cx, cy, esc, ox, oz, B, false); c.stroke();

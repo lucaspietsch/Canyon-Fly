@@ -184,6 +184,17 @@ export const VERTICE = {
   capoes: { passoU: 540, chanceMata: .85, chanceCampo: .26, raioM: [22, 62], xMax: -4000 }     // capões de mata: malha de sorteio, chance por tipo de campo, tamanho
 };
 
+/* ---------------- ESTRADA DE TERRA E CASCALHO ---------------- */
+export const ESTRADA_TERRA = {
+  terra: "#9a6246", umida: "92,52,36", seca: "196,150,116", trilho: "176,122,92", capim: "104,116,54",      // cores do chão batido (r,g,b) e do capim ralo do meio
+  pedrisco: ["206,192,176", "150,134,120", "118,92,78", "222,210,196"],                                     // tons do cascalho
+  ladrilhoM: 22, relevo: 1.6,                                                                                // metros até o desenho se repetir; força do relevo
+  corValeta: [.24, .13, .075],                                                                               // terra das valetas (linear)
+  pedrasPorM: 1.1, capimPorM: 6.5, pedra: [.36, .33, .30], capimVerde: [.24, .31, .10], capimSeco: [.46, .38, .19],
+  densidade: { baixa: .3, media: .65, alta: 1 },                                                             // pedras e capim por qualidade
+  margemVisivelU: 420, arameVisivelU: 480                                                                    // distância (u) em que margens e arame aparecem
+};
+
 /* ---------------- ETAPA 2: RIO DO CÂNION ----------------
    O caminho vem da drenagem calculada no DEM (dados/drenagem-itaimbezinho.js). Aqui ficam só as medidas do desenho. */
 export const RIO = {

@@ -1,7 +1,8 @@
 import { Group, Mesh, InstancedMesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, BoxGeometry, CylinderGeometry, LineSegments, LineBasicMaterial, Matrix4, Quaternion, Vector3, Euler, Color, DynamicDrawUsage } from "three";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
-import { U, ESTRADA as C } from "../config.js";
-import { VERTICE } from "../../visual-config.js";
+import { U, ESTRADA as C, qualidade } from "../config.js";
+import { criaMargens, ehCompartilhada } from "./estrada-visual.js";
+import { VERTICE, ESTRADA_TERRA } from "../../visual-config.js";
 
 /* ============================================================================================================
    CENÁRIO DA ESTRADA PARA A CIDADE — blocos (chunks) carregados por proximidade do jogador e descartados quando ele se afasta:
@@ -25,7 +26,7 @@ export function criarCenaEstrada(M){
   const texCampo = canvasTex(128, 128, (c, w, h) => { c.fillStyle = "#8a9a4e"; c.fillRect(0, 0, w, h); for(let i = 0; i < 1600; i++){ const t = Math.random(); c.fillStyle = "rgba(" + (110 + t * 70 | 0) + "," + (120 + t * 60 | 0) + "," + (50 + t * 30 | 0) + ",.35)"; c.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2); } }, { repeat: [1, 1] });
   const matCampo = new MeshStandardMaterial({ map: texCampo, vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
   const matMadeira = new MeshStandardMaterial({ color: 0x6b4a2c, roughness: .95 }), matConcreto = new MeshStandardMaterial({ color: 0xa9a59c, roughness: .9 }), matBranco = new MeshStandardMaterial({ color: 0xd9d4c4, roughness: .85 });
-  const matFio = new LineBasicMaterial({ color: 0xb4b6ba });
+  const matFio = new LineBasicMaterial({ color: 0x77756c });
   const geoPoste = new BoxGeometry(.38, 3.9, .38).translate(0, 1.95, 0), geoTubo = new CylinderGeometry(1, 1, 1, 14, 1, true).rotateZ(Math.PI / 2), geoBoca = new BoxGeometry(1, 1, 1);
 
   /* ---------- um bloco ---------- */
@@ -53,9 +54,11 @@ export function criarCenaEstrada(M){
           if(ant && Math.hypot(x - ant[0], z - ant[2]) < esp * 1.6) for(const h of C.cercas.fios === 4 ? [.4, .7, 1.0, 1.25] : [.45, .85, 1.25]){ fios.push(ant[0], ant[1] + h * U, ant[2], x, solo + h * U, z); }
           ant = [x, solo, z]; } }
       if(postes.length){ const im = new InstancedMesh(geoPoste, matMadeira, postes.length), m4 = new Matrix4(), q4 = new Quaternion(), e = new Euler(); postes.forEach((p, i) => { e.set((hash(i, 1) - .5) * .06, p[3], (hash(i, 2) - .5) * .06); q4.setFromEuler(e); m4.compose(new Vector3(p[0], p[1] - .1, p[2]), q4, new Vector3(1, .9 + hash(i, 3) * .2, 1)); im.setMatrixAt(i, m4); }); im.frustumCulled = true; g.add(im); }
-      if(fios.length){ const lg = new BufferGeometry(); lg.setAttribute("position", new Float32BufferAttribute(fios, 3)); g.add(new LineSegments(lg, matFio)); }
+      if(fios.length){ const lg = new BufferGeometry(); lg.setAttribute("position", new Float32BufferAttribute(fios, 3)); const f = new LineSegments(lg, matFio); f.userData.distU = ESTRADA_TERRA.arameVisivelU; g.add(f); }
       portoes.forEach(p => g.add(criaPorteira(p)));
     }
+    /* pedras e capim das margens: só de perto, conforme a qualidade */
+    { const Q = qualidade().nome; criaMargens(EST, cen, s0, s1, ESTRADA_TERRA.densidade[Q] ?? .6, U).forEach(m => { m.userData.distU = ESTRADA_TERRA.margemVisivelU; g.add(m); }); }
     /* bueiros sob o aterro */
     const esp = C.bueiros.espacoM * U;
     for(let s = Math.ceil(s0 / esp) * esp; s < s1; s += esp){ const q = EST.amostra(s), pq = EST.proximo(q.x, q.z); if(!pq) continue; const lift = EST.liftEm(pq); if(lift < .7) continue; g.add(criaBueiro(q, lift, s)); }
@@ -84,7 +87,7 @@ export function criarCenaEstrada(M){
     if(faixa){ faixa.removeFromParent(); faixa.geometry.dispose(); faixa.material.dispose(); faixa = null; } if(!EST.S.volta || !EST.S.hc) return;
     const V = VERTICE, b = EST.BED, F = V.faixaU, LAT = [F, 170, 120, b + 70, 50, 30, b + 6, b + 3, b, b * .5], L = [...LAT.map(v => -v), 0, ...LAT.reverse()], nl = L.length, pos = [], cor = [], idx = [], n = Math.ceil(EST.len / V.passoFaixaU); let ant = false, k = 0;
     for(let i = 0; i <= n; i++){ const q = EST.amostra(Math.min(EST.len, i * V.passoFaixaU)), sul = cen.campo.emPoli(cen.campo.terraPoli, q.x, q.z), ok = EST.naArea(q.x, q.z) && !sul; if(!ok){ if(ant && !EST.naArea(q.x, q.z)) break; ant = false; continue; }
-      for(const c of L){ const x = q.x - q.tz * c, z = q.z + q.tx * c, y = cen.relevo(x, z); pos.push(x, y + .02, z); cor.push(...cen.campo.corPlanalto(x, z, y - cen.campo.chao)); }
+      for(const c of L){ const x = q.x - q.tz * c, z = q.z + q.tx * c, y = cen.relevo(x, z); pos.push(x, y + .02, z); const k = Math.abs(c), v = cen.campo.corPlanalto(x, z, y - cen.campo.chao), t = k <= b + 1 ? .75 : k < b + 6 ? .6 : 0; cor.push(...v.map((q, i) => q + (ESTRADA_TERRA.corValeta[i] - q) * t)); }           // valeta e ombro em terra
       if(ant) for(let c = 0; c < nl - 1; c++){ const a = (k - 1) * nl + c, d = k * nl + c; idx.push(a, a + 1, d, a + 1, d + 1, d); } ant = true; k++; }
     const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("color", new Float32BufferAttribute(cor, 3)); ge.setIndex(idx); ge.computeVertexNormals();
     faixa = new Mesh(ge, Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { userData: { terreno: "solo" } }));
@@ -96,9 +99,10 @@ export function criarCenaEstrada(M){
     if(!J || !EST.len) return; const nk = Math.ceil(EST.len / CH);
     for(let k = 0; k < nk; k++){ const mid = EST.amostra(Math.min(EST.len, (k + .5) * CH)), d = Math.hypot(mid.x - J.x, mid.z - J.z), c = chunks.get(k);
       if(!c && d < CARGA){ const g = criaChunk(k); if(g){ chunks.set(k, g); grupo.add(g); } }
+      else if(c && d <= DESCARGA) c.children.forEach(o => { if(o.userData.distU) o.visible = d < o.userData.distU + CH / 2; });          // detalhes finos só perto: de longe o arame virava um contorno branco
       else if(c && d > DESCARGA){ grupo.remove(c); descarta(c); chunks.delete(k); } }
   }
-  function descarta(g){ g.traverse(o => { if(o.geometry && o.geometry !== geoPoste && o.geometry !== geoTubo && o.geometry !== geoBoca) o.geometry.dispose(); if(o.isInstancedMesh) o.dispose && o.dispose(); }); }
+  function descarta(g){ g.traverse(o => { if(o.geometry && o.geometry !== geoPoste && o.geometry !== geoTubo && o.geometry !== geoBoca && !ehCompartilhada(o.geometry)) o.geometry.dispose(); if(o.isInstancedMesh) o.dispose && o.dispose(); }); }
   function limpa(){ chunks.forEach(g => { grupo.remove(g); descarta(g); }); chunks.clear(); }
 
   /* ---------- placa da saída do estacionamento ---------- */
