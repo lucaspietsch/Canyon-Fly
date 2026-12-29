@@ -29,3 +29,13 @@ test('manequim de teste: ossos Mixamo, molas de roupa e clipes mapeados por esta
   let pele=0;g.scene.traverse(o=>{if(o.isSkinnedMesh)pele++;});assert.ok(pele>=1&&pele<=4,'malhas '+pele);
   assert.ok(ANIM_GLB.andarMS<ANIM_GLB.correrMS);
 });
+
+test('pit-armadura.glb: placas com osso próprio filho do corpo, malhas de luz, brilho por vértice e LODs',async()=>{
+  const {ARMADURA_PIT}=await import('../src/visual-config.js'),{grupoDaPlaca,GRUPOS}=await import('../src/mundo/personagens/armadura-pit.js'),{MeshoptDecoder}=await import('three/examples/jsm/libs/meshopt_decoder.module.js');
+  const abre=async(arq)=>{const b=fs.readFileSync(new URL('../../'+arq,import.meta.url));assert.ok(b.length<2.1e6,'tamanho '+b.length);const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);L.register(()=>({name:'semTextura',loadTexture:()=>Promise.resolve(null)}));return new Promise((ok,e)=>L.parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',ok,e));};
+  const arm=await abre(ARMADURA_PIT.arquivo),pit=await abre(PERSONAGENS_GLB.pit.arquivo),corpo=new Set();pit.scene.traverse(o=>{if(o.isBone)corpo.add(o.name);});
+  const vistos=new Set();let placas=0;arm.scene.traverse(o=>{if(!o.isBone)return;if(!o.name.startsWith('P_')){assert.ok(corpo.has(o.name),'osso '+o.name);return;}placas++;assert.ok(corpo.has(o.parent.name),o.name+' preso a '+o.parent.name);vistos.add(grupoDaPlaca(o.name));if(/_L$/.test(o.name))assert.ok(arm.scene.getObjectByName(o.name.replace(/_L$/,'_R')),'par de '+o.name);});
+  assert.ok(placas>=60,'placas '+placas);assert.equal(vistos.size,GRUPOS.length);
+  const tri=[0,0,0],mats=new Set();arm.scene.traverse(o=>{if(!o.isSkinnedMesh)return;mats.add(o.material.name);assert.ok(o.geometry.attributes._fx,'_FX em '+o.name);tri[+/_LOD(\d)/.exec(o.name)[1]]+=o.geometry.index.count/3;});
+  for(const m of ['Malha_tecnica','Placa','Metal_armadura','Luz_verde','Viseira'])assert.ok(mats.has(m),m);assert.ok(tri[0]<80000&&tri[1]<tri[0]*.4&&tri[2]<tri[1]*.6,tri.join());
+});

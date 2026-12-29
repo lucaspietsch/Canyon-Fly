@@ -36,18 +36,18 @@ export function criarPitVoo(M, X, P){
 
   /* ---------- jatos azul-violeta (botas e palmas) e aura ---------- */
   function rig(){ const am = M.H && M.H.andarMod, A = am && am.avatar ? am.avatar() : (M.ctx && M.ctx.avatar ? M.ctx.avatar() : null); return A && A.av ? A : null; }
-  function criaJatos(A){ const peças = []; const jato = (pai, y, esc) => { const g = new Group(); g.position.y = y; pai.add(g);
+  function criaJatos(A){ const peças = []; const jato = (pai, y, esc) => { const g = new Group(); g.userData.efeito = true; g.position.y = y; pai.add(g);
       const n = new Mesh(new ConeGeometry(.22 * esc, 1.6 * esc, 10, 1, true), new MeshBasicMaterial({ color: 0x7a5cff, transparent: true, opacity: .85, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })); n.rotation.x = Math.PI; n.position.y = -.8 * esc; g.add(n);
       const c = new Mesh(new ConeGeometry(.1 * esc, 1.0 * esc, 8, 1, true), new MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: .95, blending: AdditiveBlending, depthWrite: false })); c.rotation.x = Math.PI; c.position.y = -.5 * esc; g.add(c);
       const l = new PointLight(0x6a7cff, 0, 6 * U); g.add(l); peças.push({ g, n, c, l,yn:n.position.y,yc:c.position.y }); return g; };
     A.pernasA.joelho.forEach(j => jato(j, -1.05, 1.3)); [A.bD.mao, A.bE.mao].forEach(m => jato(m, -.55, .8));
     /* aura azul + choquinhos violeta */
-    const aura = new Mesh(new SphereGeometry(1, 18, 12), new MeshBasicMaterial({ color: 0x3a8cff, transparent: true, opacity: .18, blending: AdditiveBlending, depthWrite: false })); aura.scale.set(1.6, 3.2, 1.6); aura.position.y = 2.4; A.av.add(aura);
+    const aura = new Mesh(new SphereGeometry(1, 18, 12), new MeshBasicMaterial({ color: 0x3a8cff, transparent: true, opacity: .18, blending: AdditiveBlending, depthWrite: false })); aura.scale.set(1.6, 3.2, 1.6); aura.position.y = 2.4; aura.userData.efeito = true; A.av.add(aura);
     const choques=[];
     for(let k=0;k<6;k++){const partes=[],base=[];for(let i=0;i<6;i++)base.push(new Vector3(Math.sin(i*2.4+k)*.30,.35+i*.72,Math.cos(i*1.8+k)*.22));
       const ramo=(pts,r)=>partes.push(new TubeGeometry(new CatmullRomCurve3(pts),8,r,4,false));ramo(base,.024);
       for(let j=1;j<5;j++){const a=base[j],s=j%2?1:-1,b=a.clone().add(new Vector3(s*.42,.3,.12)),c=b.clone().add(new Vector3(s*.32,.25,-.16));ramo([a,b,c],.010);for(const q of [-1,1])ramo([b,b.clone().add(new Vector3(q*.22,.24,.20)),c.clone().add(new Vector3(q*.30,.30,.20))],.0035);}
-      const m=new Mesh(mergeGeometries(partes),new MeshBasicMaterial({color:0xc070ff,transparent:true,opacity:1,blending:AdditiveBlending,depthWrite:false}));partes.forEach(g=>g.dispose());m.position.set(Math.sin(k)*1.15,0,Math.cos(k)*1.15);A.av.add(m);choques.push(m);
+      const m=new Mesh(mergeGeometries(partes),new MeshBasicMaterial({color:0xc070ff,transparent:true,opacity:1,blending:AdditiveBlending,depthWrite:false}));partes.forEach(g=>g.dispose());m.position.set(Math.sin(k)*1.15,0,Math.cos(k)*1.15);m.userData.efeito=true;A.av.add(m);choques.push(m);
     }
     S.jatos = { peças, av: A.av }; S.auraFx = { aura, choques }; jatosVis(0); auraVis(false); }
   function jatosVis(k){ if(!S.jatos) return; S.jatos.peças.forEach((p, i) => { p.g.visible = k > .02; const f = .7 + .3 * Math.sin(S.t * 40 + i); p.n.scale.set(1, k * f * (i < 2 ? 1.4 : 1), 1); p.c.scale.set(1, k * f, 1);p.n.position.y=p.yn*k*f*(i<2?1.4:1);p.c.position.y=p.yc*k*f; p.l.intensity = Math.min(4,3*k); }); }

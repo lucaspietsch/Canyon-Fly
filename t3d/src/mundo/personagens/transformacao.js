@@ -39,14 +39,14 @@ export function criarTransformacao(M){
   }
   function despe(av){ av.traverse(o => { if(o.isMesh && o.material && o.material.userData && o.material.userData.cor0 !== undefined){ o.material.color.setHex(o.material.userData.cor0); if(o.material.userData.map0 !== undefined){ o.material.map = o.material.userData.map0; o.material.needsUpdate = true; } if(o.material.emissive) { o.material.emissive.setHex(0); o.material.emissiveIntensity = 0; } } }); }
   function clarao(av, cor){
-    limpaFx(); S.luz = new PointLight(cor, 0, 40, 1.6); S.luz.position.set(0, 3, 0); av.add(S.luz);
-    S.bolha = new Mesh(new SphereGeometry(2.2, 20, 14), new MeshBasicMaterial({ color: cor, transparent: true, opacity: .0, blending: AdditiveBlending, depthWrite: false })); S.bolha.position.set(0, 2.4, 0); av.add(S.bolha); S.t = 0;
+    limpaFx(); S.luz = new PointLight(cor, 0, 40, 1.6); S.luz.position.set(0, 3, 0); S.luz.userData.efeito = true; av.add(S.luz);
+    S.bolha = new Mesh(new SphereGeometry(2.2, 20, 14), new MeshBasicMaterial({ color: cor, transparent: true, opacity: .0, blending: AdditiveBlending, depthWrite: false })); S.bolha.position.set(0, 2.4, 0); S.bolha.userData.efeito = true; av.add(S.bolha); S.t = 0;
   }
   function limpaFx(){ [S.luz, S.bolha].forEach(o => { if(o && o.parent) o.parent.remove(o); }); if(S.bolha){ S.bolha.geometry.dispose(); S.bolha.material.dispose(); } S.luz = S.bolha = null; }
 
   function liga(id,manual=false){
     const d = def(id), T = d && d.transformacao, av = avatarDe(); if(!T || !av || (!(manual && id === "pit" && M.personagens.ativo === "pit") && !(PODER_SEMPRE && M.personagens.ativo === id) && (operadorLogado() !== id || M.lugares?.epoca?.() !== "1950"))) return false;
-    S.manualPit=manual&&id==="pit";if(S.manualPit)S.escolhaManualPit=true;M.trilha?.transformou();S.ativa = true; S.id = id;if(id==='pit')M.poderes?.pit.mobilidade.eventos.emite('transformacao:robotica'); S.cor = T.cor; veste(av, T); clarao(av, T.cor);
+    S.manualPit=manual&&id==="pit";if(S.manualPit)S.escolhaManualPit=true;M.trilha?.transformou();S.ativa = true; S.id = id;if(id==='pit')M.poderes?.pit.mobilidade.eventos.emite('transformacao:robotica'); S.cor = T.cor; veste(av, T); if(!(id === "pit" && M.avatarGLB?.temArmadura?.())) clarao(av, T.cor);
     const r = M.personagens.rig(id); if(r && r.fx) r.fx.liga(T); S.alvoAlt = (T.flutuaM || 0) * U; S.velMultExtra = 1;                                 // partículas/luzes do rig e flutuação (Diully: 2 m)
     if(M.terminal) M.terminal.msg("sobrenatural", d.nome + " se transforma: " + T.nome + ". " + (T.texto || ""));
     if(M.ctx) M.ctx.mostraAviso(T.nome + " — poderes ativos");

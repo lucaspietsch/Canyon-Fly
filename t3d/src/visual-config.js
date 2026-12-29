@@ -198,6 +198,17 @@ export const PERSONAGENS_GLB = {
 };
 if(typeof location !== "undefined" && /[?&]glbteste=1/.test(location.search)) PERSONAGENS_GLB.pit = { arquivo: "assets/personagens/teste/manequim.glb", alturaM: 1.78 };
 
+/* ---------------- ARMADURA DO PIT ----------------
+   Placas e malha técnica geradas por tools/pit-modelo/gera-armadura.mjs. Apague a linha `arquivo` para voltar à armadura antiga. */
+export const ARMADURA_PIT = {
+  arquivo: "assets/personagens/pit-armadura.glb",
+  corLuz: 0x4dff38,            // cor da luz das fendas, do visor e dos propulsores
+  luz: { parado: 1.5, voo: 3.6, pulso: .30, periodoS: 3.6 },   // força da luz (HDR: acima de 1 estoura de leve no tom); pulso = variação; periodoS = duração de cada pulso
+  haloM: .038,                 // tamanho do halo em volta das fendas (unidades do jogo)
+  danoS: .9,                   // quanto tempo a luz falha depois de levar dano
+  aparelho: { pos: [0, -.095, .05], giro: [.35, 0, 0], escala: .8 }   // aparelho com tela na mão esquerda (metros e radianos, no osso da mão)
+};
+
 export const ANIM_GLB = {
   clipes: {                    // nome do estado → nomes aceitos do clipe no GLB (primeiro o nome exato, depois "contém")
     parado: ["idle", "parado", "breathing idle"], andar: ["walk", "walking", "andar"], correr: ["run", "running", "correr"],
