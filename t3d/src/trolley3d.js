@@ -54,7 +54,7 @@ export const POS = {
   emergencia:{ p:[1.67, 0.28, D / 2 + .2], vista:"f", d:3.2 },
   voltimetros:{ p:[2.55, 0.28, D / 2 + .1], vista:"f", d:3.4 },
   alavanca:{ p:[3.52, 2.42, D / 2 + .3], vista:"f", d:3.6 },
-  logo:{ p:[-1.52, 1.75, D / 2 + .05], vista:"f", d:5 },
+  logo:{ p:[0, -2.32, D / 2 + .13], vista:"f", d:5 },
   mosquetoes:{ p:[-3.7, -2.0, D / 2], vista:"f", d:5 },
   fimcurso:{ p:[5.15, 0.95, 0.4], vista:"l", d:4.2 },
   tampa:{ p:[0, 0, -D / 2 - .1], vista:"b", d:9 },
@@ -122,14 +122,8 @@ export function montar(el, opts = {}){
   const aro = new Mesh(anel(1.045, 0.985, D * 0.985, 0.05), mat(0x16181a, { roughness: 0.8, metalness: 0.05 })); T.add(aro);
   const frontal = new Mesh(placa(0.985, 0.16), mat(0xcdd1d3, { metalness: 0.55, roughness: 0.38 })); frontal.position.z = D / 2 - 0.02; T.add(frontal);
 
-  /* logo (anéis), texto Urbia e SGV: todos na frente */
+  /* logomarca na placa frontal */
   const lg = nova("logo");
-  /* logo da Urbia: bola do meio e 5 anéis ao redor, cada vez mais finos para a borda (sem as listras brancas) */
-  [[0.78, 0.94], [1.08, 1.21], [1.36, 1.46], [1.6, 1.68], [1.8, 1.85]].forEach(([r0, r1]) => { const a = new Mesh(new RingGeometry(r0, r1, 72), mat(0x2d6a74, { metalness: .2, roughness: .5, side: DoubleSide })); a.position.set(-1.52, 1.75, D / 2 + .11); lg.add(a); });
-  const n = new Mesh(new RingGeometry(0, 0.5, 48), mat(0x2d6a74)); n.position.set(-1.52, 1.75, D / 2 + .112); lg.add(n);
-  const texto = new Mesh(new PlaneGeometry(5.2, 1.6), new MeshBasicMaterial({ transparent: true, map: tex(520, 160, (x, w, h) => {
-    x.clearRect(0, 0, w, h); x.fillStyle = "#2d6a74"; x.font = "bold 128px Arial Black, Arial, sans-serif"; x.textAlign = "center"; x.fillText("urbia", w / 2, 122);
-  }) })); texto.position.set(0, -0.95, D / 2 + .115); lg.add(texto);
   /* logomarca da Serra Geral Vertical: centralizada, em laranja claro luminoso (usa a imagem da marca, se enviada em opts.logo) */
   const logoCv = (cor, w, h) => { const cvs = document.createElement("canvas"); cvs.width = w; cvs.height = h; const t = new CanvasTexture(cvs); t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
     const pinta = (img) => { const x = cvs.getContext("2d"); x.clearRect(0, 0, w, h);
@@ -142,7 +136,7 @@ export function montar(el, opts = {}){
   const neon = (() => { const W2 = 700, H2 = 340, cvs = document.createElement("canvas"); cvs.width = W2; cvs.height = H2; const cx = cvs.getContext("2d"), g2 = document.createElement("canvas"); g2.width = W2; g2.height = H2; const c2 = g2.getContext("2d"), dk = document.createElement("canvas"); dk.width = W2; dk.height = H2; const cd = dk.getContext("2d");
     const t = new CanvasTexture(cvs); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; let img = null;
     const prepara = () => { cd.clearRect(0, 0, W2, H2); const mg = 56, k = Math.min((W2 - 2 * mg) / (img ? img.width : 1), (H2 - 2 * mg) / (img ? img.height : 1)); if(img){ const iw = img.width * k, ih = img.height * k; cd.drawImage(img, (W2 - iw) / 2, (H2 - ih) / 2, iw, ih); cd.globalCompositeOperation = "source-in"; cd.fillStyle = "#0c1a10"; cd.fillRect(0, 0, W2, H2); cd.globalCompositeOperation = "source-over"; }
-      else { cd.fillStyle = "#0c1a10"; cd.textAlign = "center"; cd.font = "bold 100px Arial"; cd.fillText("SERRA GERAL", W2 / 2, 150); cd.fillText("VERTICAL", W2 / 2, 260); } };
+      else { cd.fillStyle = "#0c1a10"; cd.textAlign = "center"; cd.font = "bold 88px Arial"; cd.fillText("SERRA GERAL", W2 / 2, 150); cd.fillText("VERTICAL", W2 / 2, 260); } };
     const pinta = (tt) => { const pulso = .5 + .5 * Math.sin(tt * 1.7), blur = 14 + 14 * pulso;
       c2.clearRect(0, 0, W2, H2); c2.save(); c2.shadowColor = "rgba(255,138,30," + (.75 + .25 * pulso) + ")"; c2.shadowBlur = blur; for(let k = 0; k < 3; k++) c2.drawImage(dk, 0, 0); c2.restore();
       /* faixa de luz que corre da esquerda para a direita, modulando a intensidade do brilho */

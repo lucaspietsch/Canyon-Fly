@@ -67,7 +67,7 @@ function texTela(){
 function texTirolesa(){
   return texPlacaHD(256, 192, (c, w, h) => {
     c.fillStyle = "#e9f2f6"; c.fillRect(0, 0, w, h); c.fillStyle = "#f08a2a"; c.fillRect(0, 0, w, 36);
-    c.fillStyle = "#fff"; c.font = "bold 24px Arial"; c.textAlign = "left"; c.fillText("TIROLESA", 10, 26); c.textAlign = "right"; c.font = "bold 13px Arial"; c.fillText("ICMBio · Urbia", w - 8, 24);
+    c.fillStyle = "#fff"; c.font = "bold 24px Arial"; c.textAlign = "left"; c.fillText("TIROLESA", 10, 26); c.textAlign = "right"; c.font = "bold 13px Arial"; c.fillText("ICMBio", w - 8, 24);
     c.fillStyle = "#33505c"; c.font = "bold 12px Arial"; c.textAlign = "left";
     ["Plataforma de chegada", "• Use sempre o equipamento de proteção", "• Não fume fora do fumódromo", "• Não ultrapasse a linha amarela", "• Cuidado com o piso molhado", "• Siga as orientações da equipe"].forEach((t, i) => c.fillText(t, 10, 58 + i * 20));
     c.fillStyle = "#1c7aa8"; c.fillRect(0, h - 12, w, 12);
@@ -79,7 +79,7 @@ function texFumodromo(){
     c.font = "bold 24px Arial"; c.fillText("FUMÓDROMO", 14, 34); c.font = "bold 11px Arial";
     ["NÃO POLUA NOSSO ESPAÇO.", "POR FAVOR, FUME SOMENTE AQUI", "SMOKING AREA · Please only smoke here", "ÁREA DE FUMADORES · Por favor fume solo aquí"].forEach((t, i) => c.fillText(t, 14, 56 + i * 15));
     c.fillStyle = "#6bc24a"; c.beginPath(); c.ellipse(60, 150, 34, 24, 0, 0, 7); c.fill(); c.fillStyle = "#fff"; c.fillRect(48, 132, 8, 8); c.fillRect(66, 132, 8, 8); c.fillStyle = "#111"; c.fillRect(51, 135, 3, 3); c.fillRect(69, 135, 3, 3);
-    c.fillStyle = "#eaf3e4"; c.font = "bold 12px Arial"; c.fillText("urbia", 170, 176); c.fillText("ICMBio", 170, 192);
+    c.fillStyle = "#eaf3e4"; c.font = "bold 12px Arial"; c.fillText("ICMBio", 170, 192);
   });
 }
 
