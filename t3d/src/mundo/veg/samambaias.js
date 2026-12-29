@@ -68,11 +68,11 @@ export function criarSamambaias(M, base, vento){
       for(let k = 0; k < nX; k++){
         const x = x0 + hash(cx, cz, k * 2 + 5001) * CH, z = z0 + hash(cx, cz, k * 2 + 5002) * CH, tp = base.tipoEm(x, z); if(tp !== "mata" && tp !== "mataBaixa") continue;
         const umido = vn(x / 55, z / 55, 11), dt = distTurfeira(x, z), p = (tp === "mata" ? .55 : .22) * smooth(.55, .8, umido + (dt < 120 ? .25 : 0));
-        if(hash(cx, cz, k + 7777) > p || !base.livreBase(x, z, 4) || base.distTrilha(x, z) < 10) continue; if(pertoAgua && base.naAgua(x, z)) continue;
+        if(hash(cx, cz, k + 7777) > p || !base.livreBase(x, z, 4) || base.distTrilha(x, z) < 10 || (M.estrada && M.estrada.ocupa(x, z, 6))) continue; if(pertoAgua && base.naAgua(x, z)) continue;
         const e = (1.2 + hash(cx, cz, k + 5) * 1.6) * U; Qn.setFromAxisAngle(Yv, hash(cx, cz, k + 3) * 6.283); V3.set(x, alt(x, z) - .1, z); Sc.set(e * .9, e * (.95 + .3 * hash(cx, cz, k + 6)), e * .9); M4.compose(V3, Qn, Sc); X.m.push(...M4.elements); const v = .85 + .3 * hash(cx, cz, k + 9); X.c.push(v, v, v * .95); X.x.push(x); X.z.push(z);
       }
       for(let k = 0; k < nT; k++){
-        const x = x0 + hash(cx, cz, k * 2 + 9001) * CH, z = z0 + hash(cx, cz, k * 2 + 9002) * CH, tp = base.tipoEm(x, z); if((tp !== "mata" && tp !== "mataBaixa") || hash(cx, cz, k + 9999) > .32 || !base.livreBase(x, z, 4) || base.distTrilha(x, z) < 8) continue; if(pertoAgua && base.naAgua(x, z)) continue;
+        const x = x0 + hash(cx, cz, k * 2 + 9001) * CH, z = z0 + hash(cx, cz, k * 2 + 9002) * CH, tp = base.tipoEm(x, z); if((tp !== "mata" && tp !== "mataBaixa") || hash(cx, cz, k + 9999) > .32 || !base.livreBase(x, z, 4) || base.distTrilha(x, z) < 8 || (M.estrada && M.estrada.ocupa(x, z, 14))) continue; if(pertoAgua && base.naAgua(x, z)) continue;
         const len = (3.5 + hash(cx, cz, k + 5) * 5) * U, r = (.6 + hash(cx, cz, k + 6) * .5) ; Qn.setFromAxisAngle(Yv, hash(cx, cz, k + 3) * 6.283); V3.set(x, alt(x, z) + .22 * U * r, z); Sc.set(len, r * U * .8, r * U * .8); M4.compose(V3, Qn, Sc); T.m.push(...M4.elements); T.x.push(x); T.z.push(z);
       }
     }
