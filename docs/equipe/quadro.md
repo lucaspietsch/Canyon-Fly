@@ -60,3 +60,5 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 03 vértice, etapa 4: `d474dc3` + `f2ab83c` (samambaias, ajuste do 04 aplicado pelo Gerente).
 - 17 robôs grandes: `13cc09a`, só conceito.
 - Decisão do Lucas pendente: zigue-zague nos primeiros 30 m da estrada.
+- 23 "O lobo voltou" (`87c1071`): REPROVADO 1x (fidelidade 9, jogabilidade 6, erros 6, desempenho 9). A trava foi resolvida, mas o relógio fica preso fora de 1950 e há erros em série ao encerrar. De volta ao Corretor.
+- A investigar: com Tupã, a tecla E dispara o poder em vez de avançar a conversa com Seu Honório.
