@@ -86,3 +86,20 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 23 tecla E `05eb0d5`: entregue, em avaliação.
 - 18 combate `79c2428`: REPROVADO 1x (fidelidade 9, jogabilidade 7, erros 6, desempenho 8). Em correção.
 - Para depois: recarregar a página no trajeto de "O lobo voltou" abandona a missão (13/23). Tocha repetida mata o Lobisomem sem ele reagir e golpes de chefão ignoram altura (18, no piloto).
+
+## Situação atual (vale sobre as seções acima)
+- Troca de máquina em 29/12: as branches `equipe/*` não enviadas se perderam e foram refeitas pelo histórico. Os hashes antigos (`d474dc3`, `227b09f`, `05eb0d5`, `9606a23`, `13cc09a`, `e07cc46`…) não existem mais. **Regra nova: push da branch do agente logo após cada commit.**
+- 03 vértice, faixa de campo e zigue-zague (`dc563d0`): **APROVADO** na 2ª avaliação (8/8/8/9/8/8) e integrado.
+- 23 erros graves (`b736889`), 23 tecla E (`771ec11`), 08 rosto (`4e44584`) e 22 modo de teste (`f0037e4`): com o Supervisor.
+- 18 combate (`174a200`): refeito, tempos recalculados; Lobisomem com prata em ~76 s (alvo 90) e batedor em 6 s (alvo 8 a 12), calibrar jogando. Aguarda o Supervisor.
+- 17 robôs grandes (`e3ce06f`): texto e folha de volta; corrigindo o caminho do colosso.
+- `centro/ruas` (`a7e444a`): perdida com a máquina, ainda não recuperada.
+- Rosto: falta a comparação com as fotos do Lucas, que precisam ser reenviadas, e o OK final do Lucas.
+
+## Erros abertos que já existiam
+- Quem para no vão do cânion é levado até 3,2 km, para a estrada (E4).
+- Manchas verde-limão ao sul do pátio, até 38 cm acima do piso; começo da pista cortado reto no asfalto (03).
+- Ambulância some à vista, a uns 256 m do pátio (03).
+- Degraus do relevo no km 20,69 e 22,4, até 1,26 m sobre a pista; o teste só avisa (03).
+- No celular, os botões do mapa cobrem o texto de ajuda (21).
+- "isReady" ao sair de 1950 para a cidade (23). E ataca na tela de viagem da missão 1 (23).
