@@ -55,3 +55,8 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 ## Erros a tratar (fora desta leva)
 - Marcas e modelos de carro reais aparecem na mira do jogo e no código, contra a regra "sem marcas" (agente 05).
 - Descida da tirolesa: o corpo que aparece não é o Pit novo; em investigação.
+
+## Entregas em avaliação
+- 03 vértice, etapa 4: `d474dc3` + `f2ab83c` (samambaias, ajuste do 04 aplicado pelo Gerente).
+- 17 robôs grandes: `13cc09a`, só conceito.
+- Decisão do Lucas pendente: zigue-zague nos primeiros 30 m da estrada.
