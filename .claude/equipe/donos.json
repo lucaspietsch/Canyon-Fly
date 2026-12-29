@@ -185,6 +185,8 @@
    "t3d/test/eq-22-"
   ],
   "23-corretor": [
+   "t3d/src/mundo/index.js",
+   "t3d/src/teclado-combate.js",
    "t3d/test/",
    "t3d/src/mundo/autosave.js",
    "t3d/src/mundo/economia/",
@@ -209,6 +211,8 @@
    "tools/pit-modelo/gera.mjs"
   ],
   "23-corretor": [
+   "t3d/src/mundo/index.js",
+   "t3d/src/teclado-combate.js",
    "t3d/src/mundo/lendas/missoes.js",
    "t3d/src/mundo/lendas/index.js",
    "t3d/src/mundo/lendas/regras.js",

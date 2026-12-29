@@ -62,3 +62,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Decisão do Lucas pendente: zigue-zague nos primeiros 30 m da estrada.
 - 23 "O lobo voltou" (`87c1071`): REPROVADO 1x (fidelidade 9, jogabilidade 6, erros 6, desempenho 9). A trava foi resolvida, mas o relógio fica preso fora de 1950 e há erros em série ao encerrar. De volta ao Corretor.
 - A investigar: com Tupã, a tecla E dispara o poder em vez de avançar a conversa com Seu Honório.
+- 23 "O lobo voltou": 2ª entrega `d233a3e` (relógio só para em 1950, sem erros em série), na fila do Supervisor.
+- 23 tecla E (branch `equipe/23-tecla-e`): com poderes liberados no PC, o E vira ataque e a conversa não começa. Empréstimo ao 23: `mundo/index.js` só na função `tecla()`; o 22 mexe em outras linhas do mesmo arquivo.
+- 18 combate: `79c2428`, em avaliação.
