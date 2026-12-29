@@ -12,8 +12,8 @@ import { U } from "./config.js";
 
 const JUNTA = 3 * U, LIGA = 14 * U, PASSO = 20 * U, ACESSO = 450 * U, FORA = 1.8, CEL = 16 * U;
 
-/* pátio do estacionamento: do fim da estrada ao começo da trilha do mirante, por fora dos muros, dos carros e das construções */
-export const PATIO = [[-577, 535], [-545, 505], [-533, 498.5], [-505, 498.5], [-495, 484], [-455, 478], [-432, 440]];
+/* pátio do estacionamento: do fim da estrada ao começo da trilha do mirante, por fora dos muros, das construções e da ambulância estacionada (x -589 a -571, z 522 a 538) */
+export const PATIO = [[-566, 541], [-545, 505], [-533, 498.5], [-505, 498.5], [-495, 484], [-455, 478], [-432, 440]];
 
 export function criarRota(M){
   /* a reta de a até b passa pelo vão do Fortaleza? (dentro da área em escala real, fora dos dois planaltos) */
