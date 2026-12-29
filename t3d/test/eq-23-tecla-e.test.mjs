@@ -66,3 +66,7 @@ test('No celular nada passa pela regra do teclado',async()=>{
  const G=jogo({ativo:'jackao',toque:true});assert.equal(teclado.criarInteracaoComputador?.(G.M)({code:'KeyE'})??null,null);
  G.npc();await G.aperta('KeyE');G.est.alvo='portao';await G.aperta('KeyE');await G.aperta('KeyS');assert.deepEqual(G.log,['conversa','alvo:portao','ataque:KeyS']);
 });
+test('Voando alto sobre um NPC, o E ataca e o Enter interage; perto do chão, e na dica "[E]" das missões, o E interage',async()=>{
+ const G=jogo({ativo:'pit'});G.est.alvo='npc';G.M.transformacao={S:{alt:100*U}};await G.aperta('KeyE');await G.aperta('Enter');assert.deepEqual(G.log,['ataque:KeyF','alvo:npc']);
+ G.log.length=0;G.M.transformacao.S.alt=1*U;await G.aperta('KeyE');G.M.transformacao.S.alt=100*U;G.npc();await G.aperta('KeyE');assert.deepEqual(G.log,['alvo:npc','conversa']);
+});

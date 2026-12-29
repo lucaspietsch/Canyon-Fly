@@ -1,3 +1,5 @@
+import { U } from './mundo/config.js';
+
 const PADRAO = { KeyQ: 'KeyA', KeyE: 'KeyS', KeyR: 'KeyD', KeyT: 'KeyF', KeyY: 'KeyG', KeyU: 'KeyH' };
 const PIT = { KeyQ: 'KeyQ', KeyE: 'KeyF', KeyR: 'KeyR', KeyT: 'KeyT', KeyY: 'Digit1', KeyU: 'KeyH' };
 const LEGENDA = { A: 'Q', S: 'E', D: 'R', F: 'T', G: 'Y', H: 'U' };
@@ -19,6 +21,7 @@ export function ataqueComputador(evento, personagem) {
 export function criarInteracaoComputador(M) {
   let atacando = false; // o toque atual do E começou como ataque: as repetições dele continuam no ataque
   const dicaMissao = () => M.missoes?.S.dicaEl?.style.display === 'block';
+  const noAlto = () => (M.transformacao?.S.alt || 0) > 4 * U; // voando, o alvo do chão não toma o ataque do E; o Enter, que é a tecla da dica, ainda vale
   const emCombate = () => !!(M.lendas?.chefes?.atual || M.poderes?.chefePerto?.());
   return evento => {
     const enter = evento.code === 'Enter';
@@ -43,7 +46,7 @@ export function criarInteracaoComputador(M) {
       interage() {
         if (evento.repeat || (!enter && emCombate())) return null;
         if (dicaMissao() && M.missoes.tecla(comoE)) { evento.preventDefault?.(); return 'feita'; }
-        return M.H?.andarMod?.estado?.().alvo ? 'alvo' : null;
+        return (enter || !noAlto()) && M.H?.andarMod?.estado?.().alvo ? 'alvo' : null;
       },
       ataca() { if (!enter) atacando = true; },
     };
