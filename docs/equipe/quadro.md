@@ -77,3 +77,4 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Zigue-zague da saída do pátio: autorizado corrigir, compensando a distância para nada sair do lugar (03, branch `equipe/03-zigue-zague`, sobre a do vértice).
 - Marca "urbia": remover do jogo.
 - Tirolesa: o Pit também desce, com mais realismo, na cadeirinha da imagem que o Lucas vai enviar. Aguarda a imagem.
+- Referência da cadeirinha recebida. Especificação em `docs/equipe/tarefas/pit-tirolesa.md`; começa quando o rosto passar.
