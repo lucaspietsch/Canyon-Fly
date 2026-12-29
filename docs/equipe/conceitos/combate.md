@@ -1,6 +1,8 @@
 # Combate, inteligência e equilíbrio: conceito
 
-Agente 18 · só conceito, nenhum código de jogo ou dado foi alterado. Completa [`chefoes.md`](chefoes.md) e [`robos-pequenos.md`](robos-pequenos.md); dos robôs grandes, usa `robos-grandes.md` do commit `13cc09a`, ainda não integrado.
+Agente 18 · só conceito, nenhum código de jogo ou dado foi alterado. Completa [`chefoes.md`](chefoes.md) e [`robos-pequenos.md`](robos-pequenos.md); dos robôs grandes, usa os valores de `robos-grandes.md` (antigo commit `13cc09a`, perdido com a máquina anterior e em reconstrução na branch `equipe/17-robos-grandes`).
+
+**Pilotos escolhidos pelo dono:** Rastreador (robô pequeno), Bípede blindado (robô grande) e Lobisomem (chefão).
 
 "Hoje" descreve o código lido. O resto é proposta. Os tempos de luta vêm de uma **simulação simples, não de partidas**. `chefoes.js` e `regras.js` ficam em `t3d/src/mundo/lendas/`; `poderes.js` e `combate.js`, em `t3d/src/mundo/poderes/`. Distâncias em metros (1 m = 2,94 unidades).
 
@@ -107,7 +109,7 @@ export const BASE = {
     visao: [0, 0], somM: 35, ataques: {
       arrancada: [1.4, 1.35, 60, 3.5, 5, 16, .8], varrida: [1.45, 1.45, 35, 2.5, 0, 3.5, 3.5],
       chamado: [1.8, 1.75, 20, 7, 0, 4.5, 4.5] } },
-  enxame: { vida: 150, vidaPeca: 10, pausaPeca: 1.2, vel: [3, 7],
+  enxame: { vida: 150, vidaNivel: { dificil: 1 }, vidaPeca: 10, pausaPeca: 1.2, vel: [3, 7],
     visao: [25, 180], somM: 15, ataques: {
       roda: [1.4, 1.4, 45, 3.5, 4, 14, 1.1], cerco: [1.5, 1.5, 8, 6, 0, 8, 1.7], grude: [1.2, 1.2, 5, 5, 2, 8, 0] } },
 };
@@ -126,6 +128,7 @@ export const CHEFOES = {
 - **Trocar o nível** vale no próximo encontro. A escolha fica em `CHAVE`, separada dos saves. Sem escolha ou com valor inválido: normal.
 - **Batedor no difícil** mantém 100 de vida. Com 130, cada estágio passaria de 25 e pediria dois golpes, dobrando a luta. Ele fica difícil por reação, recarga e grupo.
 - **Rastreador no passeio** usa 0,65: o estágio vale 78 e a flecha de 80 o fecha.
+- **Enxame no difícil** mantém 150 no nó. Com 195, cada estágio passaria de 37,5 (um golpe na íris) e a luta subiria de 32 para 50 s.
 - **Aranha no difícil** usa 1,25 de vida, para o estágio valer 125, cinco golpes exatos.
 - **Grandes:** entram em `BASE` com o mesmo formato e os valores da tabela do agente 17, mais `grupo` fixo em 1 e `raioDesiste`. Não os copio aqui para não haver duas fontes.
 
@@ -258,7 +261,7 @@ Robôs e Lobisomem só estreiam quando **todas** as armas já passam `tipo`: com
 - **Estágio (robôs):** a vida para em 75, 50 e 25%. A peça cai e nada fere durante o cambaleio. Ninguém cai com menos de quatro golpes. Um uso cruza **um** limite só, mesmo que dure: os 20 drones ferem por até 8 s, mas param 1 ponto antes do segundo limite.
 - **Fase (só migrados):** a vida para 1 ponto acima do limite até o jogador acertar o peito em `janelasPorFase` janelas. Cada janela tira no máximo 12,5% da vida (18% no passeio).
 - **Fase nunca volta (migrados):** fase = maior entre a atual e a calculada.
-- **Cura:** valor e teto são os da fase **em que ela começou**, igual à correção `6194f95`. Iniciada na fase 2, soma 60 (de 600) e para em 70% da vida, mesmo que a fase mude na espera. Exemplo do teste dela: 170 + 60 = 230. A barra pode passar de 35%, mas a fase continua a 3.
+- **Cura:** valor e teto são os da fase **em que ela começou**, igual à correção `386a09d`. Iniciada na fase 2, soma 60 (de 600) e para em 70% da vida, mesmo que a fase mude na espera. Exemplo do teste dela: 170 + 60 = 230. A barra pode passar de 35%, mas a fase continua a 3.
 - **Cura no marco:** campo próprio, `curaNoMarco`, uma vez, com teto de 35%. Não usa `cura`, que dispara sozinha abaixo de metade da vida.
 - **Golpe final do Lobisomem:** fora da janela a vida para em 10%. Quem já está abaixo disso não perde nem **ganha** vida (errei isso na primeira simulação; virou teste).
 - **Enxame:** uma salva tira no máximo **um quarto das peças do início**: 6 de 24, 4 de 16, 3 de 12. Um míssil sozinho, até 4, dentro desse limite. Golpe simples, 1.
@@ -326,38 +329,42 @@ A carga parcial da flecha não está no pedido. Suposição: cresce em linha ret
 - **Jogador mediano:** acerta 55% dos tiros no corpo, sai de 65% dos golpes e pega o ponto fraco em 60% das tentativas na janela. Iniciante: 40, 45 e 35%. Bom: 75, 85 e 80%.
 - **Sem armadura:** uma tentativa de 25 por segundo, 300 de energia, 10 por tiro, 10 por segundo de volta. Para de atirar para desviar.
 - **Pit:** as três habilidades assim que recarregam (custo suposto de 20 de mana cada), mais hologramas no teto de 6 por segundo. A flecha carrega 1,5 s inteiros, então sai a cada 8,5 s, e nesse tempo ele não usa as outras. Drones espalhados em 7 s. Acertam 4 de 6 mísseis, 11 de 20 drones e 6 de 10 flechas. Perfurações: 1 na aranha e no rastreador, 3 no bípede, na escavadeira e no colosso, 2 no artilheiro, menos as peças já caídas.
+- **Na janela** (suposição): os primeiros 0,35 s são de reação, sem tiro. Contra robôs, segue uma tentativa por segundo; contra o Lobisomem, uma a cada 0,4 s, o ritmo do Carlão e perto do da Diully e do revólver (`data/poderes.js`). Alvo correndo entre marcos: metade do acerto.
+- O simulador foi **reescrito** depois da perda da máquina, e todos os tempos abaixo são da nova versão. Ele fica fora do repositório.
 - 2.000 lutas por linha. Um inimigo por vez. Sem terreno, câmera ou celular.
 
 ### Conta de base
 **Golpes = 4 estágios × (vida ÷ 4 ÷ 25, arredondado para cima).** Tempo ≈ golpes × 2 s + 3 pausas + espera sem alcance.
-Exemplo do Rastreador: 480 ÷ 4 = 120; 120 ÷ 25 = 4,8, ou 5 golpes; 5 × 4 = **20 golpes**; 20 × 2 + 3 × 1,2 = **43,6 s**. A simulação deu 43 s.
+Exemplo do Rastreador: 480 ÷ 4 = 120; 120 ÷ 25 = 4,8, ou 5 golpes; 5 × 4 = **20 golpes**; 20 × 2 + 3 × 1,2 = **43,6 s**. A simulação deu 44 s.
 
 ### Resultado no normal (mediana; entre parênteses, 8 em cada 10 lutas)
 
 | Inimigo | Vida | Golpes pela conta | Sem armadura | Pit | Usos do Pit | Alvo |
 |---|---|---|---|---|---|---|
-| Batedor | **100** (era 120) | 4 | **10 s** (7 a 14) | 7 s (5 a 8) | 3 | 8 a 12 s |
-| Aranha | **400** (era 360) | 16 | **36 s** (30 a 43) | 15 s (13 a 21) | 6 | 25 a 35 s |
-| Rastreador | 480 | 20 | **43 s** (37 a 52) | 20 s (14 a 24) | 7 | 35 a 45 s |
-| Enxame (24) | **150** no nó (era 120) | 4 na íris | **29 s** (19 a 39) | 25 s (18 a 38) | 10 | 20 a 30 s |
-| Bípede | 840 | 36 | **74 s** (64 a 85) | 30 s (27 a 39) | 11 | 55 a 75 s |
-| Escavadeira | 1.000 | 40 | **86 s** (75 a 97) | 37 s (29 a 44) | 13 | 65 a 85 s |
-| Artilheiro | 640 | 28 | **79 s** (71 a 89) | 47 s (41 a 50) | 10 | 60 a 80 s |
-| Colosso | 1.600 | 64 | **190 s** (175 a 206) | 107 s (100 a 114) | 21 | 150 a 180 s |
-| Lobisomem com prata | 600 | ver abaixo | **96 s** (75 a 128) | cerca de 131 s | 44 | 90 a 150 s |
-| Lobisomem com prata | 900 | ver abaixo | **98 s** (77 a 129) | cerca de 132 s | 44 | 90 a 150 s |
+| Batedor | **100** (era 120) | 4 | **6 s** (4 a 10) | 6 s (5 a 7) | 3 | 8 a 12 s |
+| Aranha | **400** (era 360) | 16 | **34 s** (27 a 42) | 17 s (15 a 20) | 7 | 25 a 35 s |
+| Rastreador | 480 | 20 | **44 s** (36 a 53) | 19 s (17 a 22) | 9 | 35 a 45 s |
+| Enxame (24) | **150** no nó (era 120) | 4 na íris | **26 s** (12 a 42) | 32 s (22 a 42) | 13 | 20 a 30 s |
+| Bípede | 840 | 36 | **71 s** (62 a 83) | 27 s (27 a 37) | 12 | 55 a 75 s |
+| Escavadeira | 1.000 | 40 | **89 s** (78 a 103) | 32 s (27 a 40) | 13 | 65 a 85 s |
+| Artilheiro | 640 | 28 | **78 s** (69 a 89) | 44 s (41 a 47) | 10 | 60 a 80 s |
+| Colosso | 1.600 | 64 | **183 s** (169 a 199) | 100 s (91 a 106) | 20 | 150 a 180 s |
+| Lobisomem com prata | 600 | ver abaixo | **76 s** (60 a 97) | 138 s (96 a 196) | 24 | 90 a 150 s |
+| Lobisomem com prata | 900 | ver abaixo | **77 s** (63 a 100) | 140 s (98 a 204) | 25 | 90 a 150 s |
 
 - **Vidas que subiram por causa da flecha:** aranha e nó-mestre. A flecha com carga total e o golpe comum fecham um estágio sem resto, e **o número de golpes de quem não tem armadura não muda**.
 - **Rastreador volta a 480,** o valor aprovado. Com 500, a flecha perfeita na tampa (120) deixava 5 de vida no estágio de 125.
 - **Sobra perdida:** na aranha, a flecha na íris (120) já passa do estágio de 100; com perfuração **e** íris (150 a 234), passa também no Rastreador e, com três, por pouco, no bípede. Pela trava aprovada, cai uma peça e o resto se perde. No batedor isso é sempre: o estágio dele é 25.
-- **O alvo de tempo vale para quem não tem armadura.** O Pit vence os robôs entre cerca de 40 e 85% desse tempo.
-- No Lobisomem o Pit demora mais: tem poucos golpes rápidos para a janela de 1,4 s. Essa linha **não** simula a corrida da fase 3.
-- Aranha e escavadeira passam 1 s do alvo; o colosso, 10 s. Prefiro ajustar o alvo (até 90 s e até 200 s) a baixar a vida dos grandes.
-- **Passeio e difícil, sem armadura:** batedor 10 e 10 s; aranha 28 e 45; rastreador 33 e 58; enxame 21 e 33.
+- **O alvo de tempo vale para quem não tem armadura.** O Pit vence a maioria dos robôs entre cerca de 35 e 56% desse tempo. No batedor empata, e no enxame demora mais (32 contra 26 s), por causa do teto de um quarto das peças por salva.
+- **O batedor fica abaixo do alvo** (6 s, contra 8 a 12). A aproximação dele, voando de 6 a 30 m, não está na simulação. Não subo a vida: com 120 a luta dobraria para 13 s.
+- **O Lobisomem com prata fica abaixo do alvo de 90 s, e esse número é incerto.** Depende do que se faz logo após esquivar: quem espera o peito abrir leva 76 s; quem atira no corpo antes da hora perde parte da janela e leva 109 s. Mantenho as 3 janelas e calibro jogando, antes de mexer em vida ou recarga.
+- No Lobisomem o Pit demora mais: tem poucos golpes rápidos para a janela de 1,4 s. Os 138 s são de quem **guarda** flecha e mísseis para o peito aberto; soltando tudo assim que recarrega, 178 s. O Pit iniciante cai em cerca de 25 a 31% das lutas: é o maior risco a conferir no piloto. Essa linha **não** simula a corrida da fase 3.
+- A escavadeira passa 4 s do alvo; o colosso, 3 s. Prefiro ajustar o alvo (até 90 s e até 190 s) a baixar a vida dos grandes.
+- **Passeio e difícil, sem armadura:** batedor 7 e 6 s; aranha 28 e 43; rastreador 34 e 54; enxame 26 e 32.
 - **Tiro perfeito** a cada 0,2 s contra o Rastreador: 11,6 s. É o piso teórico.
 
 ### Pendência 1: batedor (resolvida)
-Com 120 de vida, cada estágio tem 30: o golpe de 25 deixa 5 e obriga um segundo. São 8 golpes para um alvo pensado para 4 ou 5. Nesta simulação deu 18 s (a avaliação anterior achou 14 s).
+Com 120 de vida, cada estágio tem 30: o golpe de 25 deixa 5 e obriga um segundo. São 8 golpes para um alvo pensado para 4 ou 5. Nesta simulação deu 13 s, contra 6 s com 100 de vida.
 **Solução: vida 100 e pausa de 0,6 s.** Cada estágio vale 25, um golpe comum. Os quatro estágios continuam aparecendo.
 Consequência: "2 mísseis bastam" e "a flecha derruba no olho", de `robos-pequenos.md`, deixam de valer. Dois mísseis, ou uma flecha, tiram um estágio.
 
@@ -384,18 +391,18 @@ Simulei com posições: 7 marcos a 28 m, lobo a 9 m/s, parada de 2,5 s, jogador 
 
 | Quem | 600 de vida | 900 de vida |
 |---|---|---|
-| Arqueiro mediano, do centro | 37 s, 100% vencem | 48 s, 100% |
-| Corpo a corpo mediano | 38 s, 100% | 57 s, 100% |
-| Arqueiro iniciante | 56 s, 99% | 81 s, 95% |
-| Corpo a corpo iniciante | 57 s, 99% | 85 s, 94% |
-| Gaudério em forma de lobo, mediano | 31 s, 100% | 31 s, 100% |
-| Corpo a corpo que só corre atrás dele | 89 s, quase 100% | 95 s, quase 100% |
+| Arqueiro mediano, do centro | 27 s, 100% vencem | 28 s, 100% |
+| Corpo a corpo mediano | 38 s, 100% | 59 s, 100% |
+| Arqueiro iniciante | 37 s, 100% | 49 s, quase 100% |
+| Corpo a corpo iniciante | 68 s, 99% | 94 s, 95% |
+| Gaudério em forma de lobo, mediano | 30 s, 100% | 31 s, 100% |
+| Corpo a corpo que só corre atrás dele | 84 s, 100% | 95 s, quase 100% |
 
-- **O 7º marco como última resistência é indispensável:** com 900, cerca de 85% dos iniciantes de corpo a corpo só vencem depois dele.
-- O tempo mínimo até o sol sobe de 120 para **150 s**. Para iniciantes de corpo a corpo com 900, a vitória vai de cerca de 83% para 94%.
+- **O 7º marco como última resistência é indispensável:** com 900, cerca de 94% das lutas de iniciantes de corpo a corpo chegam até ele.
+- O tempo mínimo até o sol sobe de 120 para **150 s**. Para iniciantes de corpo a corpo com 900, a vitória vai de cerca de 82% para 95%.
 - Ao terminar, o relógio volta ao valor **anterior**, e não ao padrão: "Sete encruzilhadas" já o altera (`missoes.js:93`).
-- **Por que 3 janelas nas fases 1 e 2:** a medalha de prata é entregue antes da luta (`missoes.js`, missão "lobo") e dobra todo golpe comum. O especial (50, sem mirar) vira 100. Com 2 janelas por fase, a luta inteira ficava em cerca de 57 s; com 3, em 96 s. Jogador bom: 72 s, abaixo do alvo, aceitável para quem joga bem.
-- **Risco de cair na luta inteira:** mediano, menos de 1% no normal e cerca de 3% no difícil; iniciante, de 4 a 5% no normal, com prata.
+- **Por que 3 janelas nas fases 1 e 2:** a medalha de prata é entregue antes da luta (`missoes.js`, missão "lobo") e dobra todo golpe comum. O especial (50, sem mirar) vira 100. Com 2 janelas por fase, a luta inteira fica em 56 s; com 3, em 76 s. Jogador bom: 59 s.
+- **Risco de cair na luta inteira:** mediano, menos de 1% no normal e cerca de 3% no difícil; iniciante, de 2 a 3% no normal, com prata, ou perto de 9% se atirar sem esperar o peito abrir.
 
 ---
 
@@ -424,7 +431,7 @@ Arquivos `t3d/test/eq-18-*.test.mjs`, sem Three.js nem navegador, com relógio s
 | 17 | `dificuldade.js`: três níveis com as mesmas chaves, números válidos, valor inválido vira normal |
 | 18 | os três níveis mantêm vida 600, limites 0,7 e 0,35 e resultados; saves de lendas idênticos antes e depois |
 | 19 | fase 3 vencida em cada marco e depois do 7º, a pé, com 600 e 900; só o sol, a distância ou a derrota encerram |
-| 20 | duração simulada de cada inimigo dentro do alvo, com 15% de folga |
+| 20 | duração simulada de cada inimigo dentro do alvo, com 15% de folga; batedor e Lobisomem ficam fora até a calibração jogando |
 
 **Teste atual a adaptar: `t3d/test/browser/lendas-game.cjs`.** Só por causa do Lobisomem:
 - as missões "lobo" e "gauderio" encerram a luta com um golpe de vida × 2. A trava de fase segura esse golpe; e a luta natural não cabe nos 240 passos de 0,25 s (60 s). O teste precisa abrir a janela direto e acertar o peito, cerca de 9 vezes, com as pausas de fase no meio. Não medi se cabe em 240 passos; se não couber, aumenta-se o limite só para o Lobisomem;
