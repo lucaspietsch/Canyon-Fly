@@ -71,3 +71,9 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 08 rosto `227b09f`: REPROVADO 1x (realismo 7, fidelidade 7, animação 5, desempenho 9, erros 5). Crânio cortado ao vestir a armadura, mosca isolada, sobrancelha em mancha, dentes de cima, bigode no sorriso. De volta ao 08.
 - Tirolesa: o macacão azul é o cliente atendido, já era assim. Pit descendo seria tarefa nova; perguntar ao Lucas.
 - 22 modo de teste: em avaliação.
+
+## Decisões do Lucas (29/12)
+- Robô grande piloto: BÍPEDE BLINDADO, construído só depois desta leva.
+- Zigue-zague da saída do pátio: autorizado corrigir, compensando a distância para nada sair do lugar (03, branch `equipe/03-zigue-zague`, sobre a do vértice).
+- Marca "urbia": remover do jogo.
+- Tirolesa: o Pit também desce, com mais realismo, na cadeirinha da imagem que o Lucas vai enviar. Aguarda a imagem.
