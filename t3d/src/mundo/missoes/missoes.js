@@ -26,7 +26,7 @@ export function criarMissoes(M){
 
   /* ---------- persistência ---------- */
   function carrega(){ try{ const o = JSON.parse(localStorage.getItem(CHAVE) || "null"); if(o && o.v === 1&&o.concl&&typeof o.concl==='object'&&!Array.isArray(o.concl))return {...o,falhas:o.falhas||{},flags:o.flags||{},viagem:o.viagem||{}}; }catch(_){ /* sem armazenamento */ } return { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null }; }
-  function salva(){try{if(!S.restaurando)S.prog.atual=S.ativa?{id:S.ativa.id,etapa:S.etapa}:null;localStorage.setItem(CHAVE,JSON.stringify(S.prog));S.salvamentoPendente=false;S.salvoEm=Date.now();return true;}catch(_){S.salvamentoPendente=true;return false;}}
+  function salva(){try{if(!S.restaurando)S.prog.atual=S.ativa?{id:S.ativa.id,etapa:S.etapa}:S.retoma||null;localStorage.setItem(CHAVE,JSON.stringify(S.prog));S.salvamentoPendente=false;S.salvoEm=Date.now();return true;}catch(_){S.salvamentoPendente=true;return false;}}
   S.prog.economia=reconciliaCarteira(S.prog,MISSOES);salva();
   function comprar(id){const r=compraItem(S.prog.economia,id);if(!r.ok)return r;const anterior=S.prog.economia;S.prog.economia=r.estado;if(!salva()){S.prog.economia=anterior;return{ok:false,erro:'Não foi possível salvar. A compra foi cancelada e seu saldo foi mantido.'};}emite2('compra',{item:r.item});return r;}
   const flag = (n, v) => { if(v !== undefined){ S.prog.flags[n] = v; salva(); } return S.prog.flags[n]; };
@@ -70,17 +70,19 @@ export function criarMissoes(M){
     if(S.ativa){ if(!MISSOES_CFG.livres || S.ativa.id === id) return false; abandonaSilencioso(); }      // modo livre: trocar de missão abandona a atual
     if(!opc.forca && estadoDe(m) !== "disponivel" && !(MISSOES_CFG.livres && !m.emBreve)) return false;
     if(MISSOES_CFG.livres){ const p = m.prereq || {}, h = hora(); if((p.horaMin !== undefined && h < p.horaMin) || (p.horaMax !== undefined && h > p.horaMax)){ const alvoH = p.horaMin !== undefined ? p.horaMin + .1 : p.horaMax - 1; M.ciclo.irParaHora && M.ciclo.irParaHora(alvoH); M.terminal.msg("info", "Relógio ajustado para " + fmtHora(alvoH) + " (horário da missão)."); } }
-    S.restaurando=false;delete S.prog.falhas[id]; S.ativa = m; S.etapa = 0; S.diaInicio = dia(); S.horaInicio = hora(); S.token++; S.alvo = null; S.x = 0; seguraRelogio(m); salva();
+    S.restaurando=false;delete S.prog.falhas[id]; S.ativa = m; S.etapa = S.retoma && S.retoma.id === id ? S.retoma.etapa : 0; S.retomada = S.etapa; S.retoma = null; S.diaInicio = dia(); S.horaInicio = hora(); S.token++; S.alvo = null; S.x = 0; seguraRelogio(m); salva();
     M.terminal.msg("missao", "Missão " + (m.numero || "") + " iniciada: " + m.titulo);
     M.ctx && M.ctx.mostraAviso("Nova missão: " + m.titulo);
-    if(m.aoIniciar && S.cenas[m.aoIniciar]) rodaGancho(m.aoIniciar);
+    if(!S.etapa && m.aoIniciar && S.cenas[m.aoIniciar]) rodaGancho(m.aoIniciar);
     emite2("inicia", { m }); entraEtapa(); desenhaTracker(); return true;
   }
   /* missões com `relogioFator` deixam o relógio do jogo mais lento enquanto estão ativas (ex.: inspeção diária com limite de horário) */
   function seguraRelogio(m){ soltaRelogio(); if(M.dia1 && M.dia1.jornadaAtiva()) return; /* no Dia 1 o modo jornada manda no relógio */ if(m && m.relogioFator){ S.multAntes = M.ciclo.relogio.mult; M.ciclo.relogio.mult = S.multAntes * m.relogioFator; } }
-  function soltaRelogio(){ if(S.multAntes !== undefined){ M.ciclo.relogio.mult = S.multAntes; S.multAntes = undefined; } }
+  /* uma cena pode parar o relógio (X.seguraHora); ele volta sozinho, na mesma hora, quando a etapa ou a missão acaba por qualquer motivo */
+  function seguraHora(on){ const r = M.ciclo.relogio; if(on){ if(S.pausaAntes === undefined) S.pausaAntes = r.pausa; r.pausa = true; } else if(S.pausaAntes !== undefined){ r.pausa = S.pausaAntes; S.pausaAntes = undefined; } }
+  function soltaRelogio(){ seguraHora(false); if(S.multAntes !== undefined){ M.ciclo.relogio.mult = S.multAntes; S.multAntes = undefined; } }
   function entraEtapa(){
-    const m = S.ativa; if(!m) return; hs.clear();
+    const m = S.ativa; if(!m) return; hs.clear(); seguraHora(false);
     const e = etapaAtual(); S.alvo = null; S.x = 0; S.dica = null;
     if(!e){ conclui(); return; }
     S.token++; salva(); atualizaAlvo(); desenhaTracker(); emite2("etapa", { m, e, idx: S.etapa });
@@ -90,7 +92,7 @@ export function criarMissoes(M){
   function rodaGancho(nome){ const f = S.cenas[nome]; if(f) try{ Promise.resolve(f(criaX(S.token), {})).catch(() => {}); }catch(_){ /* gancho opcional */ } }
   function rodaCena(f, e){
     const tk = S.token, X = criaX(tk), m = S.ativa;
-    Promise.resolve().then(() => f(X, e)).then(() => { if(tk === S.token && S.ativa === m) avanca(); }).catch(err => { if(!(err instanceof Aborta)) console.error("cena " + e.cena + ":", err); });
+    Promise.resolve().then(() => f(X, e)).then(() => { if(tk === S.token && S.ativa === m) avanca(); }).catch(err => { if(err instanceof Aborta) return; console.error("cena " + e.cena + ":", err); if(tk === S.token && S.ativa === m) interrompe(); });
   }
   function avanca(){
     const m = S.ativa; if(!m) return; const e = etapaAtual();
@@ -122,6 +124,13 @@ export function criarMissoes(M){
     if(m.aoFalhar && S.cenas[m.aoFalhar]) rodaGancho(m.aoFalhar);
     M.ctx && M.ctx.mostraAviso("Missão falhou: " + (motivo || m.titulo)); desenhaTracker(); atualizaTela();
   }
+  /* erro do jogo no meio de uma cena: encerra como falha, com aviso, mas não castiga o jogador — sem registro em `falhas` (pode repetir na hora) e a etapa fica guardada.
+     Se a mesma etapa retomada quebrar de novo, a próxima tentativa começa do zero. */
+  function interrompe(){ hs.clear();
+    const m = S.ativa; if(!m) return; const etapa = S.etapa; soltaRelogio(); S.retoma = etapa && S.retomada !== etapa ? { id: m.id, etapa } : null; S.ativa = null; S.token++; S.alvo = null; atualizaAlvo(); salva();
+    M.terminal.msg("emergencia", "Missão " + (m.numero || "") + " interrompida por um erro do jogo: " + m.titulo + ". Seu progresso foi mantido; abra Missões (O) para tentar de novo."); emite2("falha", { m, erro: true });
+    M.ctx && M.ctx.mostraAviso("Missão falhou por um erro do jogo: " + m.titulo + ". Abra Missões para tentar de novo."); desenhaTracker(); atualizaTela();
+  }
   function abandona(){ hs.clear(); const m = S.ativa; if(!m) return; soltaRelogio(); S.ativa = null; S.token++; S.alvo = null; atualizaAlvo(); salva(); M.terminal.msg("missao", "Missão abandonada: " + m.titulo); desenhaTracker(); atualizaTela(); }
   function emite(nome, dados){ emite2("evento", { nome, dados }); const e = etapaAtual(); if(e && e.tipo === "evento" && e.evento === nome && (!e.filtro || e.filtro(dados))){ avanca(); return true; } return false; }
 
@@ -133,6 +142,7 @@ export function criarMissoes(M){
       espera: (seg) => new Promise((ok, no) => { let t = 0; const f = () => { if(!vivo()) return no(new Aborta()); if(t >= seg) return ok(); t += .05; setTimeout(f, 50); }; f(); }),
       esperaCond: (fn, maxSeg = 1e9) => new Promise((ok, no) => { let t = 0; const f = () => { if(!vivo()) return no(new Aborta()); if(fn()) return ok(true); t += .1; if(t > maxSeg) return ok(false); setTimeout(f, 100); }; f(); }),
       alvo: (p) => { guarda(); S.alvo = p ? { x: p.x, z: p.z, rotulo: p.rotulo } : null; atualizaAlvo(); },
+      seguraHora: (on) => { guarda(); seguraHora(on); },
       dica: (t) => { S.dica = t; desenhaTracker(); },
       painel: (o) => { guarda(); return abrePainel(o, tk); },
       escolhe: (titulo, opcoes, o = {}) => X.painel({ titulo, corpo: o.corpo, botoes: opcoes.map((t, i) => ({ rotulo: t, valor: i })), ...o }),
@@ -297,7 +307,7 @@ export function criarMissoes(M){
   }
   function pulaParaId(id){
     const L = ordemPrincipais(), i = L.findIndex(m => m.id === id), m = mapa.get(id); if(!m) return false;
-    S.ultimoPulo = i; if(S.ativa) abandonaSilencioso();
+    S.ultimoPulo = i; S.retoma = null; if(S.ativa) abandonaSilencioso();
     L.slice(0, Math.max(0, i)).forEach(q => { if(!S.prog.concl[q.id]){ S.prog.concl[q.id] = { dia: dia(), hora: hora(), debug: true }; const r = q.recompensas || {}; (r.flags || []).forEach(f => { S.prog.flags[f] = true; }); (r.viagem || []).forEach(v => { S.prog.viagem[v] = true; }); } });
     delete S.prog.concl[id]; delete S.prog.falhas[id]; salva();
     M.ctx && M.ctx.mostraAviso("Debug: início da missão " + (m.numero || "") + " — " + m.titulo);
@@ -310,7 +320,7 @@ export function criarMissoes(M){
     const e = etapaAtual(); S.token++;                                                  // cancela a cena em curso e passa para a próxima etapa
     M.ctx && M.ctx.mostraAviso("Debug: objetivo concluído — " + (e ? e.texto : "")); avanca(); return true;
   }
-  function reinicia(){ S.restaurando=false;abandonaSilencioso(); S.prog = { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null, economia:S.prog.economia }; salva(); desenhaTracker(); atualizaTela(); M.ctx && M.ctx.mostraAviso("Debug: progresso das missões apagado"); }
+  function reinicia(){ S.restaurando=false;S.retoma=null;abandonaSilencioso(); S.prog = { v: 1, concl: {}, falhas: {}, flags: {}, viagem: {}, atual: null, economia:S.prog.economia }; salva(); desenhaTracker(); atualizaTela(); M.ctx && M.ctx.mostraAviso("Debug: progresso das missões apagado"); }
 
   /* ---------- API usada por outros sistemas ---------- */
   const SEMPRE = new Set(MISSOES_CFG.viagemSempre);
