@@ -1,5 +1,5 @@
 import {criarFilaTemporal} from './portal/trabalho.js';
-import {ataqueComputador} from '../teclado-combate.js';
+import {ataqueComputador,criarInteracaoComputador} from '../teclado-combate.js';
 import {criarAudioPit} from '../audio/pit-audio.js';
 import {criarEletronicaMundo} from './nano/dispositivos.js';
 import {criarCampos} from './terreno/campos.js';
@@ -323,20 +323,26 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   const teclaPersonagem = e => M.poderes?.pit.tecla(e) || M.poderes?.jackao.tecla(e) ||
     M.poderes?.krig.tecla(e) || M.poderes?.mohr.tecla(e) || M.poderes?.mary.tecla(e) ||
     M.poderes?.diully.tecla(e) || M.poderes?.kauling.tecla(e) || M.poderes?.carlao.tecla(e);
+  const interacaoComputador = criarInteracaoComputador(M);
   function tecla(e){
     if(M.transicaoTemporal){e.preventDefault();return true;}
     if(M.economia?.aberta)return M.economia.tecla(e);
     if(M.poderes?.pit.controlavel?.()&&M.poderes.pit.voando()&&M.poderes.pit.mobilidade.tecla(e))return true;
-    if(M.lendas?.tecla(e)) return true;
-    if(M.gente && M.gente.dialogoAberto()){ if(e.code === "Escape" || e.code === "KeyE"){ M.gente.fechaDialogo(); } e.preventDefault(); return true; }
+    const inter = interacaoComputador(e);                                // só E e Enter no computador; null nas outras teclas e no toque
+    if(inter?.retem()) return true;
+    if(M.lendas?.tecla(inter ? inter.comoE : e)) return true;
+    if(M.gente && M.gente.dialogoAberto()){ if(inter || e.code === "Escape" || e.code === "KeyE"){ M.gente.fechaDialogo(); } e.preventDefault(); return true; }
     if(pr && e.code === "Escape"){ e.preventDefault(); fechaRelogio(); return true; }
     if(e.code === "F3"){ e.preventDefault(); depurar = !depurar; if(painel) painel.style.display = depurar ? "block" : "none"; M.resgate.liga(depurar); return true; }      // M.depurando continua função (os módulos chamam M.depurando())
     if(e.code === "F12"){ e.preventDefault(); const ok = M.resgate.inicia({ origem: "debug" }); M.ctx.mostraAviso(ok ? "Emergência das 10h forçada" : "Já há uma emergência em andamento"); return true; }
     if(e.code === "KeyP" && !e.ctrlKey && !e.altKey && !e.metaKey && !(M.ctx && M.ctx.construindo && M.ctx.construindo())){ e.preventDefault(); copiaPosicao(); return true; }
-    if (!M.ctx?.toque && M.andando() && M.poderes?.liberado() &&
+    const interage = inter && M.andando() && !M.H.andarMod?.emCinema?.() && !M.personagens.S.tela ? inter.interage() : null;
+    if(interage === "feita") return true;
+    if (!interage && !M.ctx?.toque && M.andando() && M.poderes?.liberado() &&
         !M.ctx?.construindo?.() && !M.H.andarMod?.emCinema?.() && !M.personagens.S.tela) {
       const ataque = ataqueComputador(e, M.personagens.ativo);
       if (ataque) {
+        inter?.ataca();
         if (!teclaPersonagem(ataque)) M.poderes.tecla(ataque);
         e.preventDefault();
         return true;

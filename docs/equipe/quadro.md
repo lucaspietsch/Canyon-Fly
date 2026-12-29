@@ -90,7 +90,9 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 ## Situação atual (vale sobre as seções acima)
 - Troca de máquina em 29/12: as branches `equipe/*` não enviadas se perderam e foram refeitas pelo histórico. Os hashes antigos (`d474dc3`, `227b09f`, `05eb0d5`, `9606a23`, `13cc09a`, `e07cc46`…) não existem mais. **Regra nova: push da branch do agente logo após cada commit.**
 - 03 vértice, faixa de campo e zigue-zague (`dc563d0`): **APROVADO** na 2ª avaliação (8/8/8/9/8/8) e integrado.
-- 23 erros graves (`b736889`), 23 tecla E (`771ec11`), 08 rosto (`4e44584`) e 22 modo de teste (`f0037e4`): com o Supervisor.
+- 23 tecla E (`771ec11`): **APROVADO** (8 em todas) e integrado. Ressalvas para um ajuste: perto do chefão, com "[Enter] Falar" na tela, o Enter deve falar e não golpear com a tocha; a dica deve dizer "[E ou Enter]" no chão e "[Enter]" no alto.
+- 23 erros graves (`b736889`): **REPROVADO 1x** (jogabilidade 7, erros 5). Os três erros originais estão corrigidos; o Sair e Voltar trouxe três defeitos: Enter no trolley sai e volta no mesmo toque, tecla chega ao diálogo com o jogo pausado, som do voo não para. De volta ao Corretor.
+- 08 rosto (`4e44584`) e 22 modo de teste (`f0037e4`): com o Supervisor.
 - 18 combate (`174a200`): refeito, tempos recalculados; Lobisomem com prata em ~76 s (alvo 90) e batedor em 6 s (alvo 8 a 12), calibrar jogando. Aguarda o Supervisor.
 - 17 robôs grandes (`e3ce06f`): texto e folha de volta; corrigindo o caminho do colosso.
 - `centro/ruas` (`a7e444a`): perdida com a máquina, ainda não recuperada.
