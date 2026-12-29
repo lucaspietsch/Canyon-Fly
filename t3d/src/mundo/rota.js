@@ -6,12 +6,21 @@ import { U } from "./config.js";
      cruzam sem dividir vértice ganham ligação até LIGA). Remontado sozinho quando a estrada/as ruas terminam de carregar (KML).
    • Dijkstra com custo FORA× para andar fora das linhas: a rota só corta pelo campo quando compensa, e se não houver linha perto
      (ACESSO) do jogador ou do destino, ela é a reta.
+   • Na área do Fortaleza nenhuma ligação nem reta atravessa o vão: do planalto do vértice ao mirante a rota volta pela estrada, passa pelo pátio e segue a trilha.
    • API: calcula(ax, az, bx, bz) → [[x, z], …] (do jogador ao destino).
    ============================================================================================================ */
 
 const JUNTA = 3 * U, LIGA = 14 * U, PASSO = 20 * U, ACESSO = 450 * U, FORA = 1.8, CEL = 16 * U;
 
+/* pátio do estacionamento: do fim da estrada ao começo da trilha do mirante, por fora dos muros, dos carros e das construções */
+export const PATIO = [[-577, 535], [-545, 505], [-533, 498.5], [-505, 498.5], [-495, 484], [-455, 478], [-432, 440]];
+
 export function criarRota(M){
+  /* a reta de a até b passa pelo vão do Fortaleza? (dentro da área em escala real, fora dos dois planaltos) */
+  function cruzaVao(ax, az, bx, bz){
+    const C = M.cen && M.cen.campo; if(!C || !C.janela || !C.NORTE_POLI) return false; const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (5 * U)));
+    for(let i = 0; i <= n; i++){ const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if(C.janela(x, z) && !C.emPoli(C.terraPoli, x, z) && !C.emPoli(C.NORTE_POLI, x, z)) return true; } return false;
+  }
   const G = { nos: [], viz: [], grade: new Map(), assin: "" };
   const celula = (x, z) => Math.floor(x / CEL) + "," + Math.floor(z / CEL);
   function perto(x, z, r, f){
@@ -27,7 +36,7 @@ export function criarRota(M){
   function linhas(){
     const L = [], ok = (l) => Array.isArray(l) && l.length > 1 && Array.isArray(l[0]);
     const T = (M.cen && M.cen.trilhas) || {}; Object.values(T).forEach(l => { if(ok(l)) L.push(l); });
-    if(M.estrada && ok(M.estrada.pts)) L.push(M.estrada.pts);
+    if(M.estrada && ok(M.estrada.pts)){ L.push(M.estrada.pts); if(ok(T.TM)) L.push([M.estrada.pts[0], ...PATIO, T.TM[0]]); }
     if(M.zonas && M.zonas.urbano) M.zonas.urbano.forEach(u => (u.ruas || []).forEach(r => { if(ok(r)) L.push(r); }));
     return L;
   }
@@ -37,7 +46,7 @@ export function criarRota(M){
     L.forEach(l => { let ant = no(l[0][0], l[0][1]);
       for(let i = 1; i < l.length; i++){ const a = l[i - 1], b = l[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PASSO));
         for(let s = 1; s <= n; s++){ const t = s / n, k = no(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); liga(ant, k); ant = k; } } });
-    for(let k = 0, N = G.nos.length; k < N; k++){ const p = G.nos[k]; perto(p[0], p[1], LIGA, (i) => { if(i > k) liga(k, i); }); }
+    for(let k = 0, N = G.nos.length; k < N; k++){ const p = G.nos[k]; perto(p[0], p[1], LIGA, (i) => { if(i > k && !cruzaVao(...p, ...G.nos[i])) liga(k, i); }); }
   }
   /* fila de prioridade (heap binário) para o Dijkstra */
   function calcula(ax, az, bx, bz){
@@ -46,9 +55,9 @@ export function criarRota(M){
     const poe = (k, c) => { let i = hk.length; hk.push(k); hc.push(c); while(i > 0){ const p = (i - 1) >> 1; if(hc[p] <= c) break; hk[i] = hk[p]; hc[i] = hc[p]; i = p; } hk[i] = k; hc[i] = c; };
     const tira = () => { const k = hk[0], c = hc[0], lk = hk.pop(), lc = hc.pop(); if(hk.length){ let i = 0; for(;;){ const l = 2 * i + 1, r = l + 1; let m = i, mc = lc;
       if(l < hk.length && hc[l] < mc){ m = l; mc = hc[l]; } if(r < hk.length && hc[r] < mc){ m = r; mc = hc[r]; } if(m === i) break; hk[i] = hk[m]; hc[i] = hc[m]; i = m; } hk[i] = lk; hc[i] = lc; } return [k, c]; };
-    perto(ax, az, ACESSO, (k, d) => { const c = d * FORA; if(c < dist[k]){ dist[k] = c; ant[k] = -2; poe(k, c); } });
-    const saida = new Map(); perto(bx, bz, ACESSO, (k, d) => saida.set(k, d * FORA));
-    let melhor = Math.hypot(bx - ax, bz - az) * FORA, fim = -1;
+    perto(ax, az, ACESSO, (k, d) => { const c = d * FORA; if(c < dist[k] && !cruzaVao(ax, az, ...G.nos[k])){ dist[k] = c; ant[k] = -2; poe(k, c); } });
+    const saida = new Map(); perto(bx, bz, ACESSO, (k, d) => { if(!cruzaVao(bx, bz, ...G.nos[k])) saida.set(k, d * FORA); });
+    let melhor = cruzaVao(ax, az, bx, bz) ? Infinity : Math.hypot(bx - ax, bz - az) * FORA, fim = -1;
     while(hk.length){ const [k, c] = tira(); if(c > dist[k]) continue; if(c >= melhor) break;
       const s = saida.get(k); if(s !== undefined && c + s < melhor){ melhor = c + s; fim = k; }
       for(const [v, w] of G.viz[k]){ const nc = c + w; if(nc < dist[v]){ dist[v] = nc; ant[v] = k; poe(v, nc); } } }

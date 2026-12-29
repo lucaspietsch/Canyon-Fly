@@ -185,9 +185,12 @@ export function criarEstrada(M){
   /* quem NÃO pode crescer ali (capim, árvores, poças): pista + acostamento + talude */
   const ocupa = (x, z, extra = 0) => { const q = proximo(x, z); return !!q && q.d < BED + 4 + extra; };
   const dist = (x, z) => { const q = proximo(x, z); return q ? q.d : 1e9; };
-  /* limite do mundo andável: o retângulo original + o corredor da estrada (até 90 % da largura) */
+  /* limite do mundo andável: o retângulo original, o planalto em volta do vértice do Fortaleza (terreno real) e o corredor da estrada (até 90 % da largura).
+     Na borda do vértice quem anda para no lábio (volta ao último ponto firme), sem cair no vão nem ser levado de volta ao parque. */
+  let firme = null;
   function limite(x, z){
     const X = Math.max(-1450, Math.min(3350, x)), Z = Math.max(-960, Math.min(3750, z)); if(X === x && Z === z) return [x, z];
+    if(naArea(x, z)){ if(cen.campo.NORTE_POLI && emPoli(cen.campo.NORTE_POLI, x, z)){ firme = [x, z]; return [x, z]; } if(firme && !emPoli(terraPoli, x, z) && Math.hypot(x - firme[0], z - firme[1]) < 40) return firme.slice(); }
     const q = proximo(x, z); if(!q) return [X, Z]; const lim = CW * .9; if(q.d <= lim) return [x, z]; const f = lim / q.d; return [q.x + (x - q.x) * f, q.z + (z - q.z) * f];
   }
 

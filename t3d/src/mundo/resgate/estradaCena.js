@@ -108,13 +108,29 @@ export function criarCenaEstrada(M){
   /* ---------- placa da saída do estacionamento ---------- */
   function criaPlaca(){
     if(S.placa){ S.placa.parent && S.placa.parent.remove(S.placa); }
-    const q = EST.amostra(2.6 * U * 10), lado = EST.BED + 9, x = q.x - q.tz * lado, z = q.z + q.tx * lado, solo = cen.relevo(x, z), g = new Group();
+    const q = EST.amostra(40 * U), lado = EST.BED + 9, x = q.x - q.tz * lado, z = q.z + q.tx * lado, solo = cen.relevo(x, z), g = new Group();
     const tex = texPlacaHD(512, 256, (c, w, h) => { c.fillStyle = "#1f6b3c"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f4f4ea"; c.lineWidth = 6; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = "#f4f4ea"; c.textAlign = "center"; c.font = "bold 50px Arial"; c.fillText(C.placa.texto, w * .5, 100);
       c.beginPath(); c.moveTo(70, 205); c.lineTo(70, 150); c.lineTo(50, 150); c.lineTo(85, 118); c.lineTo(120, 150); c.lineTo(100, 150); c.lineTo(100, 205); c.closePath(); c.fill(); c.font = "bold 46px Arial"; c.textAlign = "left"; c.fillText(C.placa.distanciaKm + " km", 150, 195); });
     const pl = placaLegivel(tex, 6.2, 3.1, { verso: null, cor: 0x2a4a34 }); pl.position.y = 6.2; g.add(pl);
     for(const sx of [-1, 1]){ const po = new Mesh(new BoxGeometry(.3, 6.2, .3), matMadeira); po.position.set(sx * 2.4, 3.1, -.3); g.add(po); }
     g.position.set(x, solo, z); g.rotation.y = Math.atan2(-q.tx, -q.tz);                                  // a frente aponta para quem sai do estacionamento (contra o sentido da estrada)
     cen.grupo.add(g); S.placa = g;
+  }
+
+  /* ---------- moitas soltas do campo (cenario.js as espalha antes de a rota existir): as que caem na pista ou no acostamento somem ---------- */
+  const soltas = cen.grupo.children.filter(o => o.isInstancedMesh && !o.name && o.geometry.type === "SphereGeometry").map(o => ({ o, orig: o.instanceMatrix.array.slice() }));
+  function limpaPista(){
+    for(const { o, orig } of soltas){ const m = o.instanceMatrix.array; m.set(orig);
+      for(let i = 0; i < o.count; i++){ const k = i * 16, r = Math.hypot(m[k], m[k + 1], m[k + 2]); if(EST.dist(m[k + 12], m[k + 14]) < EST.BED + r) m.fill(0, k, k + 12); }
+      o.instanceMatrix.needsUpdate = true; }
+  }
+
+  /* ---------- parede invisível do limite oeste do parque (cenario.js): abre um vão onde a estrada passa; sem ele ninguém saía a pé nem de veículo pela pista ---------- */
+  const paredes = cen.colisores.filter(k => !k.peca && k.x1 - k.x0 < 20 && k.z1 - k.z0 > 1000).map(k => ({ k, z1: k.z1, resto: null }));
+  function abreParede(){
+    for(const p of paredes){ if(p.resto){ const i = cen.colisores.indexOf(p.resto); if(i >= 0) cen.colisores.splice(i, 1); p.resto = null; } p.k.z1 = p.z1;
+      let a = Infinity, b = -Infinity; for(let x = p.k.x0 - 4; x <= p.k.x1 + 4; x += 2) for(let i = 1; i < EST.pts.length; i++){ const A = EST.pts[i - 1], B = EST.pts[i]; if((A[0] - x) * (B[0] - x) > 0 || A[0] === B[0]) continue; const z = A[1] + (B[1] - A[1]) * (x - A[0]) / (B[0] - A[0]); if(z > p.k.z0 && z < p.z1){ a = Math.min(a, z); b = Math.max(b, z); } }
+      if(a > b) continue; const folga = (EST.BED + 6) * 1.5; p.resto = { ...p.k, z0: b + folga, z1: p.z1 }; p.k.z1 = a - folga; cen.colisores.push(p.resto); }
   }
 
   /* ---------- capões ao longo da estrada (polígonos de mata gerados) ---------- */
@@ -131,10 +147,10 @@ export function criarCenaEstrada(M){
   }
 
   /* ---------- ciclo de vida ---------- */
-  function refaz(){ limpa(); montaFaixa(); criaPlaca(); geraCapoes(); if(M.vegetacao && M.vegetacao.regenera) M.vegetacao.regenera(); if(M.horizonte && M.horizonte.recalcula) M.horizonte.recalcula(); }
+  function refaz(){ limpa(); montaFaixa(); limpaPista(); abreParede(); criaPlaca(); geraCapoes(); if(M.vegetacao && M.vegetacao.regenera) M.vegetacao.regenera(); if(M.horizonte && M.horizonte.recalcula) M.horizonte.recalcula(); }
   EST.aoMudar(refaz);
   function tick(dt, J){ S.tt += dt; if(!J) return; S.ultJ = J; if(S.tt > .5 || chunks.size === 0){ S.tt = 0; atualiza(J); } }
   void Color; void DynamicDrawUsage;
   refaz();
-  return { tick, capoes: () => S.capoes, chunks, limpa, atualiza, info: () => "Estrada: " + Math.round(EST.len / U) + " m (fator " + EST.fator + ") · blocos " + chunks.size + " · capões " + S.capoes.length };
+  return { tick, capoes: () => S.capoes, chunks, limpa, atualiza, get placa(){ return S.placa; }, info: () => "Estrada: " + Math.round(EST.len / U) + " m (fator " + EST.fator + ") · blocos " + chunks.size + " · capões " + S.capoes.length };
 }
