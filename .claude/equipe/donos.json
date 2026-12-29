@@ -1,0 +1,205 @@
+{
+ "_leia": "Dono de cada caminho: vence o prefixo mais longo. O prefixo vazio (arquivos compartilhados) é do Coordenador. Empréstimos: agente -> caminhos, só durante a tarefa.",
+ "donos": {
+  "01-coordenador": [
+   "",
+   "t3d/test/eq-01-"
+  ],
+  "03-terreno": [
+   "t3d/src/mundo/terreno/",
+   "t3d/src/paredoes.js",
+   "t3d/src/terreno.js",
+   "t3d/src/mundo/superficie.js",
+   "t3d/src/mundo/cascata.js",
+   "t3d/src/mundo/trilha.js",
+   "t3d/src/mundo/zonas.js",
+   "t3d/src/mundo/ruido.js",
+   "t3d/src/mundo/rota.js",
+   "t3d/src/mundo/dados/bordas-itaimbezinho.js",
+   "t3d/src/mundo/dados/drenagem-itaimbezinho.js",
+   "t3d/src/mundo/dados/relevo-fortaleza.js",
+   "t3d/src/mundo/dados/vertice-fortaleza.js",
+   "t3d/src/mundo/dados/parque-real.js",
+   "t3d/src/mundo/resgate/estrada",
+   "t3d/src/mundo/resgate/kml.js",
+   "data/terrain/",
+   "data/kml/",
+   "tools/",
+   "docs/topografia/",
+   "docs/canion/",
+   "docs/fortaleza.md",
+   "t3d/test/eq-03-"
+  ],
+  "04-vegetacao": [
+   "t3d/src/mundo/veg/",
+   "t3d/src/mundo/fazendas/",
+   "t3d/src/mundo/dados/kml-vegetacao.js",
+   "docs/pinheirais.md",
+   "t3d/test/eq-04-"
+  ],
+  "05-cidade": [
+   "t3d/src/mundo/cidade/",
+   "t3d/src/mundo/lugares/",
+   "t3d/src/mundo/historico/",
+   "t3d/src/mundo/icmbio/",
+   "t3d/src/mundo/dados/",
+   "t3d/src/casinha.js",
+   "t3d/src/portico.js",
+   "docs/cidade/",
+   "docs/vilas/",
+   "t3d/test/eq-05-"
+  ],
+  "06-luz-clima": [
+   "t3d/src/mundo/visual/",
+   "t3d/src/mundo/nevoa.js",
+   "t3d/src/mundo/vento.js",
+   "t3d/src/mundo/ciclo.js",
+   "t3d/src/mundo/sepia.js",
+   "t3d/src/mundo/horizonte/",
+   "t3d/src/mundo/eventos/",
+   "t3d/test/eq-06-"
+  ],
+  "07-som-camera-video": [
+   "t3d/src/audio/",
+   "audio/",
+   "t3d/src/midia.js",
+   "t3d/src/mundo/fotos.js",
+   "tools/video/",
+   "docs/audio/",
+   "t3d/test/eq-07-"
+  ],
+  "08-rosto": [
+   "t3d/src/mundo/personagens/rosto",
+   "t3d/src/mundo/personagens/pit-barba.js",
+   "tools/pit-modelo/cabeca.mjs",
+   "tools/pit-modelo/dados/",
+   "t3d/test/eq-08-"
+  ],
+  "09-corpo-armadura": [
+   "t3d/src/mundo/personagens/",
+   "tools/pit-modelo/",
+   "t3d/test/eq-09-"
+  ],
+  "10-animacao": [
+   "t3d/src/mundo/personagens/avatar-glb.js",
+   "t3d/src/mundo/personagens/corpo-rig.js",
+   "tools/manequim-glb/",
+   "docs/PERSONAGENS-GLB.md",
+   "t3d/test/eq-10-"
+  ],
+  "11-transformacao-voo": [
+   "t3d/src/mundo/personagens/transformacao",
+   "t3d/src/mundo/poderes/pit-voo.js",
+   "t3d/src/mundo/poderes/pit-postura.js",
+   "t3d/src/mundo/poderes/pit-pose.js",
+   "t3d/src/mundo/poderes/pit-mobilidade.js",
+   "t3d/src/mundo/poderes/pit-colisao.js",
+   "t3d/src/mundo/navegacao-aerea.js",
+   "t3d/src/pilotagem.js",
+   "t3d/test/eq-11-"
+  ],
+  "12-npcs": [
+   "t3d/src/mundo/gente/",
+   "t3d/src/mundo/cidade/npcs-centro.js",
+   "t3d/src/mundo/lugares/publico-raia.js",
+   "t3d/src/mundo/historico/gauchos.js",
+   "t3d/src/mundo/historico/moradores.js",
+   "t3d/src/mundo/icmbio/equipe.js",
+   "t3d/src/mundo/dados/personagens.js",
+   "t3d/test/eq-12-"
+  ],
+  "13-rotina-dialogos": [
+   "t3d/src/mundo/missoes/",
+   "t3d/src/mundo/resgate/",
+   "t3d/src/mundo/dia1/",
+   "t3d/src/mundo/futuro/",
+   "t3d/src/mundo/ancestral/",
+   "t3d/src/mundo/portal/",
+   "t3d/src/mundo/gente/falas.js",
+   "t3d/src/mundo/gente/baloes.js",
+   "t3d/src/mundo/eventos/agenda.js",
+   "t3d/src/mundo/lendas/",
+   "data/missoes/",
+   "docs/lendas/",
+   "t3d/test/eq-13-"
+  ],
+  "14-animais": [
+   "t3d/src/mundo/fauna/",
+   "t3d/src/mundo/historico/animais-compactos.js",
+   "docs/fauna-atualizada.md",
+   "t3d/test/eq-14-"
+  ],
+  "15-chefoes": [
+   "t3d/src/mundo/lenda/",
+   "t3d/src/mundo/lendas/chefoes.js",
+   "data/chefoes/",
+   "docs/equipe/conceitos/chefoes",
+   "t3d/test/eq-15-"
+  ],
+  "16-robos-pequenos": [
+   "t3d/src/mundo/robos/pequenos/",
+   "docs/equipe/conceitos/robos-pequenos",
+   "t3d/test/eq-16-"
+  ],
+  "17-robos-grandes": [
+   "t3d/src/mundo/robos/grandes/",
+   "docs/equipe/conceitos/robos-grandes",
+   "t3d/test/eq-17-"
+  ],
+  "18-combate-ia": [
+   "t3d/src/mundo/robos/",
+   "t3d/src/mundo/poderes/combate.js",
+   "t3d/src/mundo/lendas/regras.js",
+   "data/robos/",
+   "docs/equipe/conceitos/combate",
+   "t3d/test/eq-18-"
+  ],
+  "19-habilidades": [
+   "t3d/src/mundo/poderes/",
+   "t3d/src/mundo/nano/",
+   "data/poderes.js",
+   "docs/HABILIDADES.md",
+   "t3d/test/eq-19-"
+  ],
+  "20-efeitos": [
+   "t3d/src/mundo/efeitos/",
+   "t3d/src/mundo/poderes/pit-plasma.js",
+   "t3d/src/mundo/poderes/pit-rastros.js",
+   "t3d/test/eq-20-"
+  ],
+  "21-controles-hud": [
+   "t3d/src/mobile-",
+   "t3d/src/teclado-combate.js",
+   "t3d/src/tela-cheia.js",
+   "t3d/src/modo.js",
+   "t3d/src/mundo/minimapa",
+   "t3d/src/mundo/controles/",
+   "icones/",
+   "docs/mobile",
+   "t3d/test/eq-21-"
+  ],
+  "22-cacador-erros": [
+   "t3d/src/mundo/teste/",
+   "tools/jogar/",
+   "docs/equipe/erros/",
+   "t3d/test/eq-22-"
+  ],
+  "23-corretor": [
+   "t3d/test/",
+   "t3d/src/mundo/autosave.js",
+   "t3d/src/mundo/economia/",
+   "t3d/test/eq-23-"
+  ],
+  "24-desempenho": [
+   "t3d/src/desempenho.js",
+   "t3d/src/resolucao.js",
+   "t3d/src/indices-espaciais.js",
+   "t3d/src/mundo/corte-distancia.js",
+   "t3d/src/mundo/compactacao.js",
+   "t3d/src/mundo/diagnostico.js",
+   "tools/medir-",
+   "t3d/test/eq-24-"
+  ]
+ },
+ "emprestimos": {}
+}
