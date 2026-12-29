@@ -366,7 +366,7 @@ export function criarCenario({ ag, cena, M, luzes }){
       for(let j=0;j<7;j++){{const yt=Hplan(p[0],p[1]),yq=yt-Hvale(p[0]+ox*30,p[1]+oz*30);dm.position.set(p[0]+ox*4,chao+yt-(.08+j*.13)*yq,p[1]+oz*4);};dm.rotation.y=Math.atan2(ox,oz);dm.scale.set(22+(i%3)*7,18+(j%2)*9,8);dm.updateMatrix();folhas.setMatrixAt(nf,dm.matrix);folhas.setColorAt(nf,new Color(cores[(i+j)%5]));nf++;}});folhas.count=nf;folhas.name='fortaleza-mata-vertice-paredoes';folhas.computeBoundingSphere();mataEncostas.add(folhas);dm.rotation.set(0,0,0);
 
     for(const [k,lista]of blocos){const [bx,bz]=k.split(',').map(Number),cx=(bx+.5)*1800,cz=(bz+.5)*1800,cy=lista.reduce((s,p)=>s+p.y,0)/lista.length,lod=new LOD();lod.position.set(cx,cy,cz);
-      for(const [geo,dist]of [[copaVale,0],[copaMedia,2200],[copaLonge,6500]]){const arv=new InstancedMesh(geo,matCopa,lista.length);lista.forEach((p,i)=>{dm.position.set(p.x-cx,p.y-cy,p.z-cz);dm.scale.set(p.e,p.e*.9,p.e);dm.updateMatrix();arv.setMatrixAt(i,dm.matrix);arv.setColorAt(i,new Color(p.cor));});arv.computeBoundingSphere();lod.addLevel(arv,dist);}
+      for(const [geo,dist]of [[copaVale,0],[copaMedia,1200],[copaLonge,3600]]){const arv=new InstancedMesh(geo,matCopa,lista.length);lista.forEach((p,i)=>{dm.position.set(p.x-cx,p.y-cy,p.z-cz);dm.scale.set(p.e,p.e*.9,p.e);dm.updateMatrix();arv.setMatrixAt(i,dm.matrix);arv.setColorAt(i,new Color(p.cor));});arv.computeBoundingSphere();lod.addLevel(arv,dist);}
       mataEncostas.add(lod);
     }
   }
