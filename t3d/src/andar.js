@@ -18,7 +18,7 @@ import { Group, Mesh, BoxGeometry, CylinderGeometry, SphereGeometry, Vector3, Ra
 /* ============================================================================================================
    ANDAR COM O PIT
    Modo de caminhada em tela cheia: terceira pessoa (ou primeira), colisão com cerca, casinha e trolley, pulo, corrida e interações.
-   Teclado:  setas = andar · Espaço = pular · Shift (ou R) = correr · E = interagir · Q = câmera 1ª/3ª pessoa · Z/X = girar a câmera · C = centralizar · H = ajuda · Esc = sair
+   Teclado:  setas = andar · Espaço = pular · Shift (ou R) = correr · E = interagir · Q = câmera 1ª/3ª pessoa · Z/X = girar a câmera · C = centralizar · H = ajuda · Esc = menu
    Toque:    direcional na tela (esquerda), arrastar o dedo para olhar, botões Pular / Correr / Interagir.
    ============================================================================================================ */
 
@@ -146,7 +146,7 @@ export function criarAndar(c){
     const linha = () => mk("display:flex;gap:6px;flex-wrap:wrap;pointer-events:none;", undefined, B.painel);
     const bt = (t, fn, p, rot) => { const x = mk(BTN + "padding:8px 10px;min-width:40px;", t, p); x.setAttribute("role", "button"); if(rot) x.setAttribute("aria-label", rot); x.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); fn(); }); return x; };
     let l = linha(); btnPega = bt("🤲 Pegar", () => { if(B.carga) soltar(); else pegar(B.perto); }, l); bt("⟲", () => giraCarga(Math.PI / 12), l, "Girar para a esquerda"); bt("⟳", () => giraCarga(-Math.PI / 12), l, "Girar para a direita"); bt("🗑", apagaCarga, l, "Excluir");
-    l = linha(); bt("🛒 Loja", () => { B.loja.style.display = B.loja.style.display === "none" ? "block" : "none"; }, l); bt("🛠 Editor completo", () => { const ed = H.editor; desligar(); if(ed) setTimeout(() => ed.editar(true), 50); }, l);
+    l = linha(); bt("🛒 Loja", () => { B.loja.style.display = B.loja.style.display === "none" ? "block" : "none"; }, l); bt("🛠 Editor completo", () => { const ed = H.editor; sair(); if(ed) setTimeout(() => ed.editar(true), 50); }, l);
     B.loja = mk("display:none;max-height:44vh;overflow:auto;background:rgba(18,19,14,.92);border:1.5px solid #3a3f27;border-radius:10px;padding:6px;pointer-events:auto;", undefined, B.painel);
     B.loja.addEventListener("pointerdown", e => e.stopPropagation()); B.loja.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
     let g0 = ""; (H.editor ? H.editor.catalogo() : []).forEach(it => { if(it.grupo !== g0){ g0 = it.grupo; mk("color:#e0883a;margin:8px 0 2px;text-transform:uppercase;font-size:11px;", g0, B.loja); }
@@ -165,10 +165,10 @@ export function criarAndar(c){
   let avisoT = 0, aviso = null;
   const mostraAviso = (t) => { if(!aviso) return; aviso.textContent = t; aviso.style.opacity = "1"; clearTimeout(avisoT); avisoT = setTimeout(() => { if(aviso) aviso.style.opacity = "0"; }, 3200); };
   const emite = (id, padrao) => { if(opts && opts.aoInteragir && opts.aoInteragir(id) === true) return; padrao(); };
-  const ir = (alvo) => { desligar(); if(opts && opts.aoIr) opts.aoIr(alvo); else { try{ parent.postMessage({ sgv: "ir", alvo }, "*"); }catch(_){ /* sem página-mãe */ } } };
+  const ir = (alvo) => { sair(); if(opts && opts.aoIr) opts.aoIr(alvo); else { try{ parent.postMessage({ sgv: "ir", alvo }, "*"); }catch(_){ /* sem página-mãe */ } } };
   H.irPara = ir;                                                                     // missões: "Operar na Tirolesa" abre o jogo (Iniciar Turno) na página
   const ACOES = {
-    trolley: () => emite("trolley", () => { desligar(); if(H.vistaFrente) H.vistaFrente(); }),
+    trolley: () => emite("trolley", () => { sair(); if(H.vistaFrente) H.vistaFrente(); }),
     computador: () => emite("computador", abrirComputador)
   };
   const todos = () => cen.hotspots.map(h => (h.id === "trolley" && opts && opts.rotuloTrolley ? { ...h, rotulo: () => opts.rotuloTrolley } : h));
@@ -194,21 +194,21 @@ export function criarAndar(c){
     ui = mk("position:absolute;inset:0;pointer-events:none;z-index:30;" + FONTE, undefined, el);
     ajustesJogador=criarAjustesJogador(ui,H);
     estiloHud();if(toque)ui.dataset.cfMobile="";
-    const topo = mk("position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;", undefined, ui); topo.dataset.hud = "extra";
+    const topo = mk("position:absolute;top:10px;left:10px;right:62px;display:flex;gap:8px;align-items:center;pointer-events:none;", undefined, ui); topo.dataset.hud = "extra";
     titulo = mk("pointer-events:none;background:rgba(18,19,14,.72);border:1.5px solid #8a9a3b;border-radius:12px;padding:7px 12px;color:#e0883a;letter-spacing:.6px;text-transform:uppercase;", "Andando com " + nomeP, topo);
-    mk("flex:1", undefined, topo);
     const b = (t, fn, rot) => { const x = mk(BTN + "padding:9px 13px;min-width:44px;", t, topo); x.setAttribute("role", "button"); x.setAttribute("aria-label", rot); x.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); fn(); }); return x; };
+    b("✕ Sair", () => sair(), "Sair"); mk("flex:1", undefined, topo);                                // à esquerda: no canto direito o ☰ cobria o botão
     bClima = b("☁", () => { cen.proximoClima(); try{ localStorage.setItem("sgv:clima2", cen.climaAtual()); }catch(_){ /* sem armazenamento */ } atualizaTitulo(); mostraAviso("Clima: " + cen.climas[cen.climaAtual()].nome); }, "Trocar o clima");
     bPers = b("👤 " + nomeP, () => trocaPersonagem(), "Trocar de personagem"); bLugar = b("📍 Recebimento", () => trocaLugar(), "Trocar de lugar"); atualizaTitulo();
     bConstruir = b("🔨", () => alternaConstruir(), "Construir: pegar, carregar e soltar peças do cenário"); bConstruir.style.minWidth = "36px"; bConstruir.style.padding = "9px 10px"; bConstruir.title = "Construir (B)";
-    b("Comandos", () => alternaAjuda(), "Comandos"); b("👁", () => alternaCamera(), "Alternar câmera"); b("✕ Sair", () => desligar(), "Sair");
+    b("Comandos", () => alternaAjuda(), "Comandos"); b("👁", () => alternaCamera(), "Alternar câmera");
     dica = mk("position:absolute;left:50%;bottom:" + (toque ? "150px" : "46px") + ";transform:translateX(-50%);pointer-events:none;background:rgba(18,19,14,.82);border:1.5px solid #e0883a;border-radius:12px;padding:9px 16px;color:#ffd7a8;display:none;white-space:nowrap;max-width:92%;pointer-events:auto;cursor:pointer;", "", ui);
     if(toque){dica.classList.add('cf-neon-interagir');dica.style.cssText+='bottom:calc(var(--cf-pad-height,180px) + 22px);max-width:min(240px,80vw);white-space:normal;font-size:12px;line-height:1.2;text-align:center;';}
     dica.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if(toque)pulsaBotao(dica); interagir(); });
     aviso = mk("position:absolute;left:50%;top:64px;transform:translateX(-50%);max-width:86%;text-align:center;pointer-events:none;background:rgba(18,19,14,.86);border:1.5px solid #8a9a3b;border-radius:12px;padding:9px 16px;opacity:0;transition:opacity .25s;", "", ui);
     aviso.classList.add('cf-aviso-movimento');
     ajuda = mk("position:absolute;left:12px;bottom:12px;pointer-events:none;background:rgba(18,19,14,.82);border:1.5px solid #3a3f27;border-radius:12px;padding:10px 14px;line-height:1.7;display:" + (toque ? "none" : "block") + ";", undefined, ui);
-    ["↑ ↓   andar · ← →   girar (a câmera acompanha)", "Espaço    pular", "Q   golpe básico · E R T Y   habilidades · U   especial (chefão)", "J   modo de poder · O   missões · N   galeria de fotos", "Shift   correr", "Enter   interagir", "V   câmera 1ª / 3ª pessoa", "Z X / mouse   olhar em volta · C atrás do Pit", "B   construir (pegar/carregar peças) · F G girar · E pegar/soltar", "F1   esconder esta ajuda · Esc   sair"].forEach(t => mk("white-space:pre;", t, ajuda));
+    ["↑ ↓   andar · ← →   girar (a câmera acompanha)", "Espaço    pular", "Q   golpe básico · E R T Y   habilidades · U   especial (chefão)", "J   modo de poder · O   missões · N   galeria de fotos", "Shift   correr", "Enter   interagir", "V   câmera 1ª / 3ª pessoa", "Z X / mouse   olhar em volta · C atrás do Pit", "B   construir (pegar/carregar peças) · F G girar · E pegar/soltar", "F1   esconder esta ajuda · Esc   menu"].forEach(t => mk("white-space:pre;", t, ajuda));
     ajuda.dataset.hud = "extra";
     if(!toque) setTimeout(() => { if(ajuda && W.on) ajuda.style.opacity = ".55"; }, 7000);
     if(toque) montaToque();
@@ -220,7 +220,7 @@ export function criarAndar(c){
     if(toque){const b=document.createElement('button');b.type='button';b.dataset.cfTelaCheia='';b.style.cssText=BTN+'position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(max(10px,env(safe-area-inset-right)) + 54px);width:44px;height:44px;border-radius:50%;font-size:24px;z-index:32;';ui.append(b);telaCheiaMobile=criarTelaCheia({botao:b,pai:ui,antes:soltaControles});decoraControleMobile(b,'expandir');b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.preventDefault();e.stopPropagation();telaCheiaMobile.alterna();};}
     pad = toque ? mk("position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:300px;height:250px;pointer-events:none;", undefined, ui) : null; if(pad)pad.dataset.cfPad="";padSig = "";      // notebook/PC: sem botões na tela, só teclado
     try{ hudCompleto = localStorage.getItem(HUD_CHAVE) === "1"; }catch(_){ hudCompleto = false; }
-    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['🪙','Loja e inventário',()=>H.mundo?.economia.abre()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['⛶','Tela cheia',()=>telaCheiaMobile?.alterna()],['◉','Câmera',alternaCamera],['◉','Personalizar HUD',()=>hudMobile?.abre()],['⚙','Configurações',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Comandos',ajudaMobile],['↩','Sair',desligar]],soltaControles);hudCompleto=false;}
+    if(toque){menuMobile=criarMenuMobile(ui,[['👤','Personagens',trocaPersonagem],['⌖','Mapa',()=>{tecla('KeyM','keydown');tecla('KeyM','keyup');}],['◇','Missões',()=>H.mundo?.missoes.abreTela()],['🪙','Loja e inventário',()=>H.mundo?.economia.abre()],['➜','Viajar',()=>H.mundo?.viagem.abreMenu()],['⛶','Tela cheia',()=>telaCheiaMobile?.alterna()],['◉','Câmera',alternaCamera],['◉','Personalizar HUD',()=>hudMobile?.abre()],['⚙','Configurações',()=>{ajustesJogador.panel.open=true;}],['📷','Fotografar',()=>H.mundo?.fotos.alterna()],['▧','Galeria',()=>H.mundo?.fotos.abreGaleria()],['♫','Música',()=>window.CanyonMusic?.abre()],['☁','Clima',()=>cen.proximoClima()],['?','Comandos',ajudaMobile],['↩','Sair',sair]],soltaControles);hudCompleto=false;}
     if(toque)hudMobile=criarHudMobile({pai:el,ui,H,joy:joyBase,pad,status:()=>statusToque,aoSoltar:soltaControles,atualiza:atualizaPad,aoTelaCheia:()=>{if(!document.fullscreenElement){try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{});}catch(_){}}}});
     aplicaHud(); atualizaPad();
     if(!toque) setTimeout(() => { if(W.on) mostraAviso("Setas andam · Shift corre · Espaço pula · E interage · V Y U I = poderes · ☰ menu"); }, 1200);
@@ -371,7 +371,7 @@ export function criarAndar(c){
       case "KeyF": if(B.on) giraCarga(Math.PI / 12); break;
       case "KeyG": if(B.on) giraCarga(-Math.PI / 12); break;
       case "Delete": case "Backspace": if(B.on) apagaCarga(); break;
-      case "Escape": if(!document.fullscreenElement) desligar(); break;
+      case "Escape": if(!document.fullscreenElement){ alternaHud(); if(!toque && hudCompleto) mostraAviso("Menu aberto · Esc fecha · ✕ Sair mostra a plataforma"); } break;      // Esc nunca tira do jogo: abre e fecha o mesmo menu do ☰
       default: break;
     }
   }
@@ -586,8 +586,16 @@ export function criarAndar(c){
 
   /* ---- ligar / desligar ---- */
   const salvo = { arm: null };
+  function escuta(on){
+    const f = on ? "addEventListener" : "removeEventListener";
+    window[f]("blur",soltaControles);document[f]("visibilitychange",ocultaDocumento);
+    window[f]("keydown", aoTeclaBaixo, true); window[f]("keyup", aoTeclaCima, true);
+    cv[f]("pointerdown", aoPonteiroBaixo); cv[f]("pointermove", aoPonteiroMove); cv[f]("pointerup", aoPonteiroCima); cv[f]("pointercancel", aoPonteiroCima);
+    cv[f]("wheel", aoRoda, { passive: false }); document[f]("fullscreenchange", aoTelaCheia);
+  }
   function ligar(){
     if(W.on) return true;
+    if(suspenso){ voltaAoJogo(); return true; }
     Object.assign(W, { on: true, x: INI.x, z: INI.z, y: cen.chao(INI.x, INI.z), yaw: INI.yaw, vy: 0, noChao: true, vel: 0, fase: 0, fp: false, correr: false, camYaw: Math.PI + INI.yaw, camOff: 0, manual: 0, camPitch: .34, dist: 5*U, snap: true });
     W.keys.clear(); W.joy.x = W.joy.y = 0;
     ctl.enabled = false;
@@ -598,20 +606,15 @@ export function criarAndar(c){
     modoReal(true);
     montaUI(); entraTelaCheia();
     if(H.mundo) H.mundo.liga(ui, ctxMundo());
-    window.addEventListener("blur",soltaControles);document.addEventListener("visibilitychange",ocultaDocumento);
-    window.addEventListener("keydown", aoTeclaBaixo, true); window.addEventListener("keyup", aoTeclaCima, true);
-    cv.addEventListener("pointerdown", aoPonteiroBaixo); cv.addEventListener("pointermove", aoPonteiroMove); cv.addEventListener("pointerup", aoPonteiroCima); cv.addEventListener("pointercancel", aoPonteiroCima);
-    cv.addEventListener("wheel", aoRoda, { passive: false }); document.addEventListener("fullscreenchange", aoTelaCheia);
+    escuta(true);
     if(opts && opts.aoAndar) opts.aoAndar(true);
     return true;
   }
   function desligar(){
-    if(!W.on) return;
+    if(!W.on && !suspenso) return;
+    if(suspenso){ tiraVolta(); if(H.mundo) H.mundo.preparando = false; }
     hudMobile?.dispose();hudMobile=null;limpaConstruir(); W.on = false; fechaComputador();
-    soltaControles();window.removeEventListener("blur",soltaControles);document.removeEventListener("visibilitychange",ocultaDocumento);menuMobile=null;telaCheiaMobile?.dispose();telaCheiaMobile=null;
-    window.removeEventListener("keydown", aoTeclaBaixo, true); window.removeEventListener("keyup", aoTeclaCima, true);
-    cv.removeEventListener("pointerdown", aoPonteiroBaixo); cv.removeEventListener("pointermove", aoPonteiroMove); cv.removeEventListener("pointerup", aoPonteiroCima); cv.removeEventListener("pointercancel", aoPonteiroCima);
-    cv.removeEventListener("wheel", aoRoda); document.removeEventListener("fullscreenchange", aoTelaCheia);
+    soltaControles();escuta(false);menuMobile=null;telaCheiaMobile?.dispose();telaCheiaMobile=null;
     if(H.mundo) H.mundo.desliga();
     ajustesJogador=null;
     if(ui){ ui.remove(); ui = null; }
@@ -619,12 +622,42 @@ export function criarAndar(c){
     saiTelaCheia();
     /* boneco volta à pose e ao lugar originais */
     restaura(AV); AV = AV0; nomeP = "Pit"; idxP = 0; lugar = "rec"; INI = cen.spawn;
+    vistaPlataforma();
+    if(opts && opts.aoAndar) opts.aoAndar(false);
+  }
+  function vistaPlataforma(){
     modoReal(false);
     cen.tick(1, 9999, 9999);
     cam.fov = 38; cam.updateProjectionMatrix();
     ctl.enabled = true; ctl.target.copy(lookAt);
     if(voltar) voltar();
-    if(opts && opts.aoAndar) opts.aoAndar(false);
+  }
+  /* ---- SAIR do jogo para a vista da plataforma (✕ Sair, trolley, editor completo) ----
+     Nas páginas do sistema (opts.aoAndar) quem manda na vista é a página: desliga de vez, como sempre. No CanyonFly não há página em volta,
+     então o jogo fica SUSPENSO: o mundo para, nada é desmontado (posição, voo, época, missão) e um botão traz o jogador de volta. */
+  let suspenso = null;
+  function sair(){
+    if(!W.on) return;
+    if(opts && opts.aoAndar){ desligar(); return; }
+    try{ H.mundo?.autosave?.salva("vista da plataforma"); }catch(_){ /* sem armazenamento */ }
+    if(B.on) alternaConstruir(); fechaComputador(); H.mundo?.viagem?.fechaMenu(); soltaControles();
+    W.on = false; escuta(false); if(H.mundo) H.mundo.preparando = true;                            // `preparando` para o mundo, mas mantém a câmera da plataforma e o editor vivos
+    ui.style.display = "none"; restaura(AV); saiTelaCheia(); vistaPlataforma(); montaVolta();
+  }
+  function montaVolta(){
+    const b = document.createElement("button"); b.type = "button"; b.dataset.cfVoltar = ""; b.textContent = "▶ Voltar ao jogo" + (toque ? "" : " (Esc)");
+    b.style.cssText = "position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;min-height:60px;padding:0 28px;border:2px solid #ffd7a8;border-radius:16px;background:#e0883a;color:#1a1408;font:700 18px system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto;box-shadow:0 4px 18px rgba(0,0,0,.45);";
+    const aoTecla = e => { if(e.repeat || H.editor?.ativo() || (e.code !== "Escape" && e.code !== "Enter")) return; e.preventDefault(); e.stopPropagation(); voltaAoJogo(); };
+    b.addEventListener("pointerdown", e => e.stopPropagation()); b.addEventListener("click", e => { e.stopPropagation(); voltaAoJogo(); });
+    window.addEventListener("keydown", aoTecla, true); el.appendChild(b); suspenso = { b, aoTecla }; b.focus({ preventScroll: true });
+  }
+  function tiraVolta(){ if(!suspenso) return; window.removeEventListener("keydown", suspenso.aoTecla, true); suspenso.b.remove(); suspenso = null; }
+  function voltaAoJogo(){
+    if(!suspenso) return; tiraVolta(); if(H.editor?.ativo()) H.editor.editar(false);
+    W.on = true; ctl.enabled = false; prepara(AV); AV.av.position.set(W.x, W.y + (cen.extraChao?.alturaExtra?.()||0), W.z); AV.av.rotation.y = W.yaw; AV.av.visible = !W.fp && !W.cinema;
+    lookAt.set(W.x, W.y + 3.5 + (cen.extraChao?.alturaExtra?.()||0), W.z); W.snap = true; modoReal(true);
+    ui.style.display = ""; escuta(true); entraTelaCheia(); if(H.mundo) H.mundo.preparando = false;
+    window.dispatchEvent(new Event("resize"));                                                     // o painel do celular mede a tela de novo (ela pode ter girado)
   }
   /* ---- cena de missão (CanyonFly): a câmera e os atores passam a ser do diretor (H.cinemaQuadro); o mundo continua rodando ---- */
   function cinema(on){
@@ -647,7 +680,7 @@ export function criarAndar(c){
     capturaTemporal,aplicaTemporal,preparaQuadroTemporal,
     get hudEditor(){return hudMobile;},
     saltoLongo(){ if(W.noChao && !emVoo()){ W.vy = 23; W.noChao = false; } },
-    ligar, desligar, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
+    ligar, desligar, sair, tick, parar:soltaControles, cinema, emCinema: () => !!W.cinema, ativo: () => W.on,
     pilotagem:()=>hudMobile?.preferenciasPilotagem||prefsVoo,
     estado: () => ({ quem: nomeP, lugar, x: W.x, y: W.y, z: W.z, yaw: W.yaw, camYaw: W.camYaw, fp: W.fp, noChao: W.noChao, vel: W.vel, pitchVoo:toque?W.pitchVoo:undefined,rollVoo:toque?W.rollVoo:undefined,turboVoo: !!W.turboVoo, avancoVoo: !!W.avancoVoo, movVoo: !!W.movVoo, dentro: naCasa(), alvo: atual && atual.id }),
     dbgPerto: () => reg().map(r => { B.box.setFromObject(r.obj); return [r.id, B.box.isEmpty() ? null : [B.box.min.toArray().map(v => +v.toFixed(1)), B.box.max.toArray().map(v => +v.toFixed(1))]]; }).filter(x => /trolley|escada/.test(x[0])),
