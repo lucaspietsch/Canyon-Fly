@@ -5,7 +5,7 @@ import { ROSTO_PIT } from "../../visual-config.js";
    • materiais: pele com luz que passa um pouco pela borda da sombra, fios com brilho alongado e claridade contra o sol, olho com córnea molhada;
    • expressões por morph target: piscada, sorriso, fala, esforço e surpresa. A barba tem os mesmos alvos e acompanha a boca; */
 
-const EH = /^(Pele_rosto|Fios_barba|Olho|Dente|Miolo_barba)/;
+const EH = /^(Pele_rosto|Fios_barba|Fios_manto|Olho|Dente|Miolo_barba)/;
 export const ehRosto = (m) => EH.test(m?.name || "");
 
 /** material de acabamento de cada parte do rosto (antes do shader comum do Pit) */
@@ -21,19 +21,20 @@ export function materialRosto(m){
 /** liga a passagem de luz da pele e dos fios e o balanço da barba. Chamar DEPOIS de preparaMaterial (encadeia o shader) */
 export function luzDoRosto(m, V){
   const fio = /^Fios/.test(m.name), pele = /^Pele/.test(m.name); if(!fio && !pele) return m;
-  const antes = m.onBeforeCompile, cor = fio ? "vec3(.60,.33,.17)" : "vec3(.55,.13,.06)", larg = fio ? ".55" : ".28", forca = fio ? ROSTO_PIT.luzFio : ROSTO_PIT.luzPele;
+  const antes = m.onBeforeCompile, cor = fio ? "vec3(.52,.33,.20)" : "vec3(.55,.13,.06)", larg = fio ? ".55" : ".28", forca = fio ? ROSTO_PIT.luzFio : ROSTO_PIT.luzPele;
   m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uBrisa = V;
     s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_pars_fragment>", ShaderChunk.lights_physical_pars_fragment.replace("vec3 irradiance = dotNL * directLight.color;", `float cfW = saturate((dot(geometryNormal, directLight.direction) + ${larg}) / (1. + ${larg})); vec3 irradiance = (vec3(dotNL) + ${cor} * ${forca.toFixed(3)} * max(0., cfW - dotNL)) * directLight.color;`));
     if(fio){ s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));   // cartões iluminados pelos dois lados do mesmo jeito
       /* pontas suaves: com suavização de tela (PC) a transparência do fio vira cobertura; sem ela (celular), corte simples */
-      const suaviza = !!r.getContextAttributes()?.antialias; s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", suaviza ? "diffuseColor.a = smoothstep(.04, .62, diffuseColor.a); if(diffuseColor.a < .06) discard;" : "if(diffuseColor.a < alphaTest) discard;");
+      const suaviza = !!r.getContextAttributes()?.antialias; s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", suaviza ? "diffuseColor.a = smoothstep(.08, .80, diffuseColor.a); if(diffuseColor.a < .06) discard;" : "if(diffuseColor.a < alphaTest) discard;");
       s.vertexShader = "uniform vec4 uBrisa;\n" + s.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n transformed += uBrisa.xyz * _fx.x * (.6 + .4 * sin(uBrisa.w * 5.3 + _fx.w * 9.));"); } };
   m.customProgramCacheKey = () => "rosto-" + (fio ? "fio" : "pele"); m.needsUpdate = true; return m;
 }
 
 const suave = (t) => t * t * (3 - 2 * t);
 export function criarRosto(modelo, V = { value: { x: 0, y: 0, z: 0, w: 0 } }){
-  const malhas = []; modelo.traverse(o => { if(o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary?.piscar !== undefined) malhas.push(o); });
+  const malhas = []; modelo.traverse(o => { if(o.isMesh && o.morphTargetInfluences && o.morphTargetDictionary?.piscar !== undefined) malhas.push(o);
+    if(o.isMesh && /^Fios/.test(o.material?.name)) o.castShadow = false; });   // a sombra da barba vem do volume de baixo; fio sombreando fio formava manchas em gomos
   const E = { t: 0, prox: 2.4, pisca: 1, valor: { piscar: 0, sorriso: 0, fala: 0, esforco: 0, surpresa: 0 }, alvo: { sorriso: 0, fala: 0, esforco: 0, surpresa: 0 }, susto: 0, sorrisoEm: 9, sorriso: 0, falaAte: 0, V };
   const aplica = () => { for(const m of malhas) for(const [k, i] of Object.entries(m.morphTargetDictionary)) m.morphTargetInfluences[i] = E.valor[k] || 0; };
   /** fixa uma expressão (prints e cenas): E.fixa({ sorriso: 1 }) · E.fixa(null) volta ao automático */

@@ -1,7 +1,7 @@
 /* Gera assets/personagens/pit.glb: corpo e roupa em superfície contínua, esqueleto e animações.
    Corpo e roupa são código deste repositório; a cabeça parte da malha livre MakeHuman (CC0), ver cabeca.mjs. Nenhuma foto é usada.  Uso: npm install && npm run gera */
 import * as T from "three";
-import { projeta, ruido, ss, mix } from "./campo.mjs"; import * as A from "./anatomia.mjs"; import * as R from "./cabeca.mjs"; import * as K from "./capacete.mjs"; import { OSSOS, IDX, pesos, hierarquia, animacoes } from "./esqueleto.mjs"; import { criaFabrica, fxPadrao, cor, vario, RB, tubo } from "./fabrica.mjs";
+import { projeta, compacta, ruido, ss, mix } from "./campo.mjs"; import * as A from "./anatomia.mjs"; import * as R from "./cabeca.mjs"; import * as K from "./capacete.mjs"; import { OSSOS, IDX, pesos, hierarquia, animacoes } from "./esqueleto.mjs"; import { criaFabrica, fxPadrao, cor, vario, RB, tubo } from "./fabrica.mjs";
 const RAPIDO = process.argv.includes("--rapido"), q = RAPIDO ? 1.7 : 1, SAIDA = new URL("../../assets/personagens/pit.glb", import.meta.url);
 
 /* ---------- materiais ---------- cor vem por vértice (linear); a textura é só relevo fino que repete */
@@ -11,7 +11,7 @@ const MATS = { Pele: { r: .56, tex: "poro", tam: .035, ne: .35 }, Cabelo: { nome
 const VERDE = cor(0x2a443c), CALCA = cor(0x25352f), LARANJA = cor(0xbd6a26), PELE = cor(0xac7f60), PELO = cor(0x2a201a), COURO = cor(0x23282a), BOTA = cor(0x2c2723), PRETO = cor(0x15191b), CASCO = cor(0xdf7d1e), ACO = cor(0x9ba2a8), CORDA = cor(0xa69878);
 
 const base = (x, y, z) => Math.min(A.jaqueta(x, y, z), A.calca(x, y, z), A.painel(x, y, z), z < 0 ? A.painelCostas(x, y, z) : 9);
-const { campo, fita, solto, deGeo, grava } = criaFabrica({ nome: "Pit", MATS, OSSOS, IDX, pesos, hierarquia, tudo: A.tudo, base, q });
+const { campo, fita, solto, deGeo, grava, pecas, poe } = criaFabrica({ nome: "Pit", MATS, OSSOS, IDX, pesos, hierarquia, tudo: A.tudo, base, q });
 
 /* ---------- corpo e roupa ---------- */
 
@@ -70,16 +70,39 @@ for(const s of [-1, 1]){ const L = (s > 0 ? "Left" : "Right") + "Alca_1", o = [s
 /* corrente central: mosquetões encadeados do peito ao cinto, com o dourado na ponta */
 { const DOURADO = cor(0xb9822a), L = [[1.305, "Spine2", ACO, .10, .95], [1.232, "Spine1", ACO, -.12, .95], [1.160, "Spine1", ACO, .08, .9], [1.090, "Spine", ACO, -.10, .95], [1.018, "Hips", DOURADO, .22, 1.05]];
   L.forEach(([y, so, c, rolo, k], i) => { const p = projeta(base, [i % 2 ? .003 : -.003, y - .03, .17], i % 2 ? .015 : .010); solto([[mosq(.0046).scale(k, k, 1), "Metal", c], [new T.CylinderGeometry(.0068, .0068, .024, 12).translate(.0195 * k, -.030, 0), "Metal", i === 4 ? cor(0xd2a24a) : cor(0x7d848a)]], 0, 0, [p[0], y, p[2]], { so, rolo, nor: [0, 0, 1], f: null }); }); }
-/* alargador: aro prateado com centro escuro, só na orelha esquerda */
-{ const [x, y, z] = R.PONTO_ALARGADOR, o = [x + .0012, y - .001, z], gira = (h) => h.rotateY(Math.PI / 2 - .35).translate(...o); deGeo(gira(new T.TorusGeometry(.0052, .0014, 10, 24)), "Metal", cor(0xc9d0d6), { so: "Head" }); deGeo(gira(new T.CylinderGeometry(.0048, .0048, .0050, 18).rotateX(Math.PI / 2)), "Borracha", cor(0x0a0909), { so: "Head" }); }
+/* alargador: aro prateado com centro escuro, só na orelha esquerda, meio aro para dentro do lóbulo já alisado (ALARGADOR, cabeca.mjs) */
+{ const { c, n, raioM: r, tuboM: t } = R.ALARGADOR, m = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(...n))).setPosition(...c), peca = (g, mat, co) => { g.applyMatrix4(m); poe({ p: new Float32Array(g.attributes.position.array), n: new Float32Array(g.attributes.normal.array), i: new Uint32Array(g.index.array) }, mat, co, { so: "Head" }); };
+  peca(new T.TorusGeometry(r, t, 8, 26).scale(1, 1, 1.15).translate(0, 0, .0002), "Metal", cor(0xc9d0d6)); peca(new T.CircleGeometry(r, 20).translate(0, 0, .0003), "Casco", cor(0x070606)); }
+
+/* ---------- faces ocultas ----------
+   Tira só o que fica enterrado: a face some se, para todo lado de fora dela, há outra peça a menos de 3 cm (sola por dentro da bota, avesso das fitas,
+   tecido sob o cadeirinha). A própria peça só conta a menos de 6 mm, para axila e virilha não abrirem ao mexer; o que balança não conta.
+   Capacete, olhos e cabeça andam juntos (mesmo osso): entre eles a distância não importa. */
+const LADO = .012, ALC = .030, GR = new Map(), T3 = [], ch = (x, y, z) => (Math.floor(x / LADO) + 200) * 4e6 + (Math.floor(y / LADO) + 200) * 2000 + Math.floor(z / LADO) + 200;
+function poeTri(M, id, cab){ for(let f = 0; f < M.i.length; f += 3){ const t = [0, 1, 2].map(k => { const v = M.i[f + k] * 3; return [M.p[v], M.p[v + 1], M.p[v + 2]]; }), n = T3.push([t[0], t[1].map((v, c) => v - t[0][c]), t[2].map((v, c) => v - t[0][c]), id, cab && t[0][1] > 1.6]) - 1, mn = [0, 1, 2].map(c => Math.floor(Math.min(t[0][c], t[1][c], t[2][c]) / LADO)), mx = [0, 1, 2].map(c => Math.floor(Math.max(t[0][c], t[1][c], t[2][c]) / LADO)); for(let a = mn[0]; a <= mx[0]; a++) for(let b = mn[1]; b <= mx[1]; b++) for(let c = mn[2]; c <= mx[2]; c++){ const k = ch((a + .5) * LADO, (b + .5) * LADO, (c + .5) * LADO); GR.has(k) ? GR.get(k).push(n) : GR.set(k, [n]); } } }
+const visto = []; let vez = 0;
+function bate(o, d, id, cab){ vez++; const lim = cab ? .24 : ALC; for(let s = 0; s <= lim; s += LADO * .45){ for(const n of GR.get(ch(o[0] + d[0] * s, o[1] + d[1] * s, o[2] + d[2] * s)) || []){ if(visto[n] === vez) continue; visto[n] = vez; const [a, e1, e2, dono, dCab] = T3[n], px = d[1] * e2[2] - d[2] * e2[1], py = d[2] * e2[0] - d[0] * e2[2], pz = d[0] * e2[1] - d[1] * e2[0], det = e1[0] * px + e1[1] * py + e1[2] * pz; if(Math.abs(det) < 1e-14) continue;
+  const tx = o[0] - a[0], ty = o[1] - a[1], tz = o[2] - a[2], u = (tx * px + ty * py + tz * pz) / det; if(u < 0 || u > 1) continue; const qx = ty * e1[2] - tz * e1[1], qy = tz * e1[0] - tx * e1[2], qz = tx * e1[1] - ty * e1[0], v = (d[0] * qx + d[1] * qy + d[2] * qz) / det; if(v < 0 || u + v > 1) continue; const l = (e2[0] * qx + e2[1] * qy + e2[2] * qz) / det; if(l > 1e-5 && l < (cab && dCab ? .24 : dono === id ? .006 : ALC)) return true; } } return false; }
+const DIR = Array.from({ length: 90 }, (_, k) => { const y = 1 - (k + .5) / 45, r = Math.sqrt(1 - y * y), a = k * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
+/* pontos de teste em grade sobre a face, a cada ~2,5 mm: um cantinho à mostra já segura a face */
+const GRADE = {}, grade = (n) => GRADE[n] ||= (() => { const L = [[1 / 3, 1 / 3, 1 / 3]]; for(let i = 0; i <= n; i++) for(let j = 0; j <= n - i; j++) L.push([i, j, n - i - j].map(v => (v / n) * .94 + .02)); return L; })();
+function visiveis(M, id, cab, livre){ const I = []; for(let f = 0; f < M.i.length; f += 3){ const t = [0, 1, 2].map(k => { const v = M.i[f + k] * 3; return [M.p[v], M.p[v + 1], M.p[v + 2]]; }), a = t[1].map((v, c) => v - t[0][c]), b = t[2].map((v, c) => v - t[0][c]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n) || 1; let ve = !!livre?.(f);
+    for(const w of grade(Math.min(12, Math.max(2, Math.ceil(Math.max(Math.hypot(...a), Math.hypot(...b), Math.hypot(...a.map((v, c) => v - b[c]))) / .0025))))){ if(ve) break; const o = [0, 1, 2].map(c => t[0][c] * w[0] + t[1][c] * w[1] + t[2][c] * w[2] + n[c] / l * 2e-5); for(const d of DIR) if((d[0] * n[0] + d[1] * n[1] + d[2] * n[2]) / l > .34 && !bate(o, d, id, cab && t[0][1] > 1.6)){ ve = true; break; } }
+    if(ve) I.push(M.i[f], M.i[f + 1], M.i[f + 2]); } return new Uint32Array(I); }
+/* a pele sob a barba fica: nas expressões e nas bordas ela aparece entre os fios */
+const MI = R.manto(.6, .0024); pecas.forEach((P, i) => { if(!/Alca/.test(P.so || "")) poeTri(P.M, i, P.so === "Head"); }); poeTri(await R.pele(), -1, true); poeTri(R.olhos(22), -2, true);
+/* o casco fica inteiro: a sombra do jogo é feita pelo avesso das peças, e um furo por dentro dele vira mancha de sol na testa */
+let fora = 0; const porPeca = []; pecas.forEach((P, id) => { if(P.mat === "Casco" && P.tri === 3000) return; const i = visiveis(P.M, id, P.so === "Head"); fora += (P.M.i.length - i.length) / 3; porPeca.push(P.mat + (P.tri || "") + ":" + (P.M.i.length - i.length) / 3 + "/" + P.M.i.length / 3); /* a fábrica monta o LOD0 primeiro: ele recebe a peça cortada; LOD1 e LOD2 simplificam a peça inteira (cortada, os tirantes abririam de longe) */
+  const inteira = P.M, cortada = compacta({ p: inteira.p, n: inteira.n, i }); let primeira = true; Object.defineProperty(P, "M", { get(){ if(primeira){ primeira = false; return cortada; } return inteira; } }); }); console.log("corpo: faces ocultas retiradas", fora); if(process.env.DETALHE) console.log(porPeca.join(" "));
+const cortaPele = (() => { let i; return (M, livre) => { i ||= visiveis(M, -1, true, livre); console.log("pele: faces ocultas retiradas", (M.i.length - i.length) / 3); return i; }; })();
 
 /* ---------- rosto: malhas com textura e expressões ---------- */
 const AL = R.NOMES_EXPR, tp = await R.texturaPele(), tf = await R.texturaFios(), to = await R.texturaOlho(), H = IDX.Head;
 /* o rosto inteiro segue a cabeça; só o pescoço dobra */
 const pescoco = (x, y, z) => { const h = ss(1.500, 1.585, y + .9 * z) * ss(1.512, 1.556, y), n = (1 - h) * ss(1.512, 1.562, y); return [[H, h], [IDX.Neck, n], [IDX.Spine2, Math.max(0, 1 - h - n)]].filter(w => w[1] > .002); }, naCabeca = () => [[H, 1]];
-const mPele = { nome: "Pele_rosto", r: 1, cor: tp.cor, normal: tp.normal, rug: tp.rug, ne: 1 }, mFios = { nome: "Fios_barba", r: .55, cor: tf, alfa: .35 }, mOlho = { nome: "Olho", r: .12, cor: to }, mDente = { nome: "Dente", r: .28 }, mMiolo = { nome: "Miolo_barba", r: .95 }, fxF = (G) => (x, y, z, P, v) => { const f = fxPadrao(x, y, z); return [G.vento?.[v] || 0, f[1], 1, f[3]]; };
+const mPele = { nome: "Pele_rosto", r: 1, cor: tp.cor, normal: tp.normal, rug: tp.rug, ne: 1 }, mFios = { nome: "Fios_barba", r: .55, cor: tf, alfa: .35 }, mManto = { nome: "Fios_manto", r: .55, cor: await R.texturaManto(), alfa: .35 }, mOlho = { nome: "Olho", r: .12, cor: to }, mDente = { nome: "Dente", r: .28 }, mMiolo = { nome: "Miolo_barba", r: .95, cor: await R.texturaMiolo() }, fxF = (G) => (x, y, z, P, v) => { const f = fxPadrao(x, y, z); return [G.vento?.[v] || 0, f[1], 1, f[3]]; };
 const ex = [], poeRosto = (nome, lod, mat, G, o = {}) => ex.push({ nome, lod, mat, G, alvos: lod || o.fixo ? [] : AL, pesos: naCabeca, fx: fxF(G), ...o });
-poeRosto("pit_pele", 0, mPele, await R.pele(), { pesos: pescoco }); poeRosto("pit_pele", 1, mPele, await R.pele(2600), { pesos: pescoco }); poeRosto("pit_pele", 2, mPele, await R.pele(700), { pesos: pescoco });
-poeRosto("pit_fios", 0, mFios, R.fios()); poeRosto("pit_fios", 1, mFios, R.fios(.32, 1.9)); poeRosto("pit_miolo", 0, mMiolo, R.miolo(.72, .80)); poeRosto("pit_miolo", 1, mMiolo, R.miolo(.72, .5)); poeRosto("pit_miolo", 2, mMiolo, R.miolo(1, .3));
-poeRosto("pit_olhos", 0, mOlho, R.olhos(22), { fixo: true }); poeRosto("pit_olhos", 1, mOlho, R.olhos(10), { fixo: true }); poeRosto("pit_dentes", 0, mDente, R.dentes());
+poeRosto("pit_pele", 0, mPele, await R.pele(4200, cortaPele), { pesos: pescoco }); poeRosto("pit_pele", 1, mPele, await R.pele(2600), { pesos: pescoco }); poeRosto("pit_pele", 2, mPele, await R.pele(700), { pesos: pescoco });
+poeRosto("pit_fios", 0, mFios, R.fios()); poeRosto("pit_fios", 1, mFios, R.fios(.45, 1.6)); poeRosto("pit_miolo", 0, mMiolo, MI); poeRosto("pit_miolo", 1, mMiolo, MI); poeRosto("pit_manto", 0, mManto, R.manto()); poeRosto("pit_manto", 1, mManto, R.manto(.6)); poeRosto("pit_miolo", 2, mMiolo, R.manto(.45, .0002));
+poeRosto("pit_olhos", 0, mOlho, R.olhos(16), { fixo: true }); poeRosto("pit_olhos", 1, mOlho, R.olhos(10), { fixo: true }); poeRosto("pit_dentes", 0, mDente, R.dentes());
 await grava(SAIDA, animacoes(), ex);
