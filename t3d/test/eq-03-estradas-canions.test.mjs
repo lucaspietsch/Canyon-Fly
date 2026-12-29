@@ -74,7 +74,7 @@ test("pista desenhada colada ao terreno, a cada 5 m, no meio e nos dois lados", 
     const d = Math.abs(h - M.cen.relevo(x, z) - EST.liftEm(EST.proximo(x, z))) / U; if(!C.janela(x, z)){ if(d > .3) fora.push(`${onde1}: ${d.toFixed(2)} m`); continue; }
     n++; soma += d; if(d > pior){ pior = d; onde = onde1; } }
   t.diagnostic(`área do Fortaleza, ${n} pontos: folga média ${(soma / n * 100).toFixed(1)} cm, máxima ${(pior * 100).toFixed(1)} cm em ${onde}`); fora.forEach(f => t.diagnostic("só aviso · " + f));
-  assert.ok(n > 4500); assert.ok(pior < .2, "folga de " + pior.toFixed(2) + " m em " + onde); assert.ok(semMalha <= 1);
+  assert.ok(n > 4500); assert.ok(pior < .2, "folga de " + pior.toFixed(2) + " m em " + onde); assert.equal(semMalha, 0, "pista dobrada sobre si mesma");
 });
 test("trecho do vértice: distância da estrada à borda", (t) => {
   const V = EST.S.volta, bordas = [C.NORTE_RIM, C.BORDA_PTS], D = []; assert.ok(V, "o contorno do vértice não entrou na rota");
@@ -89,7 +89,7 @@ test("moitas e placa fora da pista", () => {
   assert.ok(n > 400); const p = M.cenaEstrada.placa.position; assert.ok(EST.dist(p.x, p.z) > EST.BED + 3, "placa na pista");
 });
 test("caminho livre: nenhum obstáculo de colisão atravessa a pista na área do Fortaleza", () => {
-  const R = 1.2, L = M.cen.colisores; for(let s = 90; s < EST.len; s += 3){ const q = EST.amostra(s); if(!C.janela(q.x, q.z)) break; for(const lat of [-EST.W, 0, EST.W]){ const x = q.x - q.tz * lat, z = q.z + q.tx * lat, k = L.find(c => x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R); assert.ok(!k, `obstáculo no km ${(s / UM / 1000).toFixed(2)}: ` + JSON.stringify(k)); } }
+  const R = 1.2, L = M.cen.colisores; for(let s = 0; s < EST.len; s += 3){ const q = EST.amostra(s); if(!C.janela(q.x, q.z)) break; for(const lat of [-EST.W, 0, EST.W]){ const x = q.x - q.tz * lat, z = q.z + q.tx * lat, k = L.find(c => x > c.x0 - R && x < c.x1 + R && z > c.z0 - R && z < c.z1 + R); assert.ok(!k, `obstáculo no km ${(s / UM / 1000).toFixed(2)}: ` + JSON.stringify(k)); } }
   assert.ok(L.some(c => c.x0 === -1300 && c.x1 === -1284 && c.z0 === -900), "o resto do limite continua fechado");
 });
 test("planalto do vértice: quem anda não é levado de volta ao parque e para na borda", () => {
@@ -102,6 +102,23 @@ test("rota a pé: da estrada ao mirante pelo estacionamento e pela trilha, sem c
   for(const km of [1, 3, 5, 8]){ const q = EST.amostra(km * 1000 * UM), L = R.calcula(q.x, q.z, ...fim); let d = 0, vao = 0; for(let i = 1; i < L.length; i++) d += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]) / UM; for(const [x, z] of aCada(L, PASSO)) if(canion(x, z)) vao++;
     t.diagnostic(`do km ${km} ao mirante: ${(d / 1000).toFixed(2)} km`); assert.equal(vao, 0, "a rota do km " + km + " passa pelo vão"); assert.ok(PATIO.every(p => L.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 60)), "não passou pelo pátio"); }
   for(const [x, z] of aCada([EST.pts[0], ...PATIO, M.cen.trilhas.TM[0]], 2)) assert.ok(!M.cen.colisores.some(c => x > c.x0 - 1 && x < c.x1 + 1 && z > c.z0 - 1 && z < c.z1 + 1), "obstáculo no caminho do pátio em " + [x, z]);
+});
+test("saída do pátio: curva suave, sem zigue-zague, pela âncora do bombeiro", (t) => {
+  const v = EST.S.saida; assert.ok(v, "a saída não foi arrumada"); let pior = 0, raio = Infinity;
+  for(let i = 1; i <= v.n + 1; i++){ const [a, b, c] = [EST.pts[i - 1], EST.pts[i], EST.pts[i + 1]], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]), g = Math.acos(Math.min(1, ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / l1 / l2)); pior = Math.max(pior, g * 180 / Math.PI); raio = Math.min(raio, (l1 + l2) / 2 / (g || 1e-9) / UM); }
+  t.diagnostic(`trecho de ${(v.s / UM).toFixed(1)} m na contagem, ${(v.fis / UM).toFixed(1)} m de pista; maior quina ${pior.toFixed(1)}°, menor raio ${raio.toFixed(0)} m`); assert.ok(pior < 10, "quina de " + pior.toFixed(0) + "°"); assert.ok(raio > 10);
+  for(let i = 1; i < EST.cum.length; i++) assert.ok(EST.cum[i] > EST.cum[i - 1], "distância fora de ordem no ponto " + i);
+  for(let s = 0; s < 300; s += 2){ const q = EST.amostra(s), p = EST.proximo(q.x, q.z); assert.ok(Math.abs(Math.hypot(q.tx, q.tz) - 1) < 1e-6); assert.ok(p.d < .01 && Math.abs(p.s - s) < .05, "ida e volta da distância em " + s); }
+});
+test("nada saiu do lugar: posições que dependem da distância na rota, antes e depois da saída arrumada (0,5 m)", (t) => {
+  const A = JSON.parse(fs.readFileSync(new URL("./eq-03-posicoes-rota.json", import.meta.url))); let n = 0, pior = 0; assert.ok(Math.abs(EST.len - A.len) < .01);
+  const igual = (oque, a, b) => { const d = Math.hypot(a[0] - b[0], a[1] - b[1]) / UM; n++; pior = Math.max(pior, d); assert.ok(d < .5, `${oque} andou ${d.toFixed(2)} m`); };
+  for(const [s, x, z] of A.amostra){ const q = EST.amostra(s); igual("km " + (s / UM / 1000).toFixed(2), [q.x, q.z], [x, z]); }
+  for(const [s, x, z] of A.jogoEm){ const q = EST.jogoEm(s); igual("distância do KML " + s, [q.x, q.z], [x, z]); }
+  for(const [i, x, z] of A.pontos) igual("ponto " + i, EST.pts[i], [x, z]);
+  const p = M.cenaEstrada.placa.position; igual("placa", [p.x, p.z], [A.placa[0], A.placa[2]]);
+  for(const u of M.zonas.urbano){ const z = A.zonas[u.nome]; assert.ok(z, "zona nova: " + u.nome); igual(u.nome, u.centro, z[0]); igual(u.nome + " · praça", u.praca, z[1]); assert.equal((u.ruas || []).length, z[2]); if(z[3]) igual(u.nome + " · rua 1", u.ruas[0][0], z[3]); }
+  t.diagnostic(`${n} posições, maior diferença ${pior.toFixed(3)} m`);
 });
 test("nenhuma malha de terreno por cima da pista, no eixo e nos dois lados", (t) => {
   /* todos os blocos do corredor (cada um é carregado e guardado), mais os planaltos, o vale e a faixa moldada do Fortaleza */

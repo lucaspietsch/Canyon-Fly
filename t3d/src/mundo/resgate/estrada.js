@@ -83,6 +83,7 @@ export function criarEstrada(M){
     let tl = relaxa(reamostra(tail, C.passoM * U), C.raioMinM * U); tl = relaxa(reamostra(tl, C.passoM * U), C.raioMinM * U);
     const hd = relaxa(reamostra(head, C.passoM * U), C.raioMinM * U * .8, 200); S.pts = [...hd.slice(0, -1), ...tl]; S.cum = acumula(S.pts); S.len = S.cum[S.cum.length - 1];
     S.escC = S.len / (S.cC || 1); S.base = { pts: S.pts, cum: S.cum }; S.volta = encaixaContorno(S.pts, ROTA_VERTICE); if(S.volta){ S.pts = S.volta.pts; S.cum = acumula(S.pts); S.len = S.cum[S.cum.length - 1]; }
+    arrumaSaida();
     S.sFora = S.len; for(let i = 0; i < S.pts.length; i++) if(!emPoli(terraPoli, S.pts[i][0], S.pts[i][1])){ S.sFora = S.cum[i]; break; }
     /* aterro: onde a pista passa perto de uma turfeira/banhado do KML */
     const turfs = ((M.kml && M.kml.S.poligonos) || []).filter(p => p.tipo === "banhado"), lift = [], A = C.aterro.alturaU || C.aterro.alturaM * U;
@@ -92,6 +93,24 @@ export function criarEstrada(M){
     S.lift = lift; S.temAterro = lift.some(v => v > .2);
     calcPerfil(); indexa();
   }
+  /* ---------- saída do pátio ----------
+     O KML começa com idas e voltas de poucos metros; juntas elas davam um zigue-zague na pista. Os pontos do começo, até o fim da última dobra, passam a seguir uma curva suave.
+     COMPENSAÇÃO: a curva é mais curta, mas o `s` (distância na rota) de cada ponta do trecho não muda: dentro dele o `s` corre mais depressa que o metro. Do fim do trecho em diante `cum`, `len`
+     e tudo que é ancorado por distância ficam iguais. Os pontos 6 a 8, onde o bombeiro do pátio espera (emergencia.js), ficam a menos de 0,5 m de onde estavam. S.saida = { n, s, fis }: último ponto, seu `s` e o comprimento em u. */
+  const SAIDA = { buscaM: 60, dobra: .8, ancora: 6, recuoU: 1.05, rumos: [30, 17.5, 50], tensao: 1.2, passoU: 1.85 };       // rumos (graus a partir do oeste, virando ao sul): no pátio, na âncora e no fim
+  function arrumaSaida(){
+    const P = S.pts, A = SAIDA.ancora; S.saida = null; let n = 0;
+    for(let i = 1; i < P.length - 1 && S.cum[i] < SAIDA.buscaM * U; i++){ const ax = P[i][0] - P[i - 1][0], az = P[i][1] - P[i - 1][1], bx = P[i + 1][0] - P[i][0], bz = P[i + 1][1] - P[i][1]; if((ax * bx + az * bz) / (Math.hypot(ax, az) * Math.hypot(bx, bz) || 1) < SAIDA.dobra) n = i + 1; }
+    if(n < A + 4 || n >= P.length - 1) return;
+    const fim = P[n], cx = fim[0] - P[0][0], cz = fim[1] - P[0][1], c = Math.hypot(cx, cz), lado = Math.sign((P[A][0] - P[0][0]) * cz - (P[A][1] - P[0][1]) * cx), meio = [P[A][0] - lado * cz / c * SAIDA.recuoU, P[A][1] + lado * cx / c * SAIDA.recuoU];
+    const arco = (a, b, ra, rb, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) * SAIDA.tensao, h = [], t2 = k * k, t3 = t2 * k; for(let e = 0; e < 2; e++){ const v = (g) => (e ? Math.sin(g * Math.PI / 180) : -Math.cos(g * Math.PI / 180)) * l; h.push((2 * t3 - 3 * t2 + 1) * a[e] + (t3 - 2 * t2 + k) * v(ra) + (3 * t2 - 2 * t3) * b[e] + (t3 - t2) * v(rb)); } return h; };
+    const kA = SAIDA.passoU / SAIDA.tensao / Math.hypot(fim[0] - meio[0], fim[1] - meio[1]);                  // dois passos curtos depois da âncora: ali o bombeiro caminha
+    const novos = P.map((p, i) => i < 1 || i >= n ? p : i <= A ? arco(P[0], meio, SAIDA.rumos[0], SAIDA.rumos[1], i / A) : arco(meio, fim, SAIDA.rumos[1], SAIDA.rumos[2], i <= A + 2 ? (i - A) * kA : 2 * kA + (1 - 2 * kA) * (i - A - 2) / (n - A - 2)));
+    const fis = acumula(novos.slice(0, n + 1)), s = S.cum[n], cum = S.cum.slice(); for(let i = 1; i < n; i++) cum[i] = fis[i] * s / fis[n];
+    S.pts = novos; S.cum = cum; S.saida = { n, s, fis: fis[n] };
+  }
+  /* metros andados na pista até `s`, contados de modo que do fim da saída em diante valem o próprio `s` (textura sem esticar) */
+  const piso = (s) => { const v = S.saida; return v && s < v.s ? v.s - (v.s - s) * v.fis / v.s : s; };
   /* ---------- elevação real ao longo da rota (comprimida junto) ---------- */
   const fator = () => S.fator;
   /* s comprimido → s real (mapa por partes entre o comprimento comprimido e o real; o perfil de subidas/descidas é preservado, só mais curto nos trechos rurais) */
@@ -146,7 +165,7 @@ export function criarEstrada(M){
   function proximo(x, z){
     if(ult && ult.x === x && ult.z === z) return ult.q; const L = grade.get(Math.floor(x / CEL) * 100003 + Math.floor(z / CEL)); let q = null;
     if(L){ let d2 = 1e18; for(let n = 0; n < L.length; n++){ const i = L[n], a = S.pts[i], b = S.pts[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; let t = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const px = a[0] + vx * t, pz = a[1] + vz * t, dd = (x - px) * (x - px) + (z - pz) * (z - pz);
-        if(dd < d2){ d2 = dd; const l = Math.sqrt(l2); q = { i, t, x: px, z: pz, s: S.cum[i] + t * l, d: Math.sqrt(dd), lado: (x - px) * -vz / l + (z - pz) * vx / l > 0 ? 1 : -1, tx: vx / l, tz: vz / l }; } } }
+        if(dd < d2){ d2 = dd; const l = Math.sqrt(l2); q = { i, t, x: px, z: pz, s: S.cum[i] + t * (S.cum[i + 1] - S.cum[i]), d: Math.sqrt(dd), lado: (x - px) * -vz / l + (z - pz) * vx / l > 0 ? 1 : -1, tx: vx / l, tz: vz / l }; } } }
     ult = { x, z, q }; return q;
   }
   /* peso do relevo real: 0 dentro do platô desenhado à mão (terreno plano existente), subindo suave até 1 a rampaU além da borda do polígono — contínuo no espaço, sem degraus */
@@ -202,14 +221,14 @@ export function criarEstrada(M){
     for(let k = 0; k <= n; k++){ const q = amostra(S.len * k / n), nx = -q.tz, nz = q.tx, ql = proximo(q.x, q.z), lift = ql ? liftEm(ql) : 0, talude = Math.min(1, lift / .35);
       for(let c = 0; c < nc; c++){ const lat = EST[c], x = q.x + nx * lat, z = q.z + nz * lat, y0 = cen.relevo(x, z), a = Math.abs(lat), fora = a > BED + .5, h = fora ? (a < BED + TALUDE - .5 ? perfil(lat, lift) + .03 : .02) : perfil(lat, lift);
         const t = .9 + .1 * Math.sin(x * .021 + Math.sin(z * .017) * 2) + .07 * Math.sin(z * .063 + x * .041);
-        pos.push(x, y0 + h, z); uv.push(fora ? .5 : (lat + BED) / (2 * BED), S.len * k / n / (LADRILHO_M * U)); if(fora) cor.push(.34, .5, .2, talude); else cor.push(t, t * .985, t * .97, 1); }
+        pos.push(x, y0 + h, z); uv.push(fora ? .5 : (lat + BED) / (2 * BED), piso(S.len * k / n) / (LADRILHO_M * U)); if(fora) cor.push(.34, .5, .2, talude); else cor.push(t, t * .985, t * .97, 1); }
       if(k) for(let c = 0; c < nc - 1; c++){ const a = (k - 1) * nc + c, b = (k - 1) * nc + c + 1, c2 = k * nc + c, d = k * nc + c + 1; if((c < 2 || c > nc - 4) && cor[a * 4 + 3] + cor[b * 4 + 3] + cor[c2 * 4 + 3] + cor[d * 4 + 3] <= 2.01 && talude <= 0) continue; idx.push(a, b, c2, b, d, c2); } }
     const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setAttribute("color", new Float32BufferAttribute(cor, 4)); g.setIndex(idx); g.computeVertexNormals();
     malha = new Mesh(g, materialEstrada()); malha.name = "estrada-pista"; malha.userData.pisoCaminhavel = true; malha.receiveShadow = true; malha.renderOrder = 2; malha.frustumCulled = false; cen.grupo.add(malha);
   }
   function amostra(s){
     s = Math.max(0, Math.min(S.len, s)); let i = 0; while(i < S.pts.length - 2 && S.cum[i + 1] < s) i++;
-    const a = S.pts[i], b = S.pts[i + 1], l = S.cum[i + 1] - S.cum[i] || 1, t = (s - S.cum[i]) / l, tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l;
+    const a = S.pts[i], b = S.pts[i + 1], l = S.cum[i + 1] - S.cum[i] || 1, t = (s - S.cum[i]) / l, f = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / f, tz = (b[1] - a[1]) / f;
     return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, tx, tz, i };
   }
   function define(novos, nome, opc = {}){
