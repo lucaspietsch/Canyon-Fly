@@ -106,7 +106,7 @@ export function criarCapim(M, base, vento){
     if(dirty) monta();
     if(cache.size > 700){ const it = cache.keys(); for(let i = 0; i < 200; i++) cache.delete(it.next().value); }
     /* pisoteio: jogador, NPCs e animais perto */
-    const P = U_push.value; let k = 0; P[k++].set(J.x, J.z, 2.4 * U, 1);
+    const P = U_push.value; let k = 0; P[k++].set(J.x, J.z, (2.4 + (M.empurraCapim || 0)) * U, 1);
     if(M.gente){ const L = []; M.gente.pessoasPerto(J.x, J.z, 14 * U, L); L.sort((a, b) => Math.hypot(a.x - J.x, a.z - J.z) - Math.hypot(b.x - J.x, b.z - J.z)); for(let i = 0; i < L.length && k < 11; i++) P[k++].set(L[i].x, L[i].z, 1.9 * U, .8); }
     if(M.fauna) M.fauna.animais.forEach(a => { if(k < 15 && a.visivel && !a.fim && Math.hypot(a.x - J.x, a.z - J.z) < 90 * U) P[k++].set(a.x, a.z, (a.id === "capivara" ? 1.5 : 2) * U, .9); });
     if(M.resgate && Math.abs(M.resgate.quad.v) > .3 && k < 16) P[k++].set(M.resgate.quad.x, M.resgate.quad.z, 3 * U, 1);

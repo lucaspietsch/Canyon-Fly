@@ -206,7 +206,15 @@ export const ARMADURA_PIT = {
   luz: { parado: 1.5, voo: 3.6, pulso: .30, periodoS: 3.6 },   // força da luz (HDR: acima de 1 estoura de leve no tom); pulso = variação; periodoS = duração de cada pulso
   haloM: .038,                 // tamanho do halo em volta das fendas (unidades do jogo)
   danoS: .9,                   // quanto tempo a luz falha depois de levar dano
-  aparelho: { pos: [0, -.095, .05], giro: [.35, 0, 0], escala: .8 }   // aparelho com tela na mão esquerda (metros e radianos, no osso da mão)
+  aparelho: { pos: [0, -.095, .05], giro: [.35, 0, 0], escala: .8 },   // aparelho com tela na mão esquerda (metros e radianos, no osso da mão)
+  transformacao: {
+    curtaS: .9,                // duração da versão curta (no ar e em uso repetido)
+    repeteS: 120,              // a versão completa volta a tocar depois deste tempo (segundos)
+    danoVel: 3.5,              // levou dano no meio: a cena corre nesta velocidade até o fim
+    arco: 2.35, aproxima: .30, // câmera: quanto gira em volta (radianos) e quanto chega perto
+    tremorM: .035,             // tremor no pulso final (metros)
+    particulas: 1              // quantidade de poeira e fagulhas
+  }
 };
 
 export const ANIM_GLB = {

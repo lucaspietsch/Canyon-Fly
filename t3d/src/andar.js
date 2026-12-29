@@ -548,7 +548,7 @@ export function criarAndar(c){
       if(hit)tmp.set(hit.x,hit.y+U,hit.z);
     }
     if(W.snap||emVoo()){cam.position.copy(tmp);W.snap=false;}else cam.position.lerp(tmp,Math.min(1,dt*12));
-    cam.lookAt(lookAt);tremorKauling();
+    cam.lookAt(lookAt);tremorKauling();H.mundo?.efeitoCamera?.(cam,lookAt,dt);
   }
   function mira(){
     let melhor = null, md = 1e9;

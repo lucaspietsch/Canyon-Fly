@@ -5,6 +5,7 @@ import { U } from "../config.js";
 import { clone as clonaEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { PERSONAGENS_GLB, ANIM_GLB, ARMADURA_PIT } from "../../visual-config.js";
 import { bracosDoRig, pernasDoRig, troncoDoRig, pesoGesto } from "./corpo-rig.js";
+import { criarTransformacaoPit } from "./transformacao-pit.js";
 import { criarArmaduraPit, preparaMaterial, uniformesPit } from "./armadura-pit.js";
 
 /* ============================================================================================================
@@ -121,7 +122,8 @@ export function criarAvatarGLB(M){
   }
 
   /* armadura: chega em segundo plano; enquanto não chega, vale a armadura antiga do boneco */
-  function vesteArmadura(R){ if(!ARMADURA_PIT.arquivo || S.erros.armadura) return; loader().load(ARMADURA_PIT.arquivo, (g) => { try{ R.arm = criarArmaduraPit(M, R, g.scene, { halo: (M.H?.desempenho?.qualidade || "media") !== "baixa" }); R.mostra = null; sincroniza(); }catch(e){ S.erros.armadura = String(e?.message || e); M.registraErro?.("glb:armadura", e); } }, undefined, (e) => { S.erros.armadura = String(e?.message || e); M.registraErro?.("glb:armadura", e); }); }
+  function vesteArmadura(R){ if(!ARMADURA_PIT.arquivo || S.erros.armadura) return; loader().load(ARMADURA_PIT.arquivo, (g) => { try{ R.arm = criarArmaduraPit(M, R, g.scene, { halo: (M.H?.desempenho?.qualidade || "media") !== "baixa" }); R.transf = criarTransformacaoPit(M, R); R.arm.aoDano = R.transf.dano; M.efeitoCamera = R.transf.camera; R.mostra = null; sincroniza(); }catch(e){ S.erros.armadura = String(e?.message || e); M.registraErro?.("glb:armadura", e); } }, undefined, (e) => { S.erros.armadura = String(e?.message || e); M.registraErro?.("glb:armadura", e); }); }
+  const pulaTransformacao = () => !!S.ativos.pit?.transf?.pula();
   const temArmadura = () => !!S.ativos.pit?.arm;
 
   /* troca corpo GLB ↔ boneco antigo. O antigo é escondido por CAMADA (layers), não por `visible`: caminhada, missões,
@@ -134,7 +136,7 @@ export function criarAvatarGLB(M){
       percorre(c, o => { if(!o.isMesh && !o.isLine && !o.isPoints) return; if(sim){ if(o.userData.camadaGLB === undefined){ o.userData.camadaGLB = o.layers.mask; o.layers.mask = 0; } } else if(o.userData.camadaGLB !== undefined){ o.layers.mask = o.userData.camadaGLB; delete o.userData.camadaGLB; } }); }
   }
   /** acerta na hora qual corpo aparece (retrato, transformação) */
-  function sincroniza(){ for(const R of [...Object.values(S.ativos), ...S.extras.values()]){ mostraGLB(R, !armado(R)); if(R.arm){ const v = vestido(R); if(v !== R.arm.inteira) v ? R.arm.montada() : R.arm.solta(); R.arm.aparelho(v); lod(R); } } }
+  function sincroniza(){ for(const R of [...Object.values(S.ativos), ...S.extras.values()]){ mostraGLB(R, !armado(R)); if(R.arm){ R.transf.corta(vestido(R)); lod(R); } } }
 
   /* CORPO GUIADO PELO BONECO: na tirolesa e no Dia 1 quem manda são os gestos do boneco antigo; o corpo novo os copia osso a osso */
   function guiado(R, dt){
@@ -200,7 +202,8 @@ export function criarAvatarGLB(M){
       R.olhar.y += (alvoY - R.olhar.y) * (1 - Math.exp(-dt * 4)); R.ossos.cabeca.rotateY(R.olhar.y * .7); if(R.ossos.pescoco) R.ossos.pescoco.rotateY(R.olhar.y * .3);
     }
     /* armadura: gestos do boneco (aparelho na mão, poderes, plasma) entram por cima da animação */
-    if(vestido(R)){ R.AV.av.updateMatrixWorld(true); const k = 1 - Math.exp(-dt * 9); for(const [l, B] of [["D", R.AV.bD], ["E", R.AV.bE]]) R.gesto[l] += (pesoGesto(B) - R.gesto[l]) * k; bracosDoRig(R.ossos, R.AV, (B, l) => R.gesto[l]); }
+    if(vestido(R) && !R.transf?.emCena()){ R.AV.av.updateMatrixWorld(true); const k = 1 - Math.exp(-dt * 9); for(const [l, B] of [["D", R.AV.bD], ["E", R.AV.bE]]) R.gesto[l] += (pesoGesto(B) - R.gesto[l]) * k; bracosDoRig(R.ossos, R.AV, (B, l) => R.gesto[l]); }
+    if(R.transf) R.transf.pose(E.noChao ? Math.max(0, 1 - vel / 1.2) : 0);
     /* carregando peça (modo construir): braços estendidos para a frente, como no boneco antigo */
     const carrega = E.noChao && (R.AV.bD?.pv.rotation.x ?? 0) < -1.2 && (R.AV.bE?.pv.rotation.x ?? 0) < -1.2;
     R.carga += ((carrega ? 1 : 0) - R.carga) * (1 - Math.exp(-dt * 10));
@@ -247,12 +250,12 @@ export function criarAvatarGLB(M){
     if(R.AV !== A) muda(R, A);
     mostraGLB(R, !armado(R)); if(!R.mostra) return;
     const passo = Math.min(dt, .1), voa = R.id === "pit" && !!M.poderes?.pit?.mobilidade?.S?.voando;
-    if(R.arm){ const v = vestido(R); if(v !== R.arm.inteira) sincroniza(); R.arm.tick(passo, voa ? .35 + .65 * Math.min(1, (M.poderes.pit.vooPoderes?.S?.chama || 0) / 2) : 0); }
+    if(R.arm){ const e = M.H?.andarMod?.estado?.(); R.transf.pede(vestido(R), voa || !!e && !e.noChao); R.transf.tick(passo); R.arm.tick(passo, voa ? .35 + .65 * Math.min(1, (M.poderes.pit.vooPoderes?.S?.chama || 0) / 2) : 0); }
     if(voa || (vestido(R) && M.poderes?.pit?.vooPoderes?.S?.animandoVoo)) guiado(R, passo); else anima(R, passo);
   }
   function info(){ const n = Object.keys(S.ativos).length, e = Object.keys(S.erros).length; return n || e ? "personagens GLB " + n + (e ? " · erros " + e : "") : ""; }
   /* desliga: volta o boneco antigo; ao ligar, já deixa o arquivo a caminho */
   function desliga(){ for(const R of Object.values(S.ativos)) mostraGLB(R, false); }
   function liga(){ const id = M.personagens?.ativo; if(id) carrega(id); }
-  return { S, tick, info, carrega, veste, liga, desliga, sincroniza, temArmadura, armadura: () => S.ativos.pit?.arm || null, nome: "avatar-glb", semCongelar: true };
+  return { S, tick, info, carrega, veste, liga, desliga, sincroniza, temArmadura, pulaTransformacao, transformacaoPit: () => S.ativos.pit?.transf || null, armadura: () => S.ativos.pit?.arm || null, nome: "avatar-glb", semCongelar: true };
 }

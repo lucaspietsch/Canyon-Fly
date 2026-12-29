@@ -22,13 +22,13 @@ export function preparaMaterial(m, tipo, U){
   m.defines = { ...(m.defines || {}), CF_PIT: TIPO[tipo] };
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U);
     s.vertexShader = "attribute vec4 _fx; varying vec4 vFx;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vFx = _fx;");
-    s.fragmentShader = `varying vec4 vFx; uniform vec3 uCorLuz; uniform float uLuz, uAcende, uOnda, uDano, uT, uTraje, uDespe, uCabeca, uVisor, uSolda;
+    s.fragmentShader = `varying vec4 vFx; uniform vec3 uCorLuz; uniform float uLuz, uAcende, uOnda, uDano, uT, uTraje, uDespe, uCabeca, uCasco, uVisor, uSolda, uPeito;
 float cfOnda(float d){ float a = smoothstep(d - .10, d + .02, uAcende); float o = exp(-pow((d - uOnda) / .06, 2.)); float f = 1. - uDano * step(.45, fract(sin(floor(uT * 26.) * 12.9 + floor(d * 9.)) * 437.5)); return (a + o * 2.2 * a) * f; }
 ` + s.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
  float cfBorda = 0.;
  #if CF_PIT == 1
-  float cfN = vFx.w * .10, cfD = vFx.z > .5 ? uCabeca * 1.2 - vFx.w - .001 : uDespe * 1.15 - vFx.y - cfN;
-  if(cfD > 0.) discard; cfBorda = smoothstep(-.05, 0., cfD) * step(.001, vFx.z > .5 ? uCabeca : uDespe);
+  float cfN = vFx.w * .10, cfQ = vFx.z > .9 ? uCabeca : uCasco, cfD = vFx.z > .5 ? cfQ * 1.2 - vFx.w - .001 : uDespe * 1.15 - vFx.y - cfN;
+  if(cfD > 0.) discard; cfBorda = smoothstep(-.05, 0., cfD) * step(.001, vFx.z > .5 ? cfQ : uDespe);
  #elif CF_PIT == 2
   float cfD = uTraje * 1.15 - vFx.y - vFx.w * .10; if(cfD <= 0.) discard; cfBorda = (1. - smoothstep(0., .06, cfD)) * step(uTraje, .999);
  #endif`).replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
@@ -39,6 +39,9 @@ float cfOnda(float d){ float a = smoothstep(d - .10, d + .02, uAcende); float o 
   metalnessFactor = mix(.92, metalnessFactor, vColor.a);
  #endif`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
  totalEmissiveRadiance += uCorLuz * cfBorda * 5.;
+ #if CF_PIT < 3
+  totalEmissiveRadiance += uCorLuz * uPeito * (exp(-pow(vFx.y / .075, 2.)) * 1.5 + exp(-pow(vFx.y / .15, 2.)) * .14);
+ #endif
  #if CF_PIT == 2 || CF_PIT == 3
   totalEmissiveRadiance += uCorLuz * vFx.x * (.20 * uLuz * cfOnda(vFx.y) + uSolda * 1.6);
  #elif CF_PIT == 4
@@ -48,7 +51,7 @@ float cfOnda(float d){ float a = smoothstep(d - .10, d + .02, uAcende); float o 
  #endif`); };
   m.userData = { ...m.userData, semDetalhe: true }; m.needsUpdate = true; return m;
 }
-export const uniformesPit = () => ({ uCorLuz: { value: new Color(ARMADURA_PIT.corLuz) }, uLuz: { value: 0 }, uAcende: { value: 0 }, uOnda: { value: -1 }, uDano: { value: 0 }, uT: { value: 0 }, uTraje: { value: 0 }, uDespe: { value: 0 }, uCabeca: { value: 0 }, uVisor: { value: 0 }, uSolda: { value: 0 } });
+export const uniformesPit = () => ({ uCorLuz: { value: new Color(ARMADURA_PIT.corLuz) }, uLuz: { value: 0 }, uAcende: { value: 0 }, uOnda: { value: -1 }, uDano: { value: 0 }, uT: { value: 0 }, uTraje: { value: 0 }, uDespe: { value: 0 }, uCabeca: { value: 0 }, uCasco: { value: 0 }, uVisor: { value: 0 }, uSolda: { value: 0 }, uPeito: { value: 0 } });
 
 function materialHalo(U){ return new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...U, uInfla: { value: ARMADURA_PIT.haloM } },
   vertexShader: `#include <common>
@@ -94,9 +97,9 @@ export function criarArmaduraPit(M, R, cena, { halo = true } = {}){
     p.pai.getWorldQuaternion(q).invert(); v.copy(desvio).applyQuaternion(R.AV.av.getWorldQuaternion(new Quaternion())).applyQuaternion(q); p.osso.position.copy(p.base).add(v); p.osso.quaternion.copy(p.giro).multiply(giro); p.osso.scale.setScalar(Math.max(.0001, escala)); };
   A.mostra = (sim) => { A.visivel = sim; };
   /** estados completos, sem animação */
-  A.montada = () => { A.visivel = A.inteira = true; for(const p of placas) A.placa(p, 1); U.uTraje.value = 1; U.uDespe.value = 1; U.uCabeca.value = 1; U.uAcende.value = 1.2; U.uOnda.value = -1; U.uVisor.value = 1; U.uSolda.value = 0; U.uLuz.value = ARMADURA_PIT.luz.parado; A.base = 1; };
-  A.solta = () => { A.visivel = A.inteira = false; U.uTraje.value = 0; U.uDespe.value = 0; U.uCabeca.value = 0; U.uAcende.value = 0; U.uOnda.value = -1; U.uVisor.value = 0; U.uSolda.value = 0; };
-  A.levaDano = (f = 1) => { A.dano = Math.max(A.dano, limita(f, .3, 1)); };
+  A.montada = () => { A.visivel = A.inteira = true; for(const p of placas) A.placa(p, 1); U.uTraje.value = 1; U.uDespe.value = 1; U.uCabeca.value = 1; U.uCasco.value = 1; U.uAcende.value = 1.2; U.uOnda.value = -1; U.uVisor.value = 1; U.uSolda.value = U.uPeito.value = 0; U.uLuz.value = ARMADURA_PIT.luz.parado; A.base = 1; };
+  A.solta = () => { A.visivel = A.inteira = false; U.uTraje.value = 0; U.uDespe.value = 0; U.uCabeca.value = 0; U.uCasco.value = 0; U.uAcende.value = 0; U.uOnda.value = -1; U.uVisor.value = 0; U.uSolda.value = U.uPeito.value = 0; };
+  A.levaDano = (f = 1) => { A.aoDano?.(); A.dano = Math.max(A.dano, limita(f, .3, 1)); };
   /* pulso lento parado, forte no voo, falha ao levar dano */
   A.tick = (dt, empuxo = 0) => { A.t += dt; A.voo += (limita(empuxo, 0, 1) - A.voo) * (1 - Math.exp(-dt * 3)); A.dano = Math.max(0, A.dano - dt / ARMADURA_PIT.danoS); U.uT.value = A.t; U.uDano.value = A.dano * .85;
     const C = ARMADURA_PIT.luz, pulso = 1 + C.pulso * Math.sin(A.t * Math.PI * 2 / C.periodoS) * (1 - A.voo * .7); U.uLuz.value = mistura(C.parado, C.voo, A.voo) * pulso * A.base; };

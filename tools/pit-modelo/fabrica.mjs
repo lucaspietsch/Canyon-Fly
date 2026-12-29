@@ -8,8 +8,8 @@ export const cor = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
 export const vario = (c, a, e) => (x, y, z) => { const n = 1 + (ruido(x * e, y * e, z * e) - .5) * a + (ruido(x * e * 6, y * e * 6, z * e * 6) - .5) * a * .6; return [c[0] * n, c[1] * n, c[2] * n]; };
 export const RB = (w, h, d, r = .002, x = 0, y = 0, z = 0) => new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.1, h / 2.1, d / 2.1)).translate(x, y, z), tubo = (pts, r, n = 40, fecha = false, l = 8) => new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(...p)), fecha), n, r, l, fecha);
 
-/** dados por vértice (atributo _FX, 0–1): [brilho recebido da luz vizinha, distância do peito, 1 = cabeça, sorteio] */
-export const fxPadrao = (x, y, z) => [0, clamp(Math.hypot(x, y - 1.37, z * .6) / 1.45, 0, 1), y > 1.56 ? 1 : 0, ruido(x * 90, y * 90, z * 90)];
+/** dados por vértice (atributo _FX, 0–1): [brilho recebido da luz vizinha, distância do peito, 1 = cabeça (0,8 = capacete e jugular), sorteio] */
+export const fxPadrao = (x, y, z, P) => [0, clamp(Math.hypot(x, y - 1.37, z * .6) / 1.45, 0, 1), P?.so === "Head" && /Casco|Borracha|Metal/.test(P.mat) ? .8 : y > 1.56 ? 1 : 0, ruido(x * 90, y * 90, z * 90)];
 /** nome da cena; MATS; OSSOS [[nome, pai, posição]]; pesos(x,y,z,so) → [[índice, peso]]; tudo = campo usado na oclusão; base = superfície onde fitas e ferragens se apoiam */
 export function criaFabrica({ nome, MATS, OSSOS, IDX, pesos, hierarquia, tudo, base, q = 1, lods = [[0, 1], [1, .30], [2, .10]], fx = fxPadrao }){
 const pecas = [];
