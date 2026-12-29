@@ -136,7 +136,7 @@ export function montar(el, opts = {}){
   const neon = (() => { const W2 = 700, H2 = 340, cvs = document.createElement("canvas"); cvs.width = W2; cvs.height = H2; const cx = cvs.getContext("2d"), g2 = document.createElement("canvas"); g2.width = W2; g2.height = H2; const c2 = g2.getContext("2d"), dk = document.createElement("canvas"); dk.width = W2; dk.height = H2; const cd = dk.getContext("2d");
     const t = new CanvasTexture(cvs); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; let img = null;
     const prepara = () => { cd.clearRect(0, 0, W2, H2); const mg = 56, k = Math.min((W2 - 2 * mg) / (img ? img.width : 1), (H2 - 2 * mg) / (img ? img.height : 1)); if(img){ const iw = img.width * k, ih = img.height * k; cd.drawImage(img, (W2 - iw) / 2, (H2 - ih) / 2, iw, ih); cd.globalCompositeOperation = "source-in"; cd.fillStyle = "#0c1a10"; cd.fillRect(0, 0, W2, H2); cd.globalCompositeOperation = "source-over"; }
-      else { cd.fillStyle = "#0c1a10"; cd.textAlign = "center"; cd.font = "bold 100px Arial"; cd.fillText("SERRA GERAL", W2 / 2, 150); cd.fillText("VERTICAL", W2 / 2, 260); } };
+      else { cd.fillStyle = "#0c1a10"; cd.textAlign = "center"; cd.font = "bold 88px Arial"; cd.fillText("SERRA GERAL", W2 / 2, 150); cd.fillText("VERTICAL", W2 / 2, 260); } };
     const pinta = (tt) => { const pulso = .5 + .5 * Math.sin(tt * 1.7), blur = 14 + 14 * pulso;
       c2.clearRect(0, 0, W2, H2); c2.save(); c2.shadowColor = "rgba(255,138,30," + (.75 + .25 * pulso) + ")"; c2.shadowBlur = blur; for(let k = 0; k < 3; k++) c2.drawImage(dk, 0, 0); c2.restore();
       /* faixa de luz que corre da esquerda para a direita, modulando a intensidade do brilho */

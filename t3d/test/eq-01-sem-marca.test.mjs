@@ -3,6 +3,6 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 const raiz = new URL('../../', import.meta.url).pathname;
 const lista = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? lista(path.join(d, e.name)) : [path.join(d, e.name)]);
 test('a marca removida não aparece no código nem nos dados', () => {
-  const ruins = ['t3d/src', 'data'].flatMap(d => lista(path.join(raiz, d))).filter(f => /\.(js|mjs|json)$/.test(f) && /urbia\b/i.test(fs.readFileSync(f, 'utf8')));
+  const ruins = [...['t3d/src', 't3d/dist', 'data'].flatMap(d => lista(path.join(raiz, d))), path.join(raiz, 'index.html')].filter(f => /\.(js|mjs|json|kml|html|svg)$/.test(f) && /(?<![a-zà-ú])urbia/i.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(ruins, []);
 });
