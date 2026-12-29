@@ -30,24 +30,25 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 29/12/2026: **Lobisomem é o chefão piloto.** Construção só depois da primeira leva (nesta leva, a Equipe D entrega apenas conceitos).
 
 ## Andamento
-- 15 chefões: conceito `032bfd6` **reprovado (1 de 3)**, notas 7/7/7/7. Em correção. Itens:
+- 15 chefões: conceito `032bfd6` **reprovado (1 de 3)**, notas 7/7/7/7. 2ª versão `af39e1c` em reavaliação. Itens cobrados:
   1. Gritador: mão em concha junto à boca e brilho na garganta.
   2. Lobisomem, fase 3: criar janela do ponto fraco, definir como vencer a perseguição e tratar o fim no 7º marco (`chefoes.js:118`).
   3. Um só código de formas de aviso, igual no texto e na folha, com todos os ataques.
   4. Devolver dupla, névoa, galhada, moradores falsos e espinhos, ou listar como cortes para o Lucas decidir.
   5. Desenhar as outras 5 formas do Anhangá e uma pose de aviso por chefão.
   6. Citar a fonte de "1,1 km" e acertar a escala das araucárias.
-- 16 robôs pequenos: conceito `50559a5` **reprovado (1 de 3)**, notas 7/7/8/7. Espera vaga. Correções:
+- 16 robôs pequenos: conceito `50559a5` **reprovado (1 de 3)**, notas 7/7/8/7. Em correção:
   1. Arquivo único de dificuldade (níveis, vida, dano, reação, quantidade), combinado com o 18.
   2. Duração alvo por robô, vida própria do nó-mestre e limite de peças por salva.
   3. Luz dos carrapichos sem triângulo (forma reservada ao ponto fraco); ícone do cerco com saída aberta.
   4. Cabo da aranha perto da borda; limites e peças do rastreador coerentes.
   5. Desenhar o desgaste; afastar o rastreador de obras conhecidas.
   6. Teto de chamadas de desenho e regra de sombras; seis patas é decisão do Lucas.
-- Na fila: 16 (correção), 17 e 18.
+- Na fila: 17 e 18.
 - 22 modo de teste: 1º commit (`9606a23`); roteiros e gravador em andamento.
 
 ## Defeitos confirmados nas lutas (simulação, falta reproduzir no jogo)
 - Investida e salto não ferem quem está no caminho (Lobisomem; mesma falha de investida no Gritador e no Anhangá).
 - Lobisomem, fase 3: a luta termina em "fugiu", tanto ao segui-lo quanto no 7º marco dentro da arena.
 - Seis mísseis no mesmo quadro contam como um acerto. O bote do Boitatá não avança.
+- A confirmar: em "O lobo voltou", a janela da luta (0h a 1h) pode acabar antes de o jogador chegar à Olaria.
