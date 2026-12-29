@@ -65,3 +65,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 23 "O lobo voltou": 2ª entrega `d233a3e` (relógio só para em 1950, sem erros em série), na fila do Supervisor.
 - 23 tecla E (branch `equipe/23-tecla-e`): com poderes liberados no PC, o E vira ataque e a conversa não começa. Empréstimo ao 23: `mundo/index.js` só na função `tecla()`; o 22 mexe em outras linhas do mesmo arquivo.
 - 18 combate: `79c2428`, em avaliação.
+- 22 modo de teste: ENTREGUE (`9606a23` + `61528fb`), 18 roteiros, 14 passam. Aguarda o Supervisor. Lista de erros em `docs/equipe/erros/` nessa branch.
+- 23 (2º Corretor, branch `equipe/23-erros-graves`, sobre a do 22): E1 vida NaN do Lobisomem, E2 Esc sem volta, E3 Viajar não fecha com toque. Empréstimos: `lendas/chefoes.js`, `andar.js`, `viagem.js`.
+- Para depois: E4 pouso fora do limite (conferir após integrar o vértice), E5 cidade escura (06), E6 e E7 HUD (21), E8 pernas piscando no recebimento (12 e 22), placa com marca real na plataforma (05).

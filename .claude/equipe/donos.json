@@ -185,6 +185,10 @@
    "t3d/test/eq-22-"
   ],
   "23-corretor": [
+   "t3d/src/mundo/lendas/chefoes.js",
+   "t3d/src/andar.js",
+   "t3d/src/mundo/portal/viagem.js",
+   "t3d/src/mundo/viagem.js",
    "t3d/src/mundo/index.js",
    "t3d/src/teclado-combate.js",
    "t3d/test/",
@@ -211,6 +215,10 @@
    "tools/pit-modelo/gera.mjs"
   ],
   "23-corretor": [
+   "t3d/src/mundo/lendas/chefoes.js",
+   "t3d/src/andar.js",
+   "t3d/src/mundo/portal/viagem.js",
+   "t3d/src/mundo/viagem.js",
    "t3d/src/mundo/index.js",
    "t3d/src/teclado-combate.js",
    "t3d/src/mundo/lendas/missoes.js",
