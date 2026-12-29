@@ -14,6 +14,42 @@ export function ataqueComputador(evento, personagem) {
   };
 }
 
+/* E e Enter no computador. O E interage quando há interação na tela e ataca quando não há; perto de um chefão ele sempre ataca.
+   O Enter só interage. A disponibilidade vem dos mesmos estados que mostram as dicas: a "[E]" das missões e o alvo da "[Enter]" do modo andar. */
+export function criarInteracaoComputador(M) {
+  let atacando = false; // o toque atual do E começou como ataque: as repetições dele continuam no ataque
+  const dicaMissao = () => M.missoes?.S.dicaEl?.style.display === 'block';
+  const emCombate = () => !!(M.lendas?.chefes?.atual || M.poderes?.chefePerto?.());
+  return evento => {
+    const enter = evento.code === 'Enter';
+    if (M.ctx?.toque || !(enter || evento.code === 'KeyE') || evento.ctrlKey || evento.metaKey || evento.altKey) return null;
+    if (!evento.repeat) atacando = false;
+    const comoE = !enter ? evento : {
+      code: 'KeyE', repeat: evento.repeat, target: evento.target, shiftKey: evento.shiftKey,
+      ctrlKey: false, metaKey: false, altKey: false, preventDefault: () => evento.preventDefault?.(),
+    };
+    return {
+      comoE,
+      /* true = o evento para aqui: segurar não repete interação, e com um diálogo aberto só o diálogo responde */
+      retem() {
+        const painel = !!M.missoes?.S.painel;
+        if (evento.repeat && (painel || !atacando)) {
+          evento.preventDefault?.(); evento.stopImmediatePropagation?.();
+          return true;
+        }
+        return painel;
+      },
+      /* 'feita' = a missão usou a tecla · 'alvo' = o modo andar vai usá-la · null = sem interação */
+      interage() {
+        if (evento.repeat || (!enter && emCombate())) return null;
+        if (dicaMissao() && M.missoes.tecla(comoE)) { evento.preventDefault?.(); return 'feita'; }
+        return M.H?.andarMod?.estado?.().alvo ? 'alvo' : null;
+      },
+      ataca() { if (!enter) atacando = true; },
+    };
+  };
+}
+
 export function comandosComputador(personagem, linhas) {
   if (personagem === 'pit') return [
     'Q — projetar poder selecionado / invocar ou lançar enxame',
