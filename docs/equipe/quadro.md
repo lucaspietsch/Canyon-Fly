@@ -37,7 +37,8 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 16 robôs pequenos: conceito **aprovado** na 2ª avaliação (8/8/8/8, `db7b582`) e integrado. Antes de programar: ajustar vida e trava de estágio do batedor; limite do enxame por salva = um quarto das peças.
 - 23 corretor: missão que trava corrigida (`87c1071`), em avaliação. Reproduzida no jogo, com um 2º bloqueio: a tocha ficava dentro da capela.
 - 17 robôs grandes: conceito em andamento.
-- Na fila: 18.
+- 18 combate: conceito em andamento. Fila vazia.
+- 08 rosto: entregue (`227b09f`, 59.602 triângulos, testes 302/302), em avaliação. Falta o OK do Lucas.
 - 22 modo de teste: 1º commit (`9606a23`); roteiros e gravador em andamento.
 
 ## Defeitos confirmados nas lutas (simulação, falta reproduzir no jogo)
@@ -50,3 +51,7 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 ## Aguardando decisão do Lucas (não travam a leva)
 - Robôs: patas da aranha (A ou B), magenta em toda a família, origem em 2071, borda da cidade à noite, só missão ou passeio livre.
 - Chefões: marcos de poeira na arena, fogo-fátuo azul puro, grito azul do Gritador, drones apagando focos do Boitatá, forma humana do Anhangá.
+
+## Erros a tratar (fora desta leva)
+- Marcas e modelos de carro reais aparecem na mira do jogo e no código, contra a regra "sem marcas" (agente 05).
+- Descida da tirolesa: o corpo que aparece não é o Pit novo; em investigação.
