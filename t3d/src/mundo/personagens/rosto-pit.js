@@ -18,19 +18,21 @@ export function materialRosto(m){
   if(/^Dente/.test(m.name)) return new MeshPhysicalMaterial({ ...b, roughness: .35, clearcoat: .5, clearcoatRoughness: .2, side: 2 });
   return new MeshStandardMaterial(b);
 }
+/* de raspão os fios da folha se fecham uns sobre os outros: sem isto, o fundo aparece pelos vãos e vira pontinho claro no contorno da barba */
+const BEIRA = "diffuseColor.a = mix(diffuseColor.a, vColor.a, smoothstep(.55, .25, abs(dot(normalize(vNormal), normalize(vViewPosition)))));\n ";
 /** liga a passagem de luz da pele e dos fios e o balanço da barba. Chamar DEPOIS de preparaMaterial (encadeia o shader) */
 export function luzDoRosto(m, V){
-  const fio = /^Fios/.test(m.name), pele = /^Pele/.test(m.name); if(!fio && !pele) return m;
+  const fio = /^Fios/.test(m.name), manto = /^Fios_manto/.test(m.name), tufo = /^Fios_tufo/.test(m.name), pele = /^Pele/.test(m.name); if(!fio && !pele) return m;
   const antes = m.onBeforeCompile, cor = fio ? "vec3(.52,.33,.20)" : "vec3(.55,.13,.06)", larg = fio ? ".55" : ".28", forca = fio ? ROSTO_PIT.luzFio : ROSTO_PIT.luzPele;
   m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uBrisa = V;
-    s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_pars_fragment>", ShaderChunk.lights_physical_pars_fragment.replace("vec3 irradiance = dotNL * directLight.color;", `float cfW = saturate((dot(geometryNormal, directLight.direction) + ${larg}) / (1. + ${larg})); vec3 irradiance = (vec3(dotNL) + ${cor} * ${forca.toFixed(3)} * max(0., cfW - dotNL)) * directLight.color;${fio ? " irradiance *= mix(vec3(1.), vec3(1.42, 1.16, .98), smoothstep(.55, 1., dotNL));" : ""}`));
+    s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_pars_fragment>", ShaderChunk.lights_physical_pars_fragment.replace("vec3 irradiance = dotNL * directLight.color;", `float cfW = saturate((dot(geometryNormal, directLight.direction) + ${larg}) / (1. + ${larg})); vec3 irradiance = (vec3(dotNL) + ${cor} * ${forca.toFixed(3)} * max(0., cfW - dotNL)) * directLight.color;${fio ? " irradiance *= mix(vec3(1.), vec3(1.24, 1.10, 1.), smoothstep(.60, 1., dotNL));" : ""}`));
     /* em ângulo rasante o brilho direto estoura e vira risco branco no contorno do nariz e no canto da boca: fica limitado */
     if(pele) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.directSpecular = clamp(reflectedLight.directSpecular, vec3(0.), vec3(.35)); reflectedLight.indirectSpecular = clamp(reflectedLight.indirectSpecular, vec3(0.), vec3(.35));");
     if(fio){ s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));   // cartões iluminados pelos dois lados do mesmo jeito
       /* pontas suaves: com suavização de tela (PC) a transparência do fio vira cobertura; sem ela (celular), corte simples */
-      const suaviza = !!r.getContextAttributes()?.antialias; s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", suaviza ? "diffuseColor.a = smoothstep(.08, .80, diffuseColor.a); if(diffuseColor.a < .06) discard;" : "if(diffuseColor.a < alphaTest) discard;");
+      const suaviza = !!r.getContextAttributes()?.antialias; s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", (manto ? BEIRA : "") + (suaviza ? (tufo ? "diffuseColor.a = smoothstep(.02, 1., diffuseColor.a);" : "diffuseColor.a = smoothstep(.08, .80, diffuseColor.a);") + " if(diffuseColor.a < .06) discard;" : "if(diffuseColor.a < alphaTest) discard;"));
       s.vertexShader = "uniform vec4 uBrisa;\n" + s.vertexShader.replace("#include <skinning_vertex>", "#include <skinning_vertex>\n transformed += uBrisa.xyz * _fx.x * (.6 + .4 * sin(uBrisa.w * 5.3 + _fx.w * 9.));"); } };
-  m.customProgramCacheKey = () => "rosto-" + (fio ? "fio" : "pele"); m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => "rosto-" + (manto ? "manto" : tufo ? "tufo" : fio ? "fio" : "pele"); m.needsUpdate = true; return m;
 }
 
 const suave = (t) => t * t * (3 - 2 * t);
