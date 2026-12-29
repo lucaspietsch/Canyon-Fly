@@ -85,6 +85,16 @@ function giraMundoQ(osso, qMundo){
   osso.quaternion.copy(pai.clone().invert().multiply(qMundo).multiply(mundo)); osso.updateMatrixWorld(true);
 }
 
+/* JATOS DAS MÃOS: nasceram presos às mãos do boneco antigo, que não coincidem com as do corpo novo. Depois da pose, cada jato vai
+   para a palma da mão que aparece. Ordem das peças (pit-voo.js): bota D, bota E, mão D, mão E. */
+const PALMA = .3, _mao = new Vector3(), _ante = new Vector3();         // do punho até a palma, em fração do antebraço
+export function prendeJatos(ossos, jatos){
+  const P = jatos?.peças; if(!P) return;
+  for(const [i, mao, ante] of [[2, ossos.maoD, ossos.anteD], [3, ossos.maoE, ossos.anteE]]){ const g = P[i]?.g; if(!g?.parent || !mao || !ante) continue;
+    mao.updateWorldMatrix(true, false); g.parent.updateWorldMatrix(true, false); mao.getWorldPosition(_mao); ante.getWorldPosition(_ante);
+    g.position.copy(g.parent.worldToLocal(_mao.add(_ante.subVectors(_mao, _ante).multiplyScalar(PALMA)))); }
+}
+
 export function criarAvatarGLB(M){
   const S = { ativos: {}, carregando: {}, prontos: {}, erros: {}, loader: null, extras: new Map() };    // extras: outros corpos do mesmo personagem (Pit do Dia 1), um por boneco
   const loader = () => S.loader || (S.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
@@ -252,6 +262,7 @@ export function criarAvatarGLB(M){
     const passo = Math.min(dt, .1), voa = R.id === "pit" && !!M.poderes?.pit?.mobilidade?.S?.voando;
     if(R.arm){ const e = M.H?.andarMod?.estado?.(); R.transf.pede(vestido(R), voa || !!e && !e.noChao); R.transf.tick(passo); R.arm.tick(passo, voa ? .35 + .65 * Math.min(1, (M.poderes.pit.vooPoderes?.S?.chama || 0) / 2) : 0); }
     if(voa || (vestido(R) && M.poderes?.pit?.vooPoderes?.S?.animandoVoo)) guiado(R, passo); else anima(R, passo);
+    if(R.id === "pit") prendeJatos(R.ossos, M.poderes?.pit?.vooPoderes?.S?.jatos);
   }
   function info(){ const n = Object.keys(S.ativos).length, e = Object.keys(S.erros).length; return n || e ? "personagens GLB " + n + (e ? " · erros " + e : "") : ""; }
   /* desliga: volta o boneco antigo; ao ligar, já deixa o arquivo a caminho */

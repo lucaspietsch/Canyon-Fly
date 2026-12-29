@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {achaOssos,mapaClipes} from '../src/mundo/personagens/avatar-glb.js';
+import {Group,Vector3} from 'three';
+import {achaOssos,mapaClipes,prendeJatos} from '../src/mundo/personagens/avatar-glb.js';
 import {PERSONAGENS_GLB,ANIM_GLB} from '../src/visual-config.js';
 
 /* Etapa 4: o caminho GLB (esqueleto + clipes) com o manequim de teste; sem arquivo configurado nada muda no jogo */
@@ -38,4 +39,15 @@ test('pit-armadura.glb: placas com osso próprio filho do corpo, malhas de luz, 
   assert.ok(placas>=60,'placas '+placas);assert.equal(vistos.size,GRUPOS.length);
   const tri=[0,0,0],mats=new Set();arm.scene.traverse(o=>{if(!o.isSkinnedMesh)return;mats.add(o.material.name);assert.ok(o.geometry.attributes._fx,'_FX em '+o.name);tri[+/_LOD(\d)/.exec(o.name)[1]]+=o.geometry.index.count/3;});
   for(const m of ['Malha_tecnica','Placa','Metal_armadura','Luz_verde','Viseira'])assert.ok(mats.has(m),m);assert.ok(tri[0]<80000&&tri[1]<tri[0]*.4&&tri[2]<tri[1]*.6,tri.join());
+});
+
+test('jatos do voo ficam nas mãos do corpo novo, mesmo com o boneco antigo em outra pose',()=>{
+  const cena=new Group(),ossos={},peças=[{g:new Group()},{g:new Group()}];
+  for(const [l,x] of [['D',-2],['E',2]]){
+    const ante=new Group(),mao=new Group();ante.position.set(x,4,0);mao.position.set(0,-1,.2);ante.add(mao);cena.add(ante);ossos['ante'+l]=ante;ossos['mao'+l]=mao;
+    const velho=new Group(),g=new Group();velho.position.set(x*1.4,3,1);velho.rotation.set(.4,.2,x*.3);velho.scale.setScalar(1.3);velho.add(g);cena.add(velho);peças.push({g});
+  }
+  prendeJatos(ossos,{peças});cena.updateMatrixWorld(true);
+  for(const [i,l] of [[2,'D'],[3,'E']]){const d=peças[i].g.getWorldPosition(new Vector3()).distanceTo(ossos['mao'+l].getWorldPosition(new Vector3()));assert.ok(d<.35,'distância '+d);}
+  assert.equal(peças[0].g.position.length(),0);prendeJatos(ossos,null);
 });
