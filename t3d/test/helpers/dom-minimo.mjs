@@ -1,0 +1,34 @@
+/* DOM mínimo para testar menus em Node: árvore, estilo, atributos e eventos com propagação. Não calcula layout. */
+class Alvo {
+ constructor(){this.ouvintes=[];}
+ addEventListener(t,f,o){this.ouvintes.push({t,f,c:o===true||!!o?.capture});}
+ removeEventListener(t,f){this.ouvintes=this.ouvintes.filter(q=>q.t!==t||q.f!==f);}
+ dispara(e){for(const q of [...this.ouvintes])if(q.t===e.type)q.f.call(this,e);this['on'+e.type]?.(e);}
+}
+export class El extends Alvo {
+ constructor(tag='div'){super();this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.texto='';this.parentNode=null;
+  let css='';this.style={setProperty(){},get cssText(){return css;},set cssText(v){css=v;for(const p of v.split(';')){const i=p.indexOf(':');if(i>0)this[p.slice(0,i).trim().replace(/-(\w)/g,(_,c)=>c.toUpperCase())]=p.slice(i+1).trim();}}};
+  const c=new Set();this.classList={add:(...n)=>n.forEach(k=>c.add(k)),remove:(...n)=>n.forEach(k=>c.delete(k)),toggle:(k,v)=>(v??!c.has(k))?c.add(k):c.delete(k),contains:k=>c.has(k)};}
+ append(...l){for(const f of l){f.remove?.();f.parentNode=this;this.children.push(f);}} appendChild(f){this.append(f);return f;}
+ remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(f=>f!==this);this.parentNode=null;}
+ setAttribute(k,v){this.attrs[k]=String(v);} getAttribute(k){return this.attrs[k]??null;} removeAttribute(k){delete this.attrs[k];} hasAttribute(k){return k in this.attrs;}
+ get textContent(){return this.texto+this.children.map(f=>f.textContent).join('');} set textContent(v){this.texto=String(v);this.children=[];}
+ set innerHTML(v){this.textContent=v.replace(/<[^>]*>/g,'');}
+ get todos(){return this.children.flatMap(f=>[f,...f.todos]);} querySelectorAll(){return[];} querySelector(){return null;}
+ focus(){} setPointerCapture(){} getBoundingClientRect(){return{left:0,top:0,width:100,height:100,right:100,bottom:100};}
+}
+export function evento(type,extra={}){return{type,button:0,pointerId:1,pointerType:'touch',repeat:false,defaultPrevented:false,parado:false,preventDefault(){this.defaultPrevented=true;},stopPropagation(){this.parado=true;},...extra};}
+/** dispara no elemento e sobe pela árvore, como o navegador */
+export function envia(el,type,extra){const e=evento(type,{target:el,...extra});for(let n=el;n&&!e.parado;n=n.parentNode)n.dispara(e);return e;}
+export const toca=el=>{for(const t of ['pointerdown','pointerup','click'])envia(el,t);};
+/** instala document e window falsos; devolve { raiz, tecla(code), desfaz() } */
+export function instalaDom(){
+ const antes=['document','window','localStorage','parent'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]),raiz=new El();raiz.raiz=true;
+ const doc=new Alvo(),win=new Alvo(),mem=new Map();
+ Object.assign(doc,{createElement:t=>new El(t),getElementById:()=>null,head:new El('head'),body:raiz,documentElement:raiz,fullscreenElement:null,hidden:false,exitFullscreen(){}});
+ win.dispatchEvent=e=>win.dispara(e);
+ const poe=(k,v)=>Object.defineProperty(globalThis,k,{configurable:true,writable:true,value:v});
+ poe('document',doc);poe('window',win);poe('parent',win);poe('localStorage',{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)});
+ return{raiz,doc,win,tecla(code,extra){const e=evento('keydown',{code,key:code,target:raiz,...extra});win.dispara(e);return e;},
+  desfaz(){for(const[k,d]of antes)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}};
+}
