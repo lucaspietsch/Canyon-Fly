@@ -37,7 +37,14 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
   4. Devolver dupla, névoa, galhada, moradores falsos e espinhos, ou listar como cortes para o Lucas decidir.
   5. Desenhar as outras 5 formas do Anhangá e uma pose de aviso por chefão.
   6. Citar a fonte de "1,1 km" e acertar a escala das araucárias.
-- 16 robôs pequenos: conceito entregue (`50559a5`), em avaliação do Supervisor. Na fila: 17 e 18.
+- 16 robôs pequenos: conceito `50559a5` **reprovado (1 de 3)**, notas 7/7/8/7. Espera vaga. Correções:
+  1. Arquivo único de dificuldade (níveis, vida, dano, reação, quantidade), combinado com o 18.
+  2. Duração alvo por robô, vida própria do nó-mestre e limite de peças por salva.
+  3. Luz dos carrapichos sem triângulo (forma reservada ao ponto fraco); ícone do cerco com saída aberta.
+  4. Cabo da aranha perto da borda; limites e peças do rastreador coerentes.
+  5. Desenhar o desgaste; afastar o rastreador de obras conhecidas.
+  6. Teto de chamadas de desenho e regra de sombras; seis patas é decisão do Lucas.
+- Na fila: 16 (correção), 17 e 18.
 - 22 modo de teste: 1º commit (`9606a23`); roteiros e gravador em andamento.
 
 ## Defeitos confirmados nas lutas (simulação, falta reproduzir no jogo)
