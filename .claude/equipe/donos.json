@@ -208,6 +208,9 @@
   ]
  },
  "emprestimos": {
+  "03-terreno": [
+   "t3d/src/mundo/veg/samambaias.js"
+  ],
   "22-cacador-erros": [
    "t3d/src/mundo/index.js"
   ],
