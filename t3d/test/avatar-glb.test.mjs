@@ -6,10 +6,13 @@ import {PERSONAGENS_GLB,ANIM_GLB} from '../src/visual-config.js';
 
 /* Etapa 4: o caminho GLB (esqueleto + clipes) com o manequim de teste; sem arquivo configurado nada muda no jogo */
 test('só o piloto (Pit) troca de visual; os outros seguem com o boneco atual',()=>{assert.deepEqual(Object.keys(PERSONAGENS_GLB),['pit']);});
+/* o Node não tem Image: basta para o carregador concluir que há suporte a WebP (as texturas do rosto); nenhuma imagem é decodificada aqui */
+globalThis.Image??=class{set src(v){this.height=1;queueMicrotask(()=>this.onload?.());}};
+const semTextura=(L)=>{L.pluginCallbacks.unshift(()=>({name:'semTextura',loadTexture:()=>Promise.resolve(null)}));return L;};
 test('pit.glb: esqueleto completo, clipes, LODs, pesos válidos e pés no chão',async()=>{
   const {MeshoptDecoder}=await import('three/examples/jsm/libs/meshopt_decoder.module.js');
-  const buf=fs.readFileSync(new URL('../../'+PERSONAGENS_GLB.pit.arquivo,import.meta.url));assert.ok(buf.length<1.6e6,'tamanho '+buf.length);
-  const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);L.register(()=>({name:'semTextura',loadTexture:()=>Promise.resolve(null)}));   // Node não decodifica PNG
+  const buf=fs.readFileSync(new URL('../../'+PERSONAGENS_GLB.pit.arquivo,import.meta.url));assert.ok(buf.length<2.6e6,'tamanho '+buf.length);
+  const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);semTextura(L);   // Node não decodifica PNG
   const g=await new Promise((ok,erro)=>L.parse(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'',ok,erro));
   const {ossos,molas}=achaOssos(g.scene);for(const k of ['quadril','coluna','peito','pescoco','cabeca','coxaE','joelhoE','peE','coxaD','joelhoD','peD','bracoE','anteE','maoE','bracoD','anteD','maoD'])assert.ok(ossos[k],'osso '+k);assert.equal(molas.length,2);
   const c=mapaClipes(g.animations);for(const k of ['parado','andar','correr','pulo','queda','pouso'])assert.ok(c[k],'clipe '+k);
@@ -33,7 +36,7 @@ test('manequim de teste: ossos Mixamo, molas de roupa e clipes mapeados por esta
 
 test('pit-armadura.glb: placas com osso próprio filho do corpo, malhas de luz, brilho por vértice e LODs',async()=>{
   const {ARMADURA_PIT}=await import('../src/visual-config.js'),{grupoDaPlaca,GRUPOS}=await import('../src/mundo/personagens/armadura-pit.js'),{MeshoptDecoder}=await import('three/examples/jsm/libs/meshopt_decoder.module.js');
-  const abre=async(arq)=>{const b=fs.readFileSync(new URL('../../'+arq,import.meta.url));assert.ok(b.length<2.1e6,'tamanho '+b.length);const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);L.register(()=>({name:'semTextura',loadTexture:()=>Promise.resolve(null)}));return new Promise((ok,e)=>L.parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',ok,e));};
+  const abre=async(arq)=>{const b=fs.readFileSync(new URL('../../'+arq,import.meta.url));assert.ok(b.length<2.6e6,'tamanho '+b.length);const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);semTextura(L);return new Promise((ok,e)=>L.parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'',ok,e));};
   const arm=await abre(ARMADURA_PIT.arquivo),pit=await abre(PERSONAGENS_GLB.pit.arquivo),corpo=new Set();pit.scene.traverse(o=>{if(o.isBone)corpo.add(o.name);});
   const vistos=new Set();let placas=0;arm.scene.traverse(o=>{if(!o.isBone)return;if(!o.name.startsWith('P_')){assert.ok(corpo.has(o.name),'osso '+o.name);return;}placas++;assert.ok(corpo.has(o.parent.name),o.name+' preso a '+o.parent.name);vistos.add(grupoDaPlaca(o.name));if(/_L$/.test(o.name))assert.ok(arm.scene.getObjectByName(o.name.replace(/_L$/,'_R')),'par de '+o.name);});
   assert.ok(placas>=60,'placas '+placas);assert.equal(vistos.size,GRUPOS.length);

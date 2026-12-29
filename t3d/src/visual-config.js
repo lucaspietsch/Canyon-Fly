@@ -223,6 +223,15 @@ export const PERSONAGENS_GLB = {
 };
 if(typeof location !== "undefined" && /[?&]glbteste=1/.test(location.search)) PERSONAGENS_GLB.pit = { arquivo: "assets/personagens/teste/manequim.glb", alturaM: 1.78 };
 
+/* ---------------- ROSTO DO PIT ----------------
+   A forma e a quantidade de fios são ajustadas no gerador (tools/pit-modelo/cabeca.mjs, bloco ROSTO). Aqui fica o que muda na hora. */
+export const ROSTO_PIT = {
+  luzPele: .55,                // quanto a luz "passa" pela pele na borda da sombra (0 = desligado)
+  luzFio: .60,                 // quanto o sol atravessa a barba por trás
+  corteFio: .30,               // menor = fios mais grossos e cheios de longe; maior = mais finos
+  brisa: .006                  // balanço da ponta da barba com o vento (metros)
+};
+
 /* ---------------- ARMADURA DO PIT ----------------
    Placas e malha técnica geradas por tools/pit-modelo/gera-armadura.mjs. Apague a linha `arquivo` para voltar à armadura antiga. */
 export const ARMADURA_PIT = {

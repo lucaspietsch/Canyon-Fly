@@ -201,5 +201,12 @@
    "t3d/test/eq-24-"
   ]
  },
- "emprestimos": {}
+ "emprestimos": {
+  "22-cacador-erros": [
+   "t3d/src/mundo/index.js"
+  ],
+  "08-rosto": [
+   "tools/pit-modelo/gera.mjs"
+  ]
+ }
 }

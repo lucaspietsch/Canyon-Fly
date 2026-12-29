@@ -3,3 +3,6 @@ node_modules/
 tools/__pycache__/
 /referencias/
 docs/media/elenco-atual/capturas.json
+# fotos de referência do dono e vídeos das entregas: nunca no repositório
+/tools/pit-modelo/fotos/
+/docs/videos/

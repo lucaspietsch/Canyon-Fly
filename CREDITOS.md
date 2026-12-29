@@ -20,6 +20,7 @@ Todo o visual do plano "cinema" é gerado por código, sem arquivos de terceiros
 | Armadura do Pit (malha técnica, 74 placas, luz) | Desenho original gerado por código em `tools/pit-modelo/gera-armadura.mjs` → `assets/personagens/pit-armadura.glb`. Mesmas ferramentas do Pit | Próprio |
 | Terreno, rocha e capim | Shaders próprios (`mundo/visual/terreno-cinema.js`) | Próprio |
 | Manequim de teste com esqueleto (`assets/personagens/teste/manequim.glb`) | Gerado por código (`tools/manequim-glb/gera.html`), só para `?glbteste=1` | Próprio |
+| Cabeça do Pit (malha base, orelhas e expressões) | Malha, alvos e expressões do MakeHuman (http://www.makehumancommunity.org), ajustados neste projeto e exportados em `tools/pit-modelo/dados/rosto-base.json`; pele, barba, sobrancelhas, cílios e capacete gerados por código | CC0 1.0 (malha base); próprio (restante) |
 | Carregador GLB e decodificador Meshopt | `GLTFLoader` e `meshopt_decoder` dos exemplos do three.js | MIT (three.js) |
 
 three.js © 2010-2024 three.js authors, licença MIT (https://github.com/mrdoob/three.js/blob/dev/LICENSE).

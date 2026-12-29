@@ -1,7 +1,7 @@
 /* Gera assets/personagens/pit.glb: corpo e roupa em superfície contínua, esqueleto e animações.
-   Tudo é código deste repositório (sem modelo, foto ou textura de terceiros).  Uso: npm install && npm run gera */
+   Corpo e roupa são código deste repositório; a cabeça parte da malha livre MakeHuman (CC0), ver cabeca.mjs. Nenhuma foto é usada.  Uso: npm install && npm run gera */
 import * as T from "three";
-import { projeta, ruido, ss, mix } from "./campo.mjs"; import * as A from "./anatomia.mjs"; import { OSSOS, IDX, pesos, hierarquia, animacoes } from "./esqueleto.mjs"; import { criaFabrica, cor, vario, RB, tubo } from "./fabrica.mjs";
+import { projeta, ruido, ss, mix } from "./campo.mjs"; import * as A from "./anatomia.mjs"; import * as R from "./cabeca.mjs"; import * as K from "./capacete.mjs"; import { OSSOS, IDX, pesos, hierarquia, animacoes } from "./esqueleto.mjs"; import { criaFabrica, fxPadrao, cor, vario, RB, tubo } from "./fabrica.mjs";
 const RAPIDO = process.argv.includes("--rapido"), q = RAPIDO ? 1.7 : 1, SAIDA = new URL("../../assets/personagens/pit.glb", import.meta.url);
 
 /* ---------- materiais ---------- cor vem por vértice (linear); a textura é só relevo fino que repete */
@@ -27,19 +27,10 @@ campo("luvas", A.luva, [-.72, .84, -.07, .72, 1.12, .10], .0022, 3800, "Couro", 
 campo("botas", A.bota, [-.19, .02, -.11, .19, .28, .20], .0030, 2400, "Couro", (x, y, z) => poeira(BOTA, x, y, z));
 campo("solas", A.sola, [-.19, -.002, -.11, .19, .04, .20], .0030, 1100, "Borracha", (x, y, z) => poeira(PRETO, x, y + .08, z));
 campo("cinto", A.cinto, [-.23, .96, -.18, .23, 1.04, .18], .0032, 1400, "Borracha", PRETO, { fora: true });
-/* ---------- cabeça ---------- */
-const corPele = (x, y, z) => { const a = Math.abs(x); let [r, g, b] = PELE; const verm = Math.max(Math.exp(-(((a - .043) / .018) ** 2 + ((y - 1.667) / .016) ** 2)) * ss(.02, .05, z) * .55, Math.exp(-((a / .016) ** 2 + ((y - 1.659) / .014) ** 2)) * ss(.08, .1, z) * .7, ss(.072, .082, a) * .55);
-  const labio = ss(1.35, .85, Math.hypot(a / .024, (y - 1.6278) / .0098)) * ss(.06, .075, z), sombra = ss(.03, .008, Math.hypot(a - .0315, (y - 1.692) * 1.2)) * ss(.05, .065, z) * .25, n = 1 + (ruido(x * 160, y * 160, z * 160) - .5) * .12;
-  g *= 1 - .16 * verm; b *= 1 - .20 * verm; r = mix(r, 0.33, labio * .55); g = mix(g, .13, labio * .55); b = mix(b, .10, labio * .55); const s = n * (1 - sombra); return [r * s, g * s, b * s]; };
-campo("cabeça", A.cabeca, [-.11, 1.47, -.13, .11, 1.83, .13], .0019, 5200, "Pele", corPele, { peso: .9 });
-campo("barba/cabelo", A.pelo, [-.105, 1.53, -.13, .105, 1.76, .13], .0016, 5200, "Cabelo", (x, y, z) => { const k = .55 + .8 * ruido(x * 260, y * 50, z * 260), f = .42 * ss(1.708, 1.668, y) * ss(.03, .005, z) * ss(1.60, 1.64, y); return PELO.map((v, i) => mix(v * k, PELE[i] * .55, f)); }, { so: "Head", peso: .35 });
-campo("capacete", A.casco, [-.12, 1.69, -.15, .12, 1.86, .14], .0024, 2600, "Casco", (x, y, z) => { const k = .96 + .08 * ruido(x * 30, y * 30, z * 30); return CASCO.map(v => v * k); }, { so: "Head", peso: .9 });
-campo("forro", A.forro, [-.12, 1.69, -.15, .12, 1.86, .14], .0045, 500, "Borracha", PRETO, { so: "Head" });
-campo("aro", A.aroCasco, [-.13, 1.68, -.15, .13, 1.78, .15], .0026, 900, "Borracha", PRETO, { so: "Head" });
-campo("marcas verm.", A.marcaVerm, [-.10, 1.74, .02, .10, 1.79, .13], .0013, 260, "Casco", cor(0xa72c2b), { so: "Head" });
-campo("marcas pretas", A.marcaPreta, [-.12, 1.74, -.14, .12, 1.86, .10], .0018, 700, "Borracha", PRETO, { so: "Head" });
-campo("marcas br.", A.marcaBranca, [-.03, 1.74, .06, .03, 1.79, .13], .0011, 300, "Casco", cor(0xd8d9d0), { so: "Head" });
-{ for(const s of [-1, 1]){ const g = new T.SphereGeometry(.0124, 14, 10); g.translate(s * .0315, 1.694, .0705); deGeo(g, "Lente", (x, y, z) => { const d = Math.hypot(x - s * .0315, y - 1.694); return z < .074 || d > .0070 ? [.50, .46, .42] : d > .0032 ? cor(0x2a180d) : [.01, .01, .01]; }, { so: "Head" }); } }
+/* ---------- cabeça (cabeca.mjs) e capacete (capacete.mjs) ---------- */
+const cab = R.campoCabeca(); campo("capacete", K.casco, K.LIM, .0024, 3000, "Casco", (x, y, z) => { const k = .96 + .08 * ruido(x * 30, y * 30, z * 30); return CASCO.map(v => v * k); }, { so: "Head", peso: .9 });
+campo("forro", K.forro, K.LIM, .0040, 700, "Borracha", PRETO, { so: "Head" }); campo("aro", K.aro, K.LIM, .0024, 1000, "Borracha", PRETO, { so: "Head" });
+campo("entradas de ar", K.entradas, K.LIM, .0013, 2200, "Borracha", cor(0x14171a), { so: "Head", peso: .9 }); campo("faixa preta", K.faixaPreta, K.LIM, .0012, 1100, "Borracha", cor(0x101214), { so: "Head" }); campo("faixa vermelha", K.faixaVermelha, K.LIM, .0011, 420, "Casco", cor(0xb51f1c), { so: "Head" });
 
 /* ---------- fitas (tirantes) assentadas no tecido ---------- */
 
@@ -51,8 +42,8 @@ for(const s of [-1, 1]){
   fita([[s * .10, .86, .13], [s * .085, .93, .14], [s * .055, 1.0, .15]], .026, .0036, "Borracha", PRETO, { n: 12, alto: .003 });
   fita([[s * .115, .87, -.12], [s * .110, .93, -.15], [s * .095, .99, -.15]], .022, .0034, "Borracha", PRETO, { n: 12, alto: .003 });
   /* jugular do capacete */
-  fita([[s * .092, 1.735, .030], [s * .088, 1.700, .034], [s * .080, 1.655, .038], [s * .058, 1.612, .046], [s * .026, 1.585, .055], [0, 1.578, .058]], .012, .0018, "Borracha", PRETO, { f: (x, y, z) => Math.min(A.cabeca(x, y, z), A.pelo(x, y, z)), n: 26, alto: .0012, so: "Head" });
-  fita([[s * .096, 1.72, -.035], [s * .090, 1.69, -.020], [s * .083, 1.655, .030]], .010, .0018, "Borracha", PRETO, { f: (x, y, z) => Math.min(A.cabeca(x, y, z), A.pelo(x, y, z)), n: 12, alto: .0012, so: "Head" });
+  fita([[s * .090, 1.738, .034], [s * .083, 1.700, .036], [s * .078, 1.660, .034], [s * .066, 1.615, .036], [s * .034, 1.578, .046], [0, 1.568, .050]], .012, .0018, "Borracha", PRETO, { f: cab, n: 30, alto: .0012, so: "Head" });
+  fita([[s * .088, 1.725, -.050], [s * .080, 1.675, -.038], [s * .077, 1.640, -.012], [s * .074, 1.632, .030]], .010, .0018, "Borracha", PRETO, { f: cab, n: 12, alto: .0012, so: "Head" });
 }
 fita([[0, 1.03, .16], [0, 1.2, .16], [0, 1.36, .16], [0, 1.485, .11]], .026, .0022, "Borracha", PRETO, { n: 40, alto: .0006 });
 fita([[-.10, 1.355, -.15], [0, 1.35, -.16], [.10, 1.355, -.15]], .030, .004, "Borracha", PRETO, { n: 16, alto: .003 });
@@ -79,6 +70,16 @@ for(const s of [-1, 1]){ const L = (s > 0 ? "Left" : "Right") + "Alca_1", o = [s
 /* corrente central: mosquetões encadeados do peito ao cinto, com o dourado na ponta */
 { const DOURADO = cor(0xb9822a), L = [[1.305, "Spine2", ACO, .10, .95], [1.232, "Spine1", ACO, -.12, .95], [1.160, "Spine1", ACO, .08, .9], [1.090, "Spine", ACO, -.10, .95], [1.018, "Hips", DOURADO, .22, 1.05]];
   L.forEach(([y, so, c, rolo, k], i) => { const p = projeta(base, [i % 2 ? .003 : -.003, y - .03, .17], i % 2 ? .015 : .010); solto([[mosq(.0046).scale(k, k, 1), "Metal", c], [new T.CylinderGeometry(.0068, .0068, .024, 12).translate(.0195 * k, -.030, 0), "Metal", i === 4 ? cor(0xd2a24a) : cor(0x7d848a)]], 0, 0, [p[0], y, p[2]], { so, rolo, nor: [0, 0, 1], f: null }); }); }
-/* alargador preto na orelha */
-for(const s of [-1, 1]){ const g = new T.CylinderGeometry(.0052, .0052, .006, 16).rotateZ(Math.PI / 2); g.translate(s * .0835, 1.6590, -.008); deGeo(g, "Borracha", PRETO, { so: "Head" }); }
-await grava(SAIDA, animacoes());
+/* alargador: aro prateado com centro escuro, só na orelha esquerda */
+{ const [x, y, z] = R.PONTO_ALARGADOR, o = [x + .0012, y - .001, z], gira = (h) => h.rotateY(Math.PI / 2 - .35).translate(...o); deGeo(gira(new T.TorusGeometry(.0052, .0014, 10, 24)), "Metal", cor(0xc9d0d6), { so: "Head" }); deGeo(gira(new T.CylinderGeometry(.0048, .0048, .0050, 18).rotateX(Math.PI / 2)), "Borracha", cor(0x0a0909), { so: "Head" }); }
+
+/* ---------- rosto: malhas com textura e expressões ---------- */
+const AL = R.NOMES_EXPR, tp = await R.texturaPele(), tf = await R.texturaFios(), to = await R.texturaOlho(), H = IDX.Head;
+/* o rosto inteiro segue a cabeça; só o pescoço dobra */
+const pescoco = (x, y, z) => { const h = ss(1.500, 1.585, y + .9 * z) * ss(1.512, 1.556, y), n = (1 - h) * ss(1.512, 1.562, y); return [[H, h], [IDX.Neck, n], [IDX.Spine2, Math.max(0, 1 - h - n)]].filter(w => w[1] > .002); }, naCabeca = () => [[H, 1]];
+const mPele = { nome: "Pele_rosto", r: 1, cor: tp.cor, normal: tp.normal, rug: tp.rug, ne: 1 }, mFios = { nome: "Fios_barba", r: .55, cor: tf, alfa: .35 }, mOlho = { nome: "Olho", r: .12, cor: to }, mDente = { nome: "Dente", r: .28 }, mMiolo = { nome: "Miolo_barba", r: .95 }, fxF = (G) => (x, y, z, P, v) => { const f = fxPadrao(x, y, z); return [G.vento?.[v] || 0, f[1], 1, f[3]]; };
+const ex = [], poeRosto = (nome, lod, mat, G, o = {}) => ex.push({ nome, lod, mat, G, alvos: lod || o.fixo ? [] : AL, pesos: naCabeca, fx: fxF(G), ...o });
+poeRosto("pit_pele", 0, mPele, await R.pele(), { pesos: pescoco }); poeRosto("pit_pele", 1, mPele, await R.pele(2600), { pesos: pescoco }); poeRosto("pit_pele", 2, mPele, await R.pele(700), { pesos: pescoco });
+poeRosto("pit_fios", 0, mFios, R.fios()); poeRosto("pit_fios", 1, mFios, R.fios(.32, 1.9)); poeRosto("pit_miolo", 0, mMiolo, R.miolo(.72, .80)); poeRosto("pit_miolo", 1, mMiolo, R.miolo(.72, .5)); poeRosto("pit_miolo", 2, mMiolo, R.miolo(1, .3));
+poeRosto("pit_olhos", 0, mOlho, R.olhos(22), { fixo: true }); poeRosto("pit_olhos", 1, mOlho, R.olhos(10), { fixo: true }); poeRosto("pit_dentes", 0, mDente, R.dentes());
+await grava(SAIDA, animacoes(), ex);
