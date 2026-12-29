@@ -29,6 +29,7 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Rosto do Pit salvo só como base, **não aprovado**. Teste de triângulos falha: 82.525 para o máximo de 60.000 (agente 08 reduz).
 
 ## Decisões do Lucas
+- 29/12/2026: **Rastreador quadrúpede é o robô pequeno piloto.** Construção só depois da primeira leva.
 - 29/12/2026: **Lobisomem é o chefão piloto.** Construção só depois da primeira leva (nesta leva, a Equipe D entrega apenas conceitos).
 
 ## Andamento
@@ -44,3 +45,7 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Seis mísseis no mesmo quadro contam como um acerto. O bote do Boitatá não avança.
 - **PRIORIDADE (trava):** "O lobo voltou": a luta é recusada a partir de 1h (30 s de prazo contra 193 s de corrida) e a missão trava em vez de falhar (`missoes.js:60`, `missoes/missoes.js:93`). Confirmado por leitura e simulação parcial; reproduzir no jogo.
 - Para o piloto: a fase não pode voltar quando o chefão se cura; provar a vitória na fase 3 a pé, com 600 e 900 de vida.
+
+## Aguardando decisão do Lucas (não travam a leva)
+- Robôs: patas da aranha (A ou B), magenta em toda a família, origem em 2071, borda da cidade à noite, só missão ou passeio livre.
+- Chefões: marcos de poeira na arena, fogo-fátuo azul puro, grito azul do Gritador, drones apagando focos do Boitatá, forma humana do Anhangá.
