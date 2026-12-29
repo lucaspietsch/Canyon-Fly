@@ -35,9 +35,8 @@ const densa = (pts, passo) => { const o = []; for(let i = 0; i < pts.length - 1;
 /**
  * sul, norte: (x, z) → bool (dentro do planalto) · distBorda: (x, z) → u até a linha da borda · rios: [{ pts, deságua? }] na ordem em que a água corre (o principal primeiro)
  * peso: (x, z) → 0–1, quanto do relevo real vale no planalto (0 nas áreas construídas à mão) · pads: [{ x0, x1, z0, z1, margem }] áreas niveladas (deck)
- * oeste: { x0, x1, fecha } a zona de ligação, onde a estrada encurtada cruza o cânion: lá o vale segue a forma antiga, com o fundo na cota do rio
  */
-export function criarRelevoFortaleza({ sul, norte, distBorda, distEixo, rios, peso, pads = [], oeste }){
+export function criarRelevoFortaleza({ sul, norte, distBorda, rios, peso, pads = [] }){
   const D = decodifica(), { nx, nz, passo, x0, z0 } = G, N = nx * nz, X = (i) => x0 + i * passo, Z = (j) => z0 + j * passo;
   const P = new Float32Array(N), V = new Float32Array(N), tipo = new Uint8Array(N), dist = new Float32Array(N);       // tipo: 1 sul · 2 norte · 0 vão
   for(let j = 0, k = 0; j < nz; j++) for(let i = 0; i < nx; i++, k++){ const x = X(i), z = Z(j); tipo[k] = sul(x, z) ? 1 : norte(x, z) ? 2 : 0; dist[k] = distBorda(x, z); }
@@ -73,10 +72,8 @@ export function criarRelevoFortaleza({ sul, norte, distBorda, distEixo, rios, pe
   for(let n = R.length - 1; n >= 0; n--) for(let k = 0; k < N; k++){ if(tipo[k] && dist[k] > 420) continue; const q = nivelEm(R[n], X(k % nx), Z((k / nx) | 0)); if(q.d >= 520) continue;
     if(q.d <= 155) V[k] = q.h; else V[k] = Math.max(q.h, Math.min(V[k], q.h + (q.d - 155) * 1.1 + Math.max(0, V[k] - q.h) * sst(155, 520, q.d))); }
 
-  /* ---- zona de ligação (oeste) e áreas construídas ---- */
-  for(let k = 0; k < N; k++){ const x = X(k % nx), z = Z((k / nx) | 0), kO = sst(oeste.x0, oeste.x1, x);
-    P[k] *= kO * peso(x, z, tipo[k]);
-    if(kO < 1){ const f = oeste.fecha(x, z), base = nivelEm(R[1].h.length && nivelEm(R[1], x, z).d < nivelEm(R[0], x, z).d ? R[1] : R[0], x, z).h, t = dist[k] / (dist[k] + distEixo(x, z) + .001), sv = t * t * (3 - 2 * t) * .35 + t * .65, v = base * (.5 + .5 * sv) * (1 - f) - 4 * f; V[k] = v + (V[k] - v) * kO; }
+  /* ---- áreas construídas à mão ---- */
+  for(let k = 0; k < N; k++){ P[k] *= peso(X(k % nx), Z((k / nx) | 0), tipo[k]);
     if(dist[k] < 420) V[k] = Math.min(V[k], P[k] - 9); }                                                                              // a borda fica sempre acima do pé da parede
   const planalto = leitor(P), vale = leitor(V);
   return { planalto, vale, P, V, tipo, G, rios: R, pads, nivelRio: (n, x, z) => nivelEm(R[n], x, z).h, altM: (h) => ALT_CHAO_M + h / U };

@@ -2,6 +2,8 @@ import { Mesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial } fr
 import { canvasTex } from "../../lib.js";
 import { U, ESTRADA as C, DEM as CD } from "../config.js";
 import { distPoli, dentroPoli } from "../veg/base.js";
+import { ROTA_VERTICE } from "../dados/vertice-fortaleza.js";
+import { VERTICE } from "../../visual-config.js";
 
 /* ============================================================================================================
    ESTRADA PARA CAMBARÁ DO SUL (KML "estrada"): do estacionamento rumo OESTE (sentido oposto ao do mirante/lançamento), de terra/cascalho, para dois veículos.
@@ -9,6 +11,8 @@ import { distPoli, dentroPoli } from "../veg/base.js";
      `fator` (0,5 = metade do comprimento; 1 = real) mantendo a forma das curvas; curvas apertadas demais para veículo (raio < C.raioMinM) são suavizadas.
    • Chão: ondulação suave e valetas laterais FORA do platô (onde o jogo não tinha terreno); dentro do platô o terreno existente é mantido. Perto da turfeira a pista sobe num aterro
      (talude) — o piso do aterro é "superfície caminhável" (cen.extraChao.superficies), então jogador e veículos andam em cima dele.
+   • Na área do Fortaleza (escala real 1:1) o trecho que cortava o cânion é trocado pela estrada real do KML, por fora do vértice (dados/vertice-fortaleza.js); o resto da rota fica igual,
+     então cidade e vilas não saem do lugar. Ali a pista se molda ao relevo do planalto; fora dali vale o corredor da estrada encurtada.
    • API: pts / len / amostra(s) (usadas pela ambulância, pelos carros e pelo bombeiro) · proximo(x,z) · ocupa(x,z) · rel(x,z) · limite(x,z) · setFator(f) · aoMudar(f).
    Tudo em unidades do mundo (u). 1 m = 2,94 u.
    ============================================================================================================ */
@@ -46,6 +50,14 @@ export function comprimeJanelas(L, f, real, janelas = []){
 /** compatibilidade: só os primeiros `real` u em escala real */
 export const comprimeRota = (L, f, real) => comprimeJanelas(L, f, real, []).pts;
 
+/** troca o trecho de `pts` entre as pontas de `contorno` pelo próprio contorno. Devolve { pts, s0, s1, ds } (comprimentos na rota antiga e quanto ela cresceu) ou null se as pontas não tocam a rota */
+export function encaixaContorno(pts, contorno, tol = 60){
+  const cum = acumula(pts), perto = (q) => { let m = 1e18, i = 0; pts.forEach((p, k) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if(d < m){ m = d; i = k; } }); return { i, d: m }; };
+  const a = perto(contorno[0]), b = perto(contorno[contorno.length - 1]); if(a.d > tol || b.d > tol || b.i <= a.i) return null;
+  const novo = [...pts.slice(0, a.i), ...contorno.map(p => p.slice()), ...pts.slice(b.i + 1)], cn = acumula(novo), s0 = cum[a.i], s1 = cum[b.i];
+  return { pts: novo, s0, s1, ds: (cn[cn.length - 1] - cum[cum.length - 1]) };
+}
+
 export function criarEstrada(M){
   const { cen } = M, E = cen.estac, { terraPoli, emPoli } = cen.campo;
   const S = { fator: C.compressao, pts: [], cum: [0], len: 0, kml: null, nome: C.nome, sFora: 0, lift: [], turf: [] }, ouvintes = [];
@@ -69,7 +81,8 @@ export function criarEstrada(M){
     const head = chaikin(comp.slice(0, ic + 1), 1), tail = chaikin(comp.slice(ic), 2);
     let tl = relaxa(reamostra(tail, C.passoM * U), C.raioMinM * U); tl = relaxa(reamostra(tl, C.passoM * U), C.raioMinM * U);
     const hd = relaxa(reamostra(head, C.passoM * U), C.raioMinM * U * .8, 200); S.pts = [...hd.slice(0, -1), ...tl]; S.cum = acumula(S.pts); S.len = S.cum[S.cum.length - 1];
-    S.escC = S.len / (S.cC || 1); S.sFora = S.len; for(let i = 0; i < S.pts.length; i++) if(!emPoli(terraPoli, S.pts[i][0], S.pts[i][1])){ S.sFora = S.cum[i]; break; }
+    S.escC = S.len / (S.cC || 1); S.base = { pts: S.pts, cum: S.cum }; S.volta = encaixaContorno(S.pts, ROTA_VERTICE); if(S.volta){ S.pts = S.volta.pts; S.cum = acumula(S.pts); S.len = S.cum[S.cum.length - 1]; }
+    S.sFora = S.len; for(let i = 0; i < S.pts.length; i++) if(!emPoli(terraPoli, S.pts[i][0], S.pts[i][1])){ S.sFora = S.cum[i]; break; }
     /* aterro: onde a pista passa perto de uma turfeira/banhado do KML */
     const turfs = ((M.kml && M.kml.S.poligonos) || []).filter(p => p.tipo === "banhado"), lift = [], A = C.aterro.alturaU || C.aterro.alturaM * U;
     S.turf = S.pts.map(p => { let d = 1e9; for(const o of turfs){ const bb = o.bb || (o.bb = bbox(o.pts)); if(p[0] < bb[0] - 400 || p[0] > bb[1] + 400 || p[1] < bb[2] - 400 || p[1] > bb[3] + 400) continue; d = Math.min(d, dentroPoli(o.pts, p[0], p[1]) ? 0 : distPoli(o.pts, p[0], p[1])); } return d; });
@@ -81,30 +94,40 @@ export function criarEstrada(M){
   /* ---------- elevação real ao longo da rota (comprimida junto) ---------- */
   const fator = () => S.fator;
   /* s comprimido → s real (mapa por partes entre o comprimento comprimido e o real; o perfil de subidas/descidas é preservado, só mais curto nos trechos rurais) */
-  const sReal = (sc) => { const C2 = S.mapC, R2 = S.mapR; if(!C2 || C2.length < 2) return sc; const x = Math.max(0, Math.min(S.cC, sc / (S.escC || 1))); let lo = 0, hi = C2.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(C2[m] <= x) lo = m; else hi = m; } const d = C2[hi] - C2[lo] || 1; return R2[lo] + (R2[hi] - R2[lo]) * (x - C2[lo]) / d; };
+  /* comprimento na rota com o contorno do vértice ↔ na rota de antes dele (o mapa para o KML é o de antes) */
+  const semVolta = (s) => { const v = S.volta; if(!v || s <= v.s0) return s; const f = v.s1 + v.ds; return s >= f ? s - v.ds : v.s0 + (s - v.s0) * (v.s1 - v.s0) / (f - v.s0); };
+  const comVolta = (s) => { const v = S.volta; if(!v || s <= v.s0) return s; return s >= v.s1 ? s + v.ds : v.s0 + (s - v.s0) * (v.s1 + v.ds - v.s0) / (v.s1 - v.s0); };
+  const sReal = (sc) => { sc = semVolta(sc); const C2 = S.mapC, R2 = S.mapR; if(!C2 || C2.length < 2) return sc; const x = Math.max(0, Math.min(S.cC, sc / (S.escC || 1))); let lo = 0, hi = C2.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(C2[m] <= x) lo = m; else hi = m; } const d = C2[hi] - C2[lo] || 1; return R2[lo] + (R2[hi] - R2[lo]) * (x - C2[lo]) / d; };
   /** inverso: s real (comprimento ao longo da rota do KML) → s comprimido */
-  const sComp = (sr) => { const C2 = S.mapC, R2 = S.mapR; if(!R2 || R2.length < 2) return sr; const x = Math.max(0, Math.min(R2[R2.length - 1], sr)); let lo = 0, hi = R2.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(R2[m] <= x) lo = m; else hi = m; } const d = R2[hi] - R2[lo] || 1; return (C2[lo] + (C2[hi] - C2[lo]) * (x - R2[lo]) / d) * (S.escC || 1); };
+  const sComp = (sr) => comVolta(sCompBase(sr)), sCompBase = (sr) => { const C2 = S.mapC, R2 = S.mapR; if(!R2 || R2.length < 2) return sr; const x = Math.max(0, Math.min(R2[R2.length - 1], sr)); let lo = 0, hi = R2.length - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(R2[m] <= x) lo = m; else hi = m; } const d = R2[hi] - R2[lo] || 1; return (C2[lo] + (C2[hi] - C2[lo]) * (x - R2[lo]) / d) * (S.escC || 1); };
   function realPos(sc){
     const L = S.L, cum = S.cumR; let s = Math.max(0, Math.min(S.realLen, sReal(sc))), i = 0; while(i < L.length - 2 && cum[i + 1] < s) i++;
     const l = cum[i + 1] - cum[i] || 1, t = (s - cum[i]) / l; return { x: L[i][0] + (L[i + 1][0] - L[i][0]) * t, z: L[i][1] + (L[i + 1][1] - L[i][1]) * t, tx: (L[i + 1][0] - L[i][0]) / l, tz: (L[i + 1][1] - L[i][1]) / l };
   }
   const dem = () => (M.dem && M.dem.pronto ? M.dem : null);
   const escV = () => U * CD.escalaVertical;
+  /* área em escala real (janela do Fortaleza): o chão é o planalto do DEM no próprio lugar. Fora dela a estrada encurtada lê o DEM do ponto real do KML; a troca é gradual, a partir da beirada. */
+  const J0 = () => cen.campo.janelas[0], foraJ = (x, z) => { const b = J0(); return Math.hypot(Math.max(b[0] - x, 0, x - b[1]), Math.max(b[2] - z, 0, z - b[3])); };
+  const naArea = (x, z) => foraJ(x, z) === 0;
+  const alturaLocal = (x, z, d = foraJ(x, z)) => { const p = cen.campo.planaltoBorda(x, z); if(d <= 0) return p; const k = sst(0, 600, d); return p * (1 - k) + (k > 0 ? (dem().altReal(x, z) - S.altRef) * escV() : 0) * k; };
+  const TROCA = 2600;                                                                              // u além da beirada em que a estrada encurtada volta a mandar no terreno
   function calcPerfil(){
     S.hc = null; const D = dem(); if(!D || !S.pts.length) return;
     const n = S.pts.length, raw = S.pts.map((p, i) => { const r = realPos(S.cum[i]); return D.altReal(r.x, r.z); });
-    let iF = 0; while(iF < n - 1 && pesoDem(S.pts[iF][0], S.pts[iF][1]) < .5) iF++; S.altRef = raw[iF];                  // referência: onde o relevo real passa a valer pela metade
-    const h = raw.map(v => (v - S.altRef) * escV());
+    const B = S.base; let iF = 0; while(iF < B.pts.length - 1 && pesoDem(B.pts[iF][0], B.pts[iF][1]) < .5) iF++; { const r = realPos(comVolta(B.cum[iF])); S.altRef = D.altReal(r.x, r.z); }      // sempre medido na rota de antes do contorno: as cotas do mapa inteiro partem daqui
+                    // referência: onde o relevo real passa a valer pela metade
+    const kFora = S.pts.map(p => sst(0, TROCA, foraJ(p[0], p[1])));
+    const h = raw.map((v, i) => { const e = (v - S.altRef) * escV(); return kFora[i] >= 1 ? e : e * kFora[i] + alturaLocal(S.pts[i][0], S.pts[i][1]) * (1 - kFora[i]); });
     for(let k = 0; k < 3; k++) for(let i = 1; i < n - 1; i++) h[i] = (h[i - 1] + h[i] + h[i + 1]) / 3;      // alisa o ruído do DEM
-    const g = CD.inclinacaoMaxPct / 100, passo = C.passoM * U * g;                                                // inclinação máxima da pista: cortes e aterros leves
-    for(let i = 1; i < n; i++) h[i] = Math.max(h[i - 1] - passo, Math.min(h[i - 1] + passo, h[i]));
-    for(let i = n - 2; i >= 0; i--) h[i] = Math.max(h[i + 1] - passo, Math.min(h[i + 1] + passo, h[i]));
-    const e = h.map((v, i) => v * pesoDem(S.pts[i][0], S.pts[i][1]));                                              // altura efetiva do eixo (já com o peso do platô)
-    for(let i = 1; i < n; i++) e[i] = Math.max(e[i - 1] - passo, Math.min(e[i - 1] + passo, e[i]));
+    const g = CD.inclinacaoMaxPct / 100, passo = C.passoM * U * g, pMax = S.pts.map((p, i) => (i ? S.cum[i] - S.cum[i - 1] : C.passoM * U) * (kFora[i] < 1 ? VERTICE.inclinacaoMaxPct / 100 : g));                                                // inclinação máxima da pista: cortes e aterros leves
+    for(let i = 1; i < n; i++) h[i] = Math.max(h[i - 1] - pMax[i], Math.min(h[i - 1] + pMax[i], h[i]));
+    for(let i = n - 2; i >= 0; i--) h[i] = Math.max(h[i + 1] - pMax[i + 1], Math.min(h[i + 1] + pMax[i + 1], h[i]));
+    const e = h.map((v, i) => kFora[i] < 1 ? v : v * pesoDem(S.pts[i][0], S.pts[i][1]));                                              // altura efetiva do eixo (já com o peso do platô)
+    for(let i = 1; i < n; i++) e[i] = Math.max(e[i - 1] - pMax[i], Math.min(e[i - 1] + pMax[i], e[i]));
     /* trechos urbanos (cidade, complexo da Vila Oswaldo Kroeff…): a pista se funde ao terreno urbano (o DEM lá é lido em escala real, na estrada ele é lido comprimido) */
     if(M.cidade && M.zonas && M.zonas.urbano.length){ let tocou = false; for(let i = 0; i < n; i++){ const wr = M.cidade.peso(S.pts[i][0], S.pts[i][1]); if(wr > 0){ e[i] = e[i] * (1 - wr) + M.cidade.elevBruta(S.pts[i][0], S.pts[i][1]) * wr; tocou = true; } }
       if(tocou) for(let i = 1; i < n; i++) e[i] = Math.max(e[i - 1] - passo * 1.6, Math.min(e[i - 1] + passo * 1.6, e[i])); }
-    for(let i = n - 2; i >= 0; i--) e[i] = Math.max(e[i + 1] - passo, Math.min(e[i + 1] + passo, e[i]));
+    for(let i = n - 2; i >= 0; i--) e[i] = Math.max(e[i + 1] - pMax[i + 1], Math.min(e[i + 1] + pMax[i + 1], e[i]));
     S.hc = h; S.hcEf = e; S.dh = e.map((v, i) => v - (raw[i] - S.altRef) * escV());                       // quanto o eixo da pista difere do DEM cru (cortes e aterros)
   }
   const hcEm = (q) => S.hcEf[q.i] + (S.hcEf[q.i + 1] - S.hcEf[q.i]) * q.t;
@@ -139,8 +162,10 @@ export function criarEstrada(M){
   const onda = (x, z) => ((vn(x / 1100, z / 1100, 3) - .5) * 2 + (vn(x / 330, z / 330, 5) - .5) * .7) * C.ondulacaoM * U * .35;
   function rel(x, z){
     const q = proximo(x, z); if(!q) return 0; let w = pesoDem(x, z); if(w <= 0) return 0;                                              // dentro do platô desenhado à mão: o terreno existente manda
-    const fe = sst(CW, CW + BORDA, q.d); let v;
-    if(S.hc){ const rp = realPos(q.s), lat = q.lado * q.d, D = dem(), hp = (D.altReal(rp.x - rp.tz * lat, rp.z + rp.tx * lat) - S.altRef) * escV(), wb = sst(BED, BED + CD.suavizaPistaU, q.d); v = (hcEm(q) * (1 - wb) + (hp + fino(x, z) * sst(BED + 20, BED + 90, q.d)) * w * wb) * (1 - fe) - C.quedaU * fe; w = 1; }
+    const dJ = foraJ(x, z), valeta = (d) => { const dv = d - (BED + .2 * U), vl = C.valetaLarguraM * U; return dv > 0 && dv < vl ? C.valetaProfM * U * Math.sin(Math.PI * dv / vl) : 0; };
+    if(dJ === 0){ if(!S.hc || q.d > BED + CD.suavizaPistaU) return 0; const b = cen.campo.planaltoBorda(x, z); return ((hcEm(q) - b) * (1 - sst(BED, BED + CD.suavizaPistaU, q.d)) - valeta(q.d)) * Math.min(1, w * 6); }      // corte e aterro só junto da pista
+    const kJ = sst(0, TROCA, dJ), fe = sst(CW, CW + BORDA, q.d) * kJ; let v;
+    if(S.hc){ const rp = realPos(q.s), lat = q.lado * q.d, D = dem(), hc = kJ > 0 ? (D.altReal(rp.x - rp.tz * lat, rp.z + rp.tx * lat) - S.altRef) * escV() : 0, hp = kJ >= 1 ? hc : hc * kJ + alturaLocal(x, z, dJ) * (1 - kJ), wb = sst(BED, BED + CD.suavizaPistaU, q.d); v = (hcEm(q) * (1 - wb) + (hp + fino(x, z) * sst(BED + 20, BED + 90, q.d)) * w * wb) * (1 - fe) - C.quedaU * fe; w = 1; }
     else v = onda(x, z) * (1 - fe) - C.quedaU * fe;
     const dv = q.d - (BED + .2 * U), vl = C.valetaLarguraM * U; if(dv > 0 && dv < vl) v -= C.valetaProfM * U * Math.sin(Math.PI * dv / vl) * (1 - fe);
     return v * w;
@@ -199,6 +224,6 @@ export function criarEstrada(M){
   /** posição no jogo (comprimida) do ponto da rota do KML a `sr` u do começo (comprimento real) */
   const jogoEm = (sr) => amostra(sComp(sr + (S.off || 0)));
   const reversa = () => ({ len: S.len, amostra: (s) => { const q = amostra(S.len - s); return { x: q.x, z: q.z, tx: -q.tx, tz: -q.tz }; } });
-  return { define, amostra, reversa, setFator, aplicaDEM, pesoDem, realPos, sReal, sComp, jogoEm, hcEm, proximo, ocupa, dist, rel, onda, limite, perfil, liftEm, plato, aoMudar: (f) => ouvintes.push(f), S, W, BED, CW, BORDA, TALUDE,
+  return { define, amostra, reversa, setFator, aplicaDEM, pesoDem, realPos, sReal, sComp, jogoEm, hcEm, proximo, naArea, ocupa, dist, rel, onda, limite, perfil, liftEm, plato, aoMudar: (f) => ouvintes.push(f), S, W, BED, CW, BORDA, TALUDE,
     get fator(){ return S.fator; }, get pts(){ return S.pts; }, get cum(){ return S.cum; }, get len(){ return S.len; }, get malha(){ return malha; }, get realLen(){ return S.realLen; }, provisoria };
 }

@@ -3,8 +3,8 @@ import {GEOMETRIAS_FLORESTA} from '../veg/arvores.js';
 import {U} from '../config.js';
 import {BORDAS_ITAIMBEZINHO} from '../dados/bordas-itaimbezinho.js';
 import {latLonParaMundo} from '../resgate/kml.js';
-import {prepararGradeCampo,cochilhaCampo,biomaCampo,hashCampo,ruidoCampo,suaviza} from './campos-perfil.js';
-const TAM=384*U,PASSO=24*U,CORES={campo:[.30,.40,.17],floresta:[.15,.27,.12],banhado:[.16,.29,.20],turfeira:[.29,.30,.15]};
+import {prepararGradeCampo,cochilhaCampo,biomaCampo,hashCampo,ruidoCampo,suaviza,CORES_CAMPO,COR_MATA} from './campos-perfil.js';
+const TAM=384*U,PASSO=24*U,CORES=CORES_CAMPO;
 export function criarCampos(M){
  const g=new Group();g.name='campos-banhados-turfeiras';M.cen.grupo.add(g);const S={vivos:new Map(),fila:[],t:0},orig={chao:M.cen.chao,relevo:M.cen.relevo,limite:M.cen.extraChao.limite};let materiais=null,geometrias=null,distante=null,preparandoDistante=null;
  const leves = !!M.H.desempenho?.leve;
@@ -104,14 +104,15 @@ export function criarCampos(M){
   // O fundo cobre também a área próxima enquanto os blocos detalhados são preparados.
  }
  /* vegetação por altitude: o campo é do planalto; abaixo de ~900 m a encosta é toda mata fechada, na cor do vale do Fortaleza */
- const MATA=[.085,.16,.075];
+ const MATA=COR_MATA;
  function corAltitude(c,y){const m=M.estrada.S.altRef+(y-M.cen.campo.chao)/U,k=1-suaviza((m-780)/150);return k<=0?c:c.map((v,i)=>v+(MATA[i]-v)*k);}
  /* SAIA DA JANELA DO FORTALEZA: a malha distante é larga (500 u) e não encosta na janela; esta faixa fina fecha o vão, logo abaixo dos campos detalhados */
  let saia=null;
  function montaSaia(){const J=M.cen.campo.janelas;if(saia||!J||!M.dem?.pronto||!Number.isFinite(M.estrada.S.altRef))return;const E=J[1],N=J[0],L=1100,p=100,pos=[],cor=[],idx=[];
-  const faixa=(x0,x1,z0,z1)=>{const nx=Math.round((x1-x0)/p),nz=Math.round((z1-z0)/p),o=pos.length/3;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*p,z=z0+j*p,d=distParque(x,z);const pista=x<400&&!!M.estrada.proximo(x,z),y=analitica(x,z,Math.max(1e-6,pista?peso(x,z):suaviza(d/(180*U))))-(pista?26:Math.min(9,d*.03));pos.push(x,y,z);const c=corAltitude(CORES[biomaCampo(x,z)],y);cor.push(c[0],c[1],c[2]);}
+  /* a fileira encostada na janela entra 4 u por baixo do planalto: sem fresta na emenda */
+  const faixa=(x0,x1,z0,z1)=>{const nx=Math.round((x1-x0)/p),nz=Math.round((z1-z0)/p),o=pos.length/3;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+i*p,z=z0+j*p,d=distParque(x,z);const pista=x<400&&!!M.estrada.proximo(x,z),y=analitica(x,z,Math.max(1e-6,pista?peso(x,z):suaviza(d/(180*U))))-(pista?26:Math.min(9,d*.03));if(d===0)pos.push(x===N[0]?x+4:x,y-.35,z===N[2]?z+4:z===N[3]&&x<=E[0]?z-4:z);else pos.push(x,y,z);const c=corAltitude(CORES[biomaCampo(x,z)],y);cor.push(c[0],c[1],c[2]);}
    const w=nx+1;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=o+j*w+i;idx.push(a,a+w,a+1,a+1,a+w,a+w+1);}};
-  faixa(E[1],E[1]+L,N[2]-L,E[3]+L);faixa(400,E[1],E[3],E[3]+L);faixa(-5200,E[1],N[2]-L,N[2]);faixa(-12600,400,N[3],N[3]+L);faixa(N[0]-L,N[0],-11000,N[3]+L);
+  faixa(E[1],E[1]+L,N[2]-L,E[3]+L);faixa(400,E[1],E[3],E[3]+L);faixa(N[0],E[1],N[2]-L,N[2]);faixa(N[0],E[0],N[3],N[3]+L);faixa(E[0],400,E[3],E[3]+L);faixa(E[0]-L,E[0],N[3]+L,E[3]+L);faixa(N[0]-L,N[0],N[2]-L,N[3]+L);
   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(pos,3));geo.setAttribute('color',new Float32BufferAttribute(cor,3));geo.setIndex(idx);geo.computeVertexNormals();materiaisComuns();saia=new Mesh(geo,materiais.solo);saia.name='fortaleza-saia';saia.renderOrder=3;g.add(saia);}
  function descarta(a){a.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();});a.removeFromParent();}
  function remove(k,a){descarta(a);S.vivos.delete(k);}

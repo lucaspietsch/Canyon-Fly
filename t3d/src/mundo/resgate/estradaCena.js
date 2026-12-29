@@ -1,6 +1,7 @@
 import { Group, Mesh, InstancedMesh, BufferGeometry, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, BoxGeometry, CylinderGeometry, LineSegments, LineBasicMaterial, Matrix4, Quaternion, Vector3, Euler, Color, DynamicDrawUsage } from "three";
 import { canvasTex, placaLegivel, texPlacaHD } from "../../lib.js";
 import { U, ESTRADA as C } from "../config.js";
+import { VERTICE } from "../../visual-config.js";
 
 /* ============================================================================================================
    CENÁRIO DA ESTRADA PARA A CIDADE — blocos (chunks) carregados por proximidade do jogador e descartados quando ele se afasta:
@@ -31,10 +32,12 @@ export function criarCenaEstrada(M){
   function criaChunk(k){
     const g = new Group(), s0 = k * CH, s1 = Math.min(EST.len, s0 + CH); if(s1 <= s0) return null;
     /* terreno do corredor */
+    let naArea = 0;                                                                                       // linhas do bloco já cobertas pela faixa moldada da área do Fortaleza
     const LAT = [-1, -.82, -.6, -.4, -.25, -.14, -.07, 0, .07, .14, .25, .4, .6, .82, 1].map(f => f * (EST.CW + EST.BORDA)), nl = LAT.length, nr = Math.max(2, Math.ceil((s1 - s0) / 40)), pos = [], col = [], uv = [], idx = [];
     for(let r = 0; r <= nr; r++){ const q = EST.amostra(s0 + (s1 - s0) * r / nr), nx = -q.tz, nz = q.tx;
-      for(let c = 0; c < nl; c++){ const x = q.x + nx * LAT[c], z = q.z + nz * LAT[c], y = cen.relevo(x, z); pos.push(x, y - .02, z); const t = vn(x / 140, z / 140, 3), t2 = vn(x / 30, z / 30, 9); const k2 = .78 + .3 * t + .1 * t2; col.push(k2 * .95, k2, k2 * .8); uv.push(x / 150, z / 150); }
-      if(r) for(let c = 0; c < nl - 1; c++){ const a = (r - 1) * nl + c, b = a + 1, d = r * nl + c, e = d + 1; idx.push(a, b, d, b, e, d); } }
+      for(let c = 0; c < nl; c++){ const x = q.x + nx * LAT[c], z = q.z + nz * LAT[c], y = cen.relevo(x, z) - (EST.naArea(x, z) && !cen.campo.emPoli(cen.campo.terraPoli, x, z) ? 8 : 0); pos.push(x, y - .02, z); const t = vn(x / 140, z / 140, 3), t2 = vn(x / 30, z / 30, 9); const k2 = .78 + .3 * t + .1 * t2; col.push(k2 * .95, k2, k2 * .8); uv.push(x / 150, z / 150); }
+      naArea = EST.naArea(q.x - q.tx * 900, q.z - q.tz * 900) && EST.naArea(q.x + q.tx * 900, q.z + q.tz * 900) && EST.naArea(q.x + nx * 700, q.z + nz * 700) && EST.naArea(q.x - nx * 700, q.z - nz * 700) && !cen.campo.emPoli(cen.campo.terraPoli, q.x, q.z);
+      if(r && !naArea) for(let c = 0; c < nl - 1; c++){ const a = (r - 1) * nl + c, b = a + 1, d = r * nl + c, e = d + 1; idx.push(a, b, d, b, e, d); } }
     const geo = new BufferGeometry(); geo.setAttribute("position", new Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new Float32BufferAttribute(col, 3)); geo.setAttribute("uv", new Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const terr = new Mesh(geo, matCampo); terr.receiveShadow = true; terr.frustumCulled = true; g.add(terr);
     /* cercas */
@@ -75,6 +78,19 @@ export function criarCenaEstrada(M){
     void lift; void s; return g;
   }
 
+  /* ---------- faixa moldada da estrada na área em escala real: cobre o vão aberto no planalto (cenario.js), com a mesma cor e o mesmo relevo ---------- */
+  let faixa = null;
+  function montaFaixa(){
+    if(faixa){ faixa.removeFromParent(); faixa.geometry.dispose(); faixa.material.dispose(); faixa = null; } if(!EST.S.volta || !EST.S.hc) return;
+    const V = VERTICE, b = EST.BED, F = V.faixaU, LAT = [F, 170, 120, b + 70, 50, 30, b + 6, b + 3, b, b * .5], L = [...LAT.map(v => -v), 0, ...LAT.reverse()], nl = L.length, pos = [], cor = [], idx = [], n = Math.ceil(EST.len / V.passoFaixaU); let ant = false, k = 0;
+    for(let i = 0; i <= n; i++){ const q = EST.amostra(Math.min(EST.len, i * V.passoFaixaU)), sul = cen.campo.emPoli(cen.campo.terraPoli, q.x, q.z), ok = EST.naArea(q.x, q.z) && !sul; if(!ok){ if(ant && !EST.naArea(q.x, q.z)) break; ant = false; continue; }
+      for(const c of L){ const x = q.x - q.tz * c, z = q.z + q.tx * c, y = cen.relevo(x, z); pos.push(x, y + .02, z); cor.push(...cen.campo.corPlanalto(x, z, y - cen.campo.chao)); }
+      if(ant) for(let c = 0; c < nl - 1; c++){ const a = (k - 1) * nl + c, d = k * nl + c; idx.push(a, a + 1, d, a + 1, d + 1, d); } ant = true; k++; }
+    const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("color", new Float32BufferAttribute(cor, 3)); ge.setIndex(idx); ge.computeVertexNormals();
+    faixa = new Mesh(ge, Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { userData: { terreno: "solo" } }));
+    faixa.name = "estrada-faixa-fortaleza"; faixa.userData.pisoCaminhavel = true; faixa.receiveShadow = true; faixa.renderOrder = 1; cen.grupo.add(faixa);
+  }
+
   /* ---------- carrega/descarrega por proximidade ---------- */
   function atualiza(J){
     if(!J || !EST.len) return; const nk = Math.ceil(EST.len / CH);
@@ -111,7 +127,7 @@ export function criarCenaEstrada(M){
   }
 
   /* ---------- ciclo de vida ---------- */
-  function refaz(){ limpa(); criaPlaca(); geraCapoes(); if(M.vegetacao && M.vegetacao.regenera) M.vegetacao.regenera(); if(M.horizonte && M.horizonte.recalcula) M.horizonte.recalcula(); }
+  function refaz(){ limpa(); montaFaixa(); criaPlaca(); geraCapoes(); if(M.vegetacao && M.vegetacao.regenera) M.vegetacao.regenera(); if(M.horizonte && M.horizonte.recalcula) M.horizonte.recalcula(); }
   EST.aoMudar(refaz);
   function tick(dt, J){ S.tt += dt; if(!J) return; S.ultJ = J; if(S.tt > .5 || chunks.size === 0){ S.tt = 0; atualiza(J); } }
   void Color; void DynamicDrawUsage;

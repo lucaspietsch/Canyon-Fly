@@ -202,7 +202,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.corte = criarCorteDistancia(M); M.registra(M.corte);                                            // Etapa 2: objetos pequenos e distantes deixam de ser desenhados (por qualidade, altitude e Mach 3)
   M.luzCinema = criarLuzCinema(M, luzes); M.registra(M.luzCinema);                                 // Visual 1: tone mapping, luz do céu (IBL), sombras em cascata e detalhe PBR (valores em visual-config.js)
   M.viagem = criarViagem(M); M.registra({ tecla: (e) => M.viagem.tecla(e), info: () => M.viagem.info(), desliga: () => M.viagem.desliga() });
-  M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); cen.atualizaVale?.(M.estrada); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
+  M.dem = criarDEM(M); M.dem.aoCarregar(() => { M.cidade.refaz(); M.estrada.aplicaDEM(); M.cidade.refaz(); M.lugares.refaz(); }); M.dem.aoCarregar(relatorioTirolesa);                  // (a cidade zera o cache dos platôs antes de a pista ser refeita)
   try{ M.kml.carrega([KML_VEGETACAO, KML_DETALHES, KML_CIDADE, KML_PRAIA_GRANDE, KML_JACINTO_MACHADO, KML_JAQUIRANA]); }catch(e){ console.warn("KML padrão:", e); }
   /* Etapa 1 (paredões): malha própria de basalto nas bordas (Fortaleza aqui; Itaimbezinho quando as bordas do KML ficam prontas) */
   M.paredoesBasalto=criarParedoesBasalto(M);M.registra(M.paredoesBasalto);

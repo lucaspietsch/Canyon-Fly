@@ -1,4 +1,6 @@
 export const U_CAMPO=2.94;
+// Cores dos campos (lineares) e da mata das encostas, compartilhadas por todas as malhas de campo.
+export const CORES_CAMPO={campo:[.30,.40,.17],floresta:[.15,.27,.12],banhado:[.16,.29,.20],turfeira:[.29,.30,.15]},COR_MATA=[.085,.16,.075];
 const lerp=(a,b,t)=>a+(b-a)*t;
 export const suaviza=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 export const hashCampo=(x,z,seed=0)=>{let h=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(seed,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};

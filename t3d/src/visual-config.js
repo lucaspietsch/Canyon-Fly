@@ -170,6 +170,20 @@ export const PAREDOES = {
   sombras: true              // os trechos próximos projetam sombra
 };
 
+/* ---------------- VÉRTICE DO FORTALEZA: campo de altitude em volta do cânion e faixa da estrada ---------------- */
+export const VERTICE = {
+  capimParque: [.215, .165, .085],     // capim claro do planalto do parque (cor média da textura), para emendar com o campo verde
+  manchas: .42,beiraU: 1500,           // força das manchas de banhado e turfeira no meio do campo (na beira da área chega a 1, como nos campos vizinhos)
+  corSeca: [.33, .31, .14], capimSeco: 1,     // toque de capim seco, em manchas largas
+  transicaoParqueU: 900,               // u a partir do planalto do parque até o campo ficar todo verde
+  transicaoLeste: [-4500, -1500],      // x do jogo: a leste do segundo valor a vista do lançamento continua com o capim claro já aprovado
+  quedaU: 14,                          // u entre a borda e a lâmina das cascatas (passa por fora das saliências da rocha)
+  vaoPistaU: 130, faixaU: 240,         // sob a estrada o planalto abre este vão; a faixa moldada (mais larga) cobre e se apoia nas bordas
+  passoFaixaU: 22,                     // detalhe da faixa ao longo da estrada
+  inclinacaoMaxPct: 12,                // rampa máxima da estrada na área em escala real
+  capoes: { passoU: 540, chanceMata: .85, chanceCampo: .26, raioM: [22, 62], xMax: -4000 }     // capões de mata: malha de sorteio, chance por tipo de campo, tamanho
+};
+
 /* ---------------- ETAPA 2: RIO DO CÂNION ----------------
    O caminho vem da drenagem calculada no DEM (dados/drenagem-itaimbezinho.js). Aqui ficam só as medidas do desenho. */
 export const RIO = {
