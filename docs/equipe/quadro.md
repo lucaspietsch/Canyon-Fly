@@ -68,3 +68,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 22 modo de teste: ENTREGUE (`9606a23` + `61528fb`), 18 roteiros, 14 passam. Aguarda o Supervisor. Lista de erros em `docs/equipe/erros/` nessa branch.
 - 23 (2º Corretor, branch `equipe/23-erros-graves`, sobre a do 22): E1 vida NaN do Lobisomem, E2 Esc sem volta, E3 Viajar não fecha com toque. Empréstimos: `lendas/chefoes.js`, `andar.js`, `viagem.js`.
 - Para depois: E4 pouso fora do limite (conferir após integrar o vértice), E5 cidade escura (06), E6 e E7 HUD (21), E8 pernas piscando no recebimento (12 e 22), placa com marca real na plataforma (05).
+- 08 rosto `227b09f`: REPROVADO 1x (realismo 7, fidelidade 7, animação 5, desempenho 9, erros 5). Crânio cortado ao vestir a armadura, mosca isolada, sobrancelha em mancha, dentes de cima, bigode no sorriso. De volta ao 08.
+- Tirolesa: o macacão azul é o cliente atendido, já era assim. Pit descendo seria tarefa nova; perguntar ao Lucas.
+- 22 modo de teste: em avaliação.
