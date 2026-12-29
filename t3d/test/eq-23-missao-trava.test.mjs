@@ -15,7 +15,7 @@ function base(inicial){
  const ciclo={relogio:R,estado:{get moonFrac(){return R.lua;}},hora:()=>R.h,diaJogo:()=>R.dia,diaSemana:()=>(R.dia+2)%7,emSalto:()=>R.salto,horaTexto:()=>'',
   ajustaHora(h){R.h=h;},pulaHoras(d){R.h+=d;while(R.h>=24){R.h-=24;R.dia++;}},luaCheia(){R.lua=1;},
   tick(dt){if(!R.pausa)ciclo.pulaHoras(dt*R.mult/GAME_TIME_CONFIG.realSecondsPerGameHour);}};
- const M={ciclo,jogador:()=>J,terminal:{msg(){}},ctx:{mostraAviso:t=>avisos.push(t),teleporta(x,z){J.x=x;J.z=z;}},viagem:{todos:()=>[]},lugares:{epoca:()=>'1950'},personagens:{ativo:'pit'},cen:{colisores:[]}};
+ const M={ciclo,jogador:()=>J,terminal:{msg(){}},ctx:{mostraAviso:t=>avisos.push(t),teleporta(x,z){J.x=x;J.z=z;}},viagem:{todos:()=>[]},lugares:{ano:'1950',epoca:()=>M.lugares.ano},personagens:{ativo:'pit'},cen:{colisores:[]}};
  return {M,J,avisos,ciclo,le:()=>JSON.parse(dados),novo:()=>(M.missoes=criarMissoes(M))};
 }
 
@@ -28,7 +28,7 @@ async function jogaLobo({velMS,parede=0,durante,cancelaEm}){
  try{
   const F=base(),{M,J,ciclo}=F;M.ui=dom();const Q=F.novo();
   const lugar={roda:{x:0,z:0},capela:{x:37*U,z:0},olaria:{x:0,z:1117*U}},chefes={atual:null,S:{ultimo:null},termina(){chefes.atual=null;},
-   inicia(id,p,op){if(!op.forca&&!podeAparecer(lobisomem,{hora:ciclo.hora(),lua:ciclo.estado.moonFrac,semana:ciclo.diaSemana(),epoca:'1950'}))return false;chefes.atual={id};return true;}};
+   inicia(id,p,op){if(!op.forca&&!podeAparecer(lobisomem,{hora:ciclo.hora(),lua:ciclo.estado.moonFrac,semana:ciclo.diaSemana(),epoca:M.lugares.epoca()}))return false;chefes.atual={id};return true;}};
   const L={efeitos:[],temporarios:new Set(),fogos:[],save:{itens:{}},salva(){},chao:()=>0,distancia:dist,local:id=>({...lugar[id]}),chefes,trilha:()=>({visible:true,traverse(){},removeFromParent(){}}),
    livre:p=>parede&&dist(p,lugar.capela)<parede?{x:lugar.capela.x-(parede+1)*U,z:lugar.capela.z}:p,
    esperaNoite(){for(let i=0;i<7&&ciclo.diaSemana()!==5;i++)ciclo.pulaHoras(24);ciclo.luaCheia();ciclo.ajustaHora(0);}};
@@ -38,11 +38,13 @@ async function jogaLobo({velMS,parede=0,durante,cancelaEm}){
    assert.ok(Q.inicia(comCena.id,{forca:true}));assert.equal(ciclo.relogio.pausa,false);await ate(Q);assert.ok(Q.S.painel);
    for(let i=0;i<5;i++){mock.timers.tick(200);await vira();}Q.S.painel.filhos[0].filhos.find(f=>f.onclick).onclick();await vira();
    return {pausa:ciclo.relogio.pausa,mult:ciclo.relogio.mult,efeitos:L.efeitos.length,ativa:Q.ativa.id};};
+  /* n quadros com o jogador parado; conta os erros que cada efeito lançaria no laço do jogo */
+  const passa=async n=>{let erros=0;for(let i=0;i<n;i++){ciclo.tick(dt);for(const f of L.efeitos.slice())try{f(dt,J);}catch(_){erros++;}mock.timers.tick(100);await vira();}return erros;};
   const dt=.1;let t=0,caminho=0,recuos=0;const ajusta=ciclo.ajustaHora;ciclo.ajustaHora=h=>{if(caminho)recuos++;ajusta(h);};
   for(;t<900&&!chefes.atual&&Q.ativa;t+=dt){
    const botao=Q.S.painel?.filhos[0]?.filhos.find(f=>f.onclick);
    if(botao)botao.onclick();
-   else{const a=Q.alvoPos();if(a){const d=dist(a,J),k=Math.min(1,velMS*dt/(d||1)),n={x:J.x+(a.x-J.x)*k,z:J.z+(a.z-J.z)*k};if(!parede||dist(n,lugar.capela)>=parede)Object.assign(J,n);if(dist(a,lugar.olaria)<1&&d>16){caminho+=dt;durante?.(ciclo,caminho);if(cancelaEm&&caminho>=cancelaEm){assert.equal(ciclo.relogio.pausa,true);return await cancelada();}}}Q.tecla({code:'KeyE',preventDefault(){}});}
+   else{const a=Q.alvoPos();if(a){const d=dist(a,J),k=Math.min(1,velMS*dt/(d||1)),n={x:J.x+(a.x-J.x)*k,z:J.z+(a.z-J.z)*k};if(!parede||dist(n,lugar.capela)>=parede)Object.assign(J,n);if(dist(a,lugar.olaria)<1&&d>16){caminho+=dt;await durante?.(ciclo,caminho,{M,L,Q,passa});if(cancelaEm&&caminho>=cancelaEm){assert.equal(ciclo.relogio.pausa,true);return await cancelada();}}}Q.tecla({code:'KeyE',preventDefault(){}});}
    ciclo.tick(dt);for(const f of L.efeitos.slice())f(dt,J);mock.timers.tick(100);await vira();
   }
   const r={luta:!!chefes.atual,ativa:Q.ativa?.id||null,caminho,hora:ciclo.hora(),semana:ciclo.diaSemana(),lua:ciclo.estado.moonFrac,avisos:F.avisos,recuos};
@@ -66,6 +68,30 @@ test('O lobo voltou: a tocha é entregue do lado de fora, porque a capela é mac
 test('Trocar de missão no trajeto solta o relógio na hora, sem deixá-lo parado para sempre',async()=>{
  assert.deepEqual(await jogaLobo({velMS:9.8,cancelaEm:5}),{pausa:false,mult:1,efeitos:0,ativa:comCena.id});
 });
+
+test('Fora de 1950 o relógio corre e aceita outra hora; na volta a noite espera de novo e a luta começa',async()=>{
+ let fez=false;const r=await jogaLobo({velMS:9.8,durante:async(c,t,{M,passa})=>{
+  if(fez||t<20)return;fez=true;assert.equal(c.relogio.pausa,true);
+  M.lugares.ano='2026';await passa(1);const h=c.hora();await passa(50);assert.ok(c.hora()-h>.1,'o relógio ficou parado no parque');
+  c.ajustaHora(12);await passa(50);assert.ok(c.hora()>12&&c.hora()<13,'pedir 12h devolveu à meia-noite');
+  M.lugares.ano='1950';await passa(3);assert.equal(c.relogio.pausa,true);assert.ok(c.hora()<1);
+ }});
+ assert.ok(fez);assert.ok(r.luta);assert.ok(r.hora<1);assert.equal(r.semana,5);assert.ok(r.relogioNaLuta>.1);
+});
+test('Uma pausa feita pelo próprio jogador fora de 1950 é respeitada',async()=>{
+ let fez=false;await jogaLobo({velMS:9.8,durante:async(c,t,{M,passa})=>{
+  if(fez||t<20)return;fez=true;M.lugares.ano='2026';await passa(1);c.relogio.pausa=true;await passa(5);assert.equal(c.relogio.pausa,true);c.relogio.pausa=false;M.lugares.ano='1950';
+ }});assert.ok(fez);
+});
+for(const [nome,acaba] of [['trocar por outra missão',Q=>Q.inicia(comCena.id,{forca:true})],['abandonar',Q=>Q.abandona()],['falhar',Q=>Q.falha('teste')]])
+ test('Ao '+nome+' no trajeto, nenhum quadro lança erro antes da limpeza',async()=>{
+  let erros=null;await jogaLobo({velMS:9.8,durante:async(c,t,{L,Q})=>{
+   if(erros!==null||t<5)return;for(const e of comCena.etapas)if(e.cena)Q.registraCena(e.cena,()=>new Promise(()=>{}));
+   acaba(Q);erros=0;for(let i=0;i<6;i++)for(const f of L.efeitos.slice())try{f(1/60,{x:0,z:0});}catch(_){erros++;}
+   assert.equal(c.relogio.pausa,false,'o relógio ficou preso');
+  }});
+  assert.equal(erros,0);
+ });
 
 /* ---------- diretor: erro em uma cena ---------- */
 async function calado(f){const erro=console.error;let n=0;console.error=()=>{n++;};try{await f();}finally{console.error=erro;}return n;}

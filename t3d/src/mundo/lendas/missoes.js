@@ -59,9 +59,16 @@ export function registrarCenasLendas(M,L){
  }
  const noiteCheia=()=>M.ciclo.diaSemana()===5&&M.ciclo.estado.moonFrac>=.95&&M.ciclo.hora()<1;
  // A meia-noite dura 30 s reais e o caminho a pé, cerca de dois minutos: a noite espera o jogador até a luta começar.
- // Se ele mexer no relógio no trajeto, volta a esperar a meia-noite de lua cheia.
+ // Se ele mexer no relógio no trajeto, volta a esperar a meia-noite de lua cheia. Só em 1950: fora dele o relógio
+ // corre normalmente e a espera recomeça na volta.
+ const em1950=()=>M.lugares.epoca()==='1950';
  function seguraNoite(X,R){
-   X.seguraHora(true);const fn=R.efeito(()=>{if(M.ciclo.emSalto())return;X.seguraHora(true);if(!noiteCheia())L.esperaNoite();});
+   const fn=R.efeito(()=>{
+     if(!X.vivo())return; // a missão acabou e a limpeza vem em até 100 ms
+     if(!em1950()){X.seguraHora(false);return;}
+     if(M.ciclo.emSalto())return;
+     X.seguraHora(true);if(!noiteCheia())L.esperaNoite();
+   });
    return ()=>{const i=L.efeitos.indexOf(fn);if(i>=0)L.efeitos.splice(i,1);X.seguraHora(false);};
  }
  async function batalha(X,id,p,op={}){
@@ -84,7 +91,7 @@ export function registrarCenasLendas(M,L){
    const rastros=R.add(L.trilha(B.capela,B.olaria));R.efeito(()=>{rastros.visible=M.ciclo.hora()<6||M.ciclo.hora()>=18;});
    await noite(X,R);const soltaNoite=seguraNoite(X,R);
    await R.ir(B.olaria,'Seguir as pegadas até a Floresta Sombria',16);
-   await X.esperaCond(noiteCheia,10);soltaNoite();
+   await X.esperaCond(()=>em1950()&&!M.ciclo.emSalto()&&noiteCheia(),10);soltaNoite();
    await batalha(X,'lobisomem',B.olaria,{forca:false});
    const velho=L.pessoa('Tio Bento Ramires',offset(B.olaria,3,2));R.add(velho.g);
    await R.falar('Tio Bento Ramires','Há anos não escutava uma voz de gente. Obrigado, vivente. A maldição me largou.');
