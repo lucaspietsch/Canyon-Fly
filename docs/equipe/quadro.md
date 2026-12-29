@@ -78,3 +78,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Marca "urbia": remover do jogo.
 - Tirolesa: o Pit também desce, com mais realismo, na cadeirinha da imagem que o Lucas vai enviar. Aguarda a imagem.
 - Referência da cadeirinha recebida. Especificação em `docs/equipe/tarefas/pit-tirolesa.md`; começa quando o rosto passar.
+- 03 vértice: REPROVADO 1x (realismo 6, fidelidade 9, jogabilidade 7, erros 6). Faixa de campo sobre a pista entre 55 e 75 m da saída; já existia. Corrige junto com o zigue-zague.
+- 17 robôs grandes: REPROVADO 1x (realismo 9, fidelidade 9, animação 9, jogabilidade 8, desempenho 8, erros 6). Folga das árvores e quilometragem do colosso erradas. Volta ao 17 na próxima vaga; sem derrubar mata aprovada.
+- Para depois: folgas da pista de até 1,86 m nos km 20,69 e 22,4; moitas em grade nos paredões (04).
