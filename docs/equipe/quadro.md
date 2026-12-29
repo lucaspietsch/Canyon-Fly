@@ -33,7 +33,7 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 
 ## Andamento
 - 15 chefões: conceito **aprovado** na 2ª avaliação (8/8/8/8, `af39e1c`) e integrado. Falta o OK do Lucas nas decisões.
-- 16 robôs pequenos: 2ª versão `db7b582` em reavaliação (1ª reprovada, 7/7/8/7).
+- 16 robôs pequenos: conceito **aprovado** na 2ª avaliação (8/8/8/8, `db7b582`) e integrado. Antes de programar: ajustar vida e trava de estágio do batedor; limite do enxame por salva = um quarto das peças.
 - 23 corretor: missão "O lobo voltou" que trava, em andamento.
 - Na fila, nesta ordem: 17 e 18.
 - 22 modo de teste: 1º commit (`9606a23`); roteiros e gravador em andamento.
