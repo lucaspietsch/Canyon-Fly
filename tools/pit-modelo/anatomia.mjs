@@ -68,7 +68,11 @@ export const punhoLaranja = (x, y, z) => { const a = Math.abs(x), t = ao(a, y, z
 /* painel laranja da frente, costurado por cima da jaqueta */
 export const larguraPainel = (y) => y < 1.40 ? mix(.098, .134, ss(1.02, 1.38, y)) : mix(.134, .088, ss(1.40, 1.50, y));
 export const painel = (x, y, z) => { const j = jaqueta(x, y, z), a = Math.abs(x); let m = a - larguraPainel(y); m = smax(m, y - 1.492, .02); m = smax(m, 1.018 - y, .01); m = Math.max(m, .02 - z);
-  const cost = .0018 * Math.exp(-(((m + .010) / .0025) ** 2)) + .0022 * Math.exp(-((((y - 1.345) + a * .25) / .0022) ** 2)); return smax(smax(j - .0052 + cost, -(j + .004), .003), m, .005); };
+  const cost = .0018 * Math.exp(-(((m + .010) / .0025) ** 2)) + .0022 * Math.exp(-((((y - 1.345) + a * .25) / .0022) ** 2)); return smax(smax(j - .0068 - .010 * ss(.040, .005, a) * ss(1.19, 1.13, y) + cost, -(j + .004), .003), m, .005); };
+
+/* bloco laranja das costas */
+export const painelCostas = (x, y, z) => { const j = jaqueta(x, y, z), a = Math.abs(x); let m = a - mix(.112, .142, ss(1.10, 1.34, y)); m = smax(m, y - 1.385 - a * .10, .02); m = smax(m, 1.075 - y, .01); m = Math.max(m, z + .02);
+  const cost = .0018 * Math.exp(-(((m + .010) / .0025) ** 2)) + .0020 * Math.exp(-((((y - 1.24)) / .0022) ** 2)); return smax(smax(j - .0068 - .010 * ss(.040, .005, a) * ss(1.19, 1.13, y) + cost, -(j + .004), .003), m, .005); };
 
 /* forro laranja da gola */
 export const forroGola = (x, y, z) => { const a = Math.abs(x), rp = Math.hypot(x, (z + .018 - (y - 1.5) * .12) * .96), g = Math.max(Math.abs(rp - .0672 - (y - 1.5) * .10) - .0028, Math.abs(y - 1.529 + z * .18) - .039); return z > 0 ? smax(g, -(a - .013 - Math.max(0, y - 1.49) * .55), .003) : g; };
@@ -132,10 +136,10 @@ export function espessuraPelo(x, y, z){ const a = Math.abs(x);
   let b = ss(0, .020, topo - y) * ss(1.545, 1.572, y + z * .16) * ss(-.032, -.008, z);
   const boca = Math.hypot(a / .0225, (y - 1.6272) / .0088); b *= z > .05 ? ss(.86, 1.12, boca) : 1;
   b *= 1 - (z > .05 ? ss(.012, .009, a) * ss(1.644, 1.650, y) : 0);
-  const queixo = Math.exp(-(((y - 1.592) / .026) ** 2)) * ss(.0, .06, z), barba = b * (.0072 + .0125 * queixo + .002 * ss(.03, .07, z));
-  const cab = ss(1.632, 1.665, y - (z + .05) * .25) * ss(.024, .006, z - Math.max(0, y - 1.70) * .55) * .0075, orel = ss(.004, .014, Math.hypot(y - 1.683, z + .012) - .026);
+  const queixo = Math.exp(-(((y - 1.592) / .026) ** 2)) * ss(.0, .06, z), barba = b * (.0060 + .0085 * queixo + .0015 * ss(.03, .07, z));
+  const cab = ss(1.632, 1.665, y - (z + .05) * .25) * ss(.024, .006, z - Math.max(0, y - 1.70) * .55) * mix(.0028, .0075, ss(1.675, 1.712, y)), orel = ss(.004, .014, Math.hypot(y - 1.683, z + .012) - .026);
   const costeleta = ss(.012, .004, Math.abs(z - .010)) * ss(1.655, 1.675, y) * .0045;
-  const sob = ss(.0065, .0025, Math.abs(y - (1.7165 + a * .10 - Math.max(0, a - .042) * .45))) * ss(.008, .013, a) * ss(.058, .046, a) * ss(.04, .055, z) * .0042;
+  const sob = ss(.0078, .0032, Math.abs(y - (1.7150 + a * .05 - Math.max(0, a - .044) * .42))) * ss(.007, .012, a) * ss(.060, .049, a) * ss(.04, .055, z) * .0053;
   const fio = (ruido(x * 330, y * 60 + z * 40, z * 330) - .5) * .0045 + (ruido(x * 130, y * 34, z * 130) - .5) * .004;
   const m = Math.max(barba, cab * orel, costeleta * orel, sob); return m > .0006 ? m + fio * Math.min(1, m / .005) - .0012 : -.004; }
 export const pelo = (x, y, z) => { const c = cabeca(x, y, z); return smax(c - espessuraPelo(x, y, z), -(c + .006), .002); };
@@ -148,19 +152,14 @@ export function casco(x, y, z){ const a = Math.abs(x), f = cascoF(x, y, z); let 
   for(const [ax, z0, z1, r] of [[.036, .020, .070, .0062], [.037, -.070, -.022, .0062], [.078, -.050, .020, .0058]]){ const t = clamp(z, z0, z1); d = smax(d, -Math.max(Math.hypot(a - ax, z - t) - r, 1.765 - y), .003); }
   return d; }
 export const aroCasco = (x, y, z) => { const f = cascoF(x, y, z), c = corte(y, z); return Math.hypot(f + .004, Math.max(0, Math.abs(c) - .003)) - .0074; };
+/* cavidade do capuz: ali o tecido é o forro laranja */
+export const dentroCapuz = (x, y, z) => elip(x, y, z, 0, 1.545, -.085, .076, .049, .047);
 const adesivo = (x, y, z, m) => { const f = cascoF(x, y, z); return smax(smax(f - .0011, -(f + .003), .001), m, .001); };
 export const marcaVerm = (x, y, z) => { const a = Math.abs(x); return adesivo(x, y, z, Math.max(Math.abs(a - .060 + (y - 1.762) * .3) - .013, Math.abs(y - 1.762) - .008, .03 - z)); };
 export const marcaBranca = (x, y, z) => { const a = Math.abs(x), k = Math.min(Math.max(Math.abs(y - 1.758) - .0032, a - .017), Math.max(Math.abs(y - 1.7675) - .0022, a - .012), Math.max(Math.abs(y - 1.776) - .0032, a - .017)); return adesivo(x, y, z, Math.max(k, .03 - z)); };
+/* painéis pretos do capacete: topo/laterais, em relevo de 1 mm */
+export const marcaPreta = (x, y, z) => { const a = Math.abs(x), f = cascoF(x, y, z), topo = Math.max(caixa(a, 0, z, 0, 0, -.004, .013, 1, .052, .012), 1.79 - y), lado = Math.max(caixa(z + y * .35 - .612, y, 0, -.012, 1.768, 0, .052, .0085, 1, .008), .055 - a), tras = Math.max(caixa(a, y, 0, 0, 1.765, 0, .040, .014, 1, .010), z + .06); return smax(smax(f - .0011, -(f + .003), .001), Math.min(topo, lado, tras), .001); };
 export const forro = (x, y, z) => { const f = cascoF(x, y, z); return smax(smax(f + .011, -(f + .020), .003), corte(y, z) + .003, .003); };
-
-/* óculos escuros */
-const arco = (x, y, z) => elip(x, y, z, 0, 1.690, .004, .079, .115, .1035);
-const lente2 = (a, y) => { const u = a - .0350, v = y - 1.6925; return Math.hypot(Math.max(0, Math.abs(u) - .0145), Math.max(0, Math.abs(v + u * .10 + (u < 0 ? -.10 * u : 0)) - .0055)) - .0145 - (v < 0 ? -.10 * Math.abs(v) : 0); };
-export const lente = (x, y, z) => smax(Math.max(Math.abs(arco(x, y, z)) - .0011, -z), lente2(Math.abs(x), y), .001);
-export function armacao(x, y, z){ const a = Math.abs(x), g = arco(x, y, z); let d = Math.hypot(g, lente2(a, y)) - .0019; if(z < 0) d = .05;
-  d = Math.min(d, Math.max(Math.hypot(g, y - 1.6985 - .002 * (1 - (a / .008) ** 2)) - .0020, a - .010));
-  return smin(d, cone(a, y, z, [.0655, 1.7005, .062], [.0800, 1.7015, .000], .0026, .0021), .003); }
-export const hastes = (x, y, z) => cone(Math.abs(x), y, z, [.0800, 1.7015, .002], [.0835, 1.690, -.030], .0022, .0024);
 
 /* cinto do cadeirinha (almofadado) */
 export const cinto = (x, y, z) => { cfg.dobras = .3; const j = jaqueta(x, y, z); cfg.dobras = 1; const al = Math.abs(x) > .06 ? .030 : .024; return smax(smax(j - .0135, -(j - .001), .008), Math.abs(y - 1.000) - al, .008); };

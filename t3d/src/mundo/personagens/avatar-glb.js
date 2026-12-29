@@ -2,7 +2,9 @@ import { AnimationMixer, LoopOnce, LoopRepeat, Box3, Vector3, Quaternion, Euler,
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { U } from "../config.js";
+import { clone as clonaEsqueleto } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { PERSONAGENS_GLB, ANIM_GLB } from "../../visual-config.js";
+import { bracosDoRig, pernasDoRig, troncoDoRig } from "./corpo-rig.js";
 
 /* ============================================================================================================
    ETAPA 4 (plano cinema) — PERSONAGENS COM ESQUELETO (GLB)
@@ -82,7 +84,7 @@ function giraMundoQ(osso, qMundo){
 }
 
 export function criarAvatarGLB(M){
-  const S = { ativos: {}, carregando: {}, prontos: {}, erros: {}, loader: null };
+  const S = { ativos: {}, carregando: {}, prontos: {}, erros: {}, loader: null, extras: new Map() };    // extras: outros corpos do mesmo personagem (Pit do Dia 1), um por boneco
   const loader = () => S.loader || (S.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
   const avatarAtual = () => { const am = M.H?.andarMod; const A = am?.avatar ? am.avatar() : M.ctx?.avatar?.(); return A || null; };
 
@@ -92,8 +94,8 @@ export function criarAvatarGLB(M){
     return S.carregando[id];
   }
 
-  function monta(id, g, AV){
-    const cfg = PERSONAGENS_GLB[id], modelo = g.scene;
+  function monta(id, g, AV, extra = false){
+    const cfg = PERSONAGENS_GLB[id], modelo = clonaEsqueleto(g.scene);     // sempre uma cópia: o arquivo original fica intacto (escala e pose) para o próximo corpo
     modelo.updateMatrixWorld(true);
     const caixa = new Box3().setFromObject(modelo), alt = caixa.max.y - caixa.min.y || 1;
     const k = (cfg.alturaM || 1.75) * U / alt; modelo.scale.setScalar(k); modelo.position.y = -caixa.min.y * k;
@@ -112,19 +114,36 @@ export function criarAvatarGLB(M){
     AV.av.add(modelo);
     const repouso = [...new Set([...Object.values(ossos), ...molas.map(m => m.o)])].map(o => ({ o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() }));
     const R = { id, modelo, mixer, acoes, ossos, molas, lods, AV, mostra: null, carga: 0, fase: 0, cfg, repouso, resp: 0, esforco: 0, noChaoAntes: true, quadrilY0: ossos.quadril ? ossos.quadril.position.y : 0, olhar: new Euler(), escala: k };
-    S.ativos[id] = R; mostraGLB(R, !armado(R)); return R;
+    if(extra) S.extras.set(AV, R); else S.ativos[id] = R; mostraGLB(R, !armado(R)); return R;
   }
 
   /* troca corpo GLB ↔ boneco antigo. O antigo é escondido por CAMADA (layers), não por `visible`: caminhada, missões,
      transformação e tirolesa continuam mandando no `visible` das peças e nada se perde ao voltar. */
+  const percorre = (o, f) => { if(o.userData.efeito) return; f(o); for(const c of o.children) percorre(c, f); };       // `efeito`: chamas, luzes e escudos presos ao boneco continuam aparecendo
   const armado = (R) => R.id === "pit" && !!R.AV.pitVisual?.armado;
   function mostraGLB(R, sim){
     if(R.mostra === sim) return; R.mostra = sim; R.modelo.visible = sim;
     for(const c of R.AV.av.children){ if(c === R.modelo || (R.cfg.manter || []).includes(c.name) || c.userData.efeito) continue;
-      c.traverse(o => { if(!o.isMesh && !o.isLine && !o.isPoints) return; if(sim){ if(o.userData.camadaGLB === undefined){ o.userData.camadaGLB = o.layers.mask; o.layers.mask = 0; } } else if(o.userData.camadaGLB !== undefined){ o.layers.mask = o.userData.camadaGLB; delete o.userData.camadaGLB; } }); }
+      percorre(c, o => { if(!o.isMesh && !o.isLine && !o.isPoints) return; if(sim){ if(o.userData.camadaGLB === undefined){ o.userData.camadaGLB = o.layers.mask; o.layers.mask = 0; } } else if(o.userData.camadaGLB !== undefined){ o.layers.mask = o.userData.camadaGLB; delete o.userData.camadaGLB; } }); }
   }
   /** acerta na hora qual corpo aparece (retrato, transformação) */
-  function sincroniza(){ for(const R of Object.values(S.ativos)) mostraGLB(R, !armado(R)); }
+  function sincroniza(){ for(const R of [...Object.values(S.ativos), ...S.extras.values()]) mostraGLB(R, !armado(R)); }
+
+  /* CORPO GUIADO PELO BONECO: na tirolesa e no Dia 1 quem manda são os gestos do boneco antigo; o corpo novo os copia osso a osso */
+  function guiado(R, dt){
+    const rig = R.AV; for(const A of Object.values(R.acoes)){ A.peso = 0; A.a.setEffectiveWeight(0); } const I = R.acoes.parado; if(I){ I.peso = 1; I.a.setEffectiveWeight(1); }
+    for(const r of R.repouso){ r.o.quaternion.copy(r.q); r.o.position.copy(r.p); r.o.scale.copy(r.s); }
+    R.mixer.update(dt); rig.av.updateMatrixWorld(true);
+    const and = rig.pernasA?.grupo?.visible, H = R.ossos.quadril; if(H){ H.position.x = 0; H.position.y = R.quadrilY0; }
+    if(H && and) for(const o of [H, R.ossos.coluna, R.ossos.peito]) o?.quaternion.copy(R.repouso.find(r => r.o === o)?.q || o.quaternion);
+    R.modelo.updateMatrixWorld(true);
+    troncoDoRig(R.ossos, rig); bracosDoRig(R.ossos, rig); pernasDoRig(R.ossos, rig, and ? 1 : .85);
+    lod(R);
+  }
+  function lod(R){ if(!R.lods.length || !M.cam) return; const d = M.cam.position.distanceTo(R.AV.av.getWorldPosition(v3)) / U, n = d > ANIM_GLB.lodM[1] ? 2 : d > ANIM_GLB.lodM[0] ? 1 : 0, maxN = Math.max(...R.lods.map(l => l.n)); for(const l of R.lods) l.o.visible = l.n === Math.min(n, maxN); }
+  /** dá o corpo novo a outro boneco do mesmo personagem (Pit do Dia 1). Fica pronto quando o arquivo chegar. */
+  function veste(rig, id){ if(!rig?.av || !PERSONAGENS_GLB[id] || S.extras.has(rig)) return; const p = S.prontos[id] ? Promise.resolve(S.prontos[id]) : carrega(id) || S.carregando[id]; p?.then?.(g => { if(g && !S.extras.has(rig)) monta(id, g, rig, true); }); }
+  const naCena = (o) => { for(let p = o; p; p = p.parent){ if(!p.visible) return false; if(p.isScene) return true; } return false; };
 
   /* estado do jogador → pesos das animações */
   function alvos(R, E, voando){
@@ -203,24 +222,26 @@ export function criarAvatarGLB(M){
         m.o.rotateX(m.ang.x * .5); m.o.rotateZ(m.ang.z * .5);
       }
     }
-    /* LOD por distância à câmera */
-    if(R.lods.length && M.cam){ const d = M.cam.position.distanceTo(R.AV.av.getWorldPosition(v3)) / U, n = d > ANIM_GLB.lodM[1] ? 2 : d > ANIM_GLB.lodM[0] ? 1 : 0;
-      const maxN = Math.max(...R.lods.map(l => l.n)); for(const l of R.lods) l.o.visible = l.n === Math.min(n, maxN); }
+    lod(R);
   }
 
+  function muda(R, A){ mostraGLB(R, false); R.AV.av.remove(R.modelo); A.av.add(R.modelo); R.AV = A; R.mostra = null; }
   function tick(dt){
-    if(M.andando && !M.andando()){ if(!S.fora){ S.fora = true; desliga(); } return; } S.fora = false;   // tirolesa: o boneco antigo tem os gestos do operador
+    for(const R of S.extras.values()) if(naCena(R.AV.av)){ mostraGLB(R, !armado(R)); if(R.mostra) guiado(R, Math.min(dt, .1)); }
+    if(M.andando && !M.andando()){                                       // tirolesa: o operador Pit usa os gestos do boneco, no corpo novo
+      const g = S.prontos.pit, rig = M.H?.PIT_RIG; if(!rig || !PERSONAGENS_GLB.pit) return; if(!g){ carrega("pit"); return; }
+      const R = S.ativos.pit || monta("pit", g, rig); if(R.AV !== rig) muda(R, rig); mostraGLB(R, !armado(R)); if(R.mostra && naCena(rig.av)) guiado(R, Math.min(dt, .1)); return; }
     const A = avatarAtual(); if(!A) return;
     const id = M.personagens?.ativo; if(!id || !PERSONAGENS_GLB[id]) return;
     const R = S.ativos[id];
     if(!R){ if(S.prontos[id]) monta(id, S.prontos[id], A); else carrega(id); return; }
-    if(R.AV !== A){ mostraGLB(R, false); R.AV.av.remove(R.modelo); A.av.add(R.modelo); R.AV = A; R.mostra = null; }
+    if(R.AV !== A) muda(R, A);
     mostraGLB(R, !armado(R)); if(!R.mostra) return;                     // armadura do Pit (e o voo): corpo próprio dela, com todos os poderes
     anima(R, Math.min(dt, .1));
   }
   function info(){ const n = Object.keys(S.ativos).length, e = Object.keys(S.erros).length; return n || e ? "personagens GLB " + n + (e ? " · erros " + e : "") : ""; }
-  /* fora do modo a pé (tirolesa): volta o boneco antigo, que tem as poses do cabo; ao ligar, já deixa o arquivo a caminho */
+  /* desliga: volta o boneco antigo; ao ligar, já deixa o arquivo a caminho */
   function desliga(){ for(const R of Object.values(S.ativos)) mostraGLB(R, false); }
   function liga(){ const id = M.personagens?.ativo; if(id) carrega(id); }
-  return { S, tick, info, carrega, liga, desliga, sincroniza, nome: "avatar-glb", semCongelar: true };
+  return { S, tick, info, carrega, veste, liga, desliga, sincroniza, nome: "avatar-glb", semCongelar: true };
 }
