@@ -103,3 +103,20 @@ test("rota a pé: da estrada ao mirante pelo estacionamento e pela trilha, sem c
     t.diagnostic(`do km ${km} ao mirante: ${(d / 1000).toFixed(2)} km`); assert.equal(vao, 0, "a rota do km " + km + " passa pelo vão"); assert.ok(PATIO.every(p => L.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 60)), "não passou pelo pátio"); }
   for(const [x, z] of aCada([EST.pts[0], ...PATIO, M.cen.trilhas.TM[0]], 2)) assert.ok(!M.cen.colisores.some(c => x > c.x0 - 1 && x < c.x1 + 1 && z > c.z0 - 1 && z < c.z1 + 1), "obstáculo no caminho do pátio em " + [x, z]);
 });
+test("nenhuma malha de terreno por cima da pista, no eixo e nos dois lados", (t) => {
+  /* todos os blocos do corredor (cada um é carregado e guardado), mais os planaltos, o vale e a faixa moldada do Fortaleza */
+  const malhas = [], ja = new Set(), junta = (o, k) => { o.geometry.computeBoundingBox(); malhas.push({ nome: o.name || "corredor, bloco " + k, b: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld), i: indicePiso(o) }); };
+  M.cen.grupo.updateMatrixWorld(true); M.cen.grupo.traverse(o => { if(o.isMesh && o.name && o.material.userData?.terreno === "solo") junta(o); });
+  for(let s = 0; s < EST.len; s += 600){ const q = EST.amostra(s); M.cenaEstrada.atualiza({ x: q.x, z: q.z }); for(const [k, g] of M.cenaEstrada.chunks) if(!ja.has(k)){ ja.add(k); g.updateMatrixWorld(true); junta(g.children[0], k); } }
+  assert.ok(ja.size > 100 && malhas.length > ja.size + 3); const piso = indicePiso(EST.malha), fortaleza = [], resto = [], degraus = [], chao = M.cen.relevo; let n = 0;
+  for(let s = 0; s < EST.len; s += PASSO) for(const lat of [-EST.W * .9, 0, EST.W * .9]){ const q = EST.amostra(s), x = q.x - q.tz * lat, z = q.z + q.tx * lat, h = piso.altura(x, z); if(h === null) continue; n++;
+    for(const m of malhas){ if(x < m.b.min.x || x > m.b.max.x || z < m.b.min.z || z > m.b.max.z) continue; const y = m.i.altura(x, z); if(y === null) continue; const d = (y - h) / U, onde = `km ${(s / UM / 1000).toFixed(2)}, ${lat ? (lat < 0 ? "esquerda" : "direita") : "eixo"}: ${m.nome} ${(d * 100).toFixed(0)} cm acima`;
+      if(C.janela(x, z)){ if(d > .02) fortaleza.push(onde); } else if(d > .1){
+        let salto = 0; for(let e = -PASSO * 3; e < PASSO * 3; e++){ const a = EST.amostra(s + e), b = EST.amostra(s + e + 1); salto = Math.max(salto, Math.abs(chao(a.x - a.tz * lat, a.z + a.tx * lat) - chao(b.x - b.tz * lat, b.z + b.tx * lat))); }
+        (salto > .5 * U ? degraus : resto).push(onde); } } }                                                  // degrau do próprio relevo (troca de zona urbana, Vila Santana): defeito conhecido, listado à parte
+  t.diagnostic(`${n} pontos, ${malhas.length} malhas, ${ja.size} blocos`); degraus.forEach(d => t.diagnostic("degrau do relevo · " + d));
+  assert.deepEqual(fortaleza.slice(0, 12), [], fortaleza.length + " pontos na área do Fortaleza"); assert.deepEqual(resto.slice(0, 12), [], resto.length + " pontos no resto da estrada"); assert.ok(degraus.length <= 6, "degraus: " + degraus.length);
+  /* e o corredor continua inteiro: nenhum buraco no terreno em volta da estrada */
+  const vazios = []; for(let s = 0; s < EST.len; s += 97) for(const f of [-.95, -.75, -.5, -.33, -.2, -.1, .1, .2, .33, .5, .75, .95]){ const q = EST.amostra(s), x = q.x - q.tz * f * EST.CW, z = q.z + q.tx * f * EST.CW; if(C.janela(x, z)) continue; if(!malhas.some(m => x >= m.b.min.x && x <= m.b.max.x && z >= m.b.min.z && z <= m.b.max.z && m.i.altura(x, z) !== null)) vazios.push([s, f]); }
+  assert.deepEqual(vazios, []);
+});
