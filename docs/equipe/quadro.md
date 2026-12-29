@@ -25,3 +25,10 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 
 ## Pendências conhecidas
 - Rosto do Pit salvo só como base, **não aprovado**. Teste de triângulos falha: 82.525 para o máximo de 60.000 (agente 08 reduz).
+
+## Decisões do Lucas
+- 29/12/2026: **Lobisomem é o chefão piloto.** Construção só depois da primeira leva (nesta leva, a Equipe D entrega apenas conceitos).
+
+## Andamento
+- 15 chefões: conceito entregue (`032bfd6`), em avaliação do Supervisor.
+- 16 robôs pequenos: conceito em andamento. Depois: 17 e 18.
