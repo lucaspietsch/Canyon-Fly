@@ -23,6 +23,8 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 22 caçador: `t3d/src/mundo/index.js` (só a chamada do modo de teste).
 - 08 rosto: `tools/pit-modelo/gera.mjs` (só partes da cabeça).
 
+- 23 corretor: `mundo/lendas/{missoes,index,regras}.js`, `mundo/missoes/missoes.js` e `data/missoes/` (só a trava das missões).
+
 ## Pendências conhecidas
 - Rosto do Pit salvo só como base, **não aprovado**. Teste de triângulos falha: 82.525 para o máximo de 60.000 (agente 08 reduz).
 
@@ -31,14 +33,9 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 
 ## Andamento
 - 15 chefões: conceito **aprovado** na 2ª avaliação (8/8/8/8, `af39e1c`) e integrado. Falta o OK do Lucas nas decisões.
-- 16 robôs pequenos: conceito `50559a5` **reprovado (1 de 3)**, notas 7/7/8/7. Em correção:
-  1. Arquivo único de dificuldade (níveis, vida, dano, reação, quantidade), combinado com o 18.
-  2. Duração alvo por robô, vida própria do nó-mestre e limite de peças por salva.
-  3. Luz dos carrapichos sem triângulo (forma reservada ao ponto fraco); ícone do cerco com saída aberta.
-  4. Cabo da aranha perto da borda; limites e peças do rastreador coerentes.
-  5. Desenhar o desgaste; afastar o rastreador de obras conhecidas.
-  6. Teto de chamadas de desenho e regra de sombras; seis patas é decisão do Lucas.
-- Na fila, nesta ordem: 23 (missão que trava), 17 e 18.
+- 16 robôs pequenos: 2ª versão `db7b582` em reavaliação (1ª reprovada, 7/7/8/7).
+- 23 corretor: missão "O lobo voltou" que trava, em andamento.
+- Na fila, nesta ordem: 17 e 18.
 - 22 modo de teste: 1º commit (`9606a23`); roteiros e gravador em andamento.
 
 ## Defeitos confirmados nas lutas (simulação, falta reproduzir no jogo)

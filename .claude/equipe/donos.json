@@ -207,6 +207,13 @@
   ],
   "08-rosto": [
    "tools/pit-modelo/gera.mjs"
+  ],
+  "23-corretor": [
+   "t3d/src/mundo/lendas/missoes.js",
+   "t3d/src/mundo/lendas/index.js",
+   "t3d/src/mundo/lendas/regras.js",
+   "t3d/src/mundo/missoes/missoes.js",
+   "data/missoes/"
   ]
  }
 }
