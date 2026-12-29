@@ -40,7 +40,8 @@ export function registrarCenasLendas(M,L){
    return g;
  }
  L.criarAnimal=animal;
- const bases=()=>{const roda=local('roda'),capela=local('capela'),olaria=local('olaria');return roda&&capela&&olaria?{roda,capela,olaria}:null;};
+ // O centro da capela fica dentro da parede: o objetivo é o ponto livre mais próximo, do lado de fora.
+ const bases=()=>{const roda=local('roda'),capela=local('capela'),olaria=local('olaria');return roda&&capela&&olaria?{roda,capela:livre(capela),olaria}:null;};
  function registra(id,fn){M.missoes.registraCena('lendas.'+id,async X=>{
    const R=recursos(X);L.historia=id;
    try{
@@ -55,6 +56,20 @@ export function registrarCenasLendas(M,L){
      const p=local('roda');await R.visita(p,'Esperar a lua cheia junto ao fogo');
      await X.confirma('Noite de lua cheia','Esperar até a meia-noite');L.esperaNoite();
    }
+ }
+ const noiteCheia=()=>M.ciclo.diaSemana()===5&&M.ciclo.estado.moonFrac>=.95&&M.ciclo.hora()<1;
+ // A meia-noite dura 30 s reais e o caminho a pé, cerca de dois minutos: a noite espera o jogador até a luta começar.
+ // Se ele mexer no relógio no trajeto, volta a esperar a meia-noite de lua cheia. Só em 1950: fora dele o relógio
+ // corre normalmente e a espera recomeça na volta.
+ const em1950=()=>M.lugares.epoca()==='1950';
+ function seguraNoite(X,R){
+   const fn=R.efeito(()=>{
+     if(!X.vivo())return; // a missão acabou e a limpeza vem em até 100 ms
+     if(!em1950()){X.seguraHora(false);return;}
+     if(M.ciclo.emSalto())return;
+     X.seguraHora(true);if(!noiteCheia())L.esperaNoite();
+   });
+   return ()=>{const i=L.efeitos.indexOf(fn);if(i>=0)L.efeitos.splice(i,1);X.seguraHora(false);};
  }
  async function batalha(X,id,p,op={}){
    X.guarda();if(!L.chefes.inicia(id,p,{...op,forca:op.forca??true}))throw Error('Não foi possível iniciar o encontro: '+id);
@@ -74,7 +89,9 @@ export function registrarCenasLendas(M,L){
    await R.falar('Seu Honório','O freguês das sextas mora perto da Olaria. Leve uma tocha da Capela Santa Ana. Eu te empresto esta medalha de prata.');
    L.save.itens.prata=true;L.salva();await R.visita(B.capela,'Receber a tocha da capela');L.save.itens.tocha=true;L.salva();
    const rastros=R.add(L.trilha(B.capela,B.olaria));R.efeito(()=>{rastros.visible=M.ciclo.hora()<6||M.ciclo.hora()>=18;});
-   await noite(X,R);await R.ir(B.olaria,'Seguir as pegadas até a Floresta Sombria',16);
+   await noite(X,R);const soltaNoite=seguraNoite(X,R);
+   await R.ir(B.olaria,'Seguir as pegadas até a Floresta Sombria',16);
+   await X.esperaCond(()=>em1950()&&!M.ciclo.emSalto()&&noiteCheia(),10);soltaNoite();
    await batalha(X,'lobisomem',B.olaria,{forca:false});
    const velho=L.pessoa('Tio Bento Ramires',offset(B.olaria,3,2));R.add(velho.g);
    await R.falar('Tio Bento Ramires','Há anos não escutava uma voz de gente. Obrigado, vivente. A maldição me largou.');

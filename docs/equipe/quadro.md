@@ -82,3 +82,7 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 17 robôs grandes: REPROVADO 1x (realismo 9, fidelidade 9, animação 9, jogabilidade 8, desempenho 8, erros 6). Folga das árvores e quilometragem do colosso erradas. Volta ao 17 na próxima vaga; sem derrubar mata aprovada.
 - Para depois: folgas da pista de até 1,86 m nos km 20,69 e 22,4; moitas em grade nos paredões (04).
 - 01 marca Urbia: APROVADA (realismo 8, fidelidade 9, erros 8) e INTEGRADA; jogo aberto depois, sem erros.
+- 23 "O lobo voltou" `d233a3e`: APROVADO (9, 9, 9, 9) e INTEGRADO; jogo aberto depois, sem erros.
+- 23 tecla E `05eb0d5`: entregue, em avaliação.
+- 18 combate `79c2428`: REPROVADO 1x (fidelidade 9, jogabilidade 7, erros 6, desempenho 8). Em correção.
+- Para depois: recarregar a página no trajeto de "O lobo voltou" abandona a missão (13/23). Tocha repetida mata o Lobisomem sem ele reagir e golpes de chefão ignoram altura (18, no piloto).
