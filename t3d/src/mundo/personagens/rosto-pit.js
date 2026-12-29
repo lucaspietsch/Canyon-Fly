@@ -5,7 +5,7 @@ import { ROSTO_PIT } from "../../visual-config.js";
    • materiais: pele com luz que passa um pouco pela borda da sombra, fios com brilho alongado e claridade contra o sol, olho com córnea molhada;
    • expressões por morph target: piscada, sorriso, fala, esforço e surpresa. A barba tem os mesmos alvos e acompanha a boca; */
 
-const EH = /^(Pele_rosto|Fios_barba|Fios_manto|Olho|Dente|Miolo_barba)/;
+const EH = /^(Pele_rosto|Fios_barba|Fios_manto|Fios_tufo|Olho|Dente|Miolo_barba)/;
 export const ehRosto = (m) => EH.test(m?.name || "");
 
 /** material de acabamento de cada parte do rosto (antes do shader comum do Pit) */
@@ -15,7 +15,7 @@ export function materialRosto(m){
   if(/^Fios/.test(m.name)) return new MeshPhysicalMaterial({ ...b, roughness: .62, anisotropy: .5, anisotropyRotation: Math.PI / 2, specularIntensity: .10, specularColor: new Color(1, .74, .52), alphaTest: ROSTO_PIT.corteFio, alphaToCoverage: true, side: 2,
     blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
   if(/^Olho/.test(m.name)) return new MeshPhysicalMaterial({ ...b, roughness: .30, clearcoat: 1, clearcoatRoughness: .04 });
-  if(/^Dente/.test(m.name)) return new MeshPhysicalMaterial({ ...b, roughness: .35, clearcoat: .5, clearcoatRoughness: .2 });
+  if(/^Dente/.test(m.name)) return new MeshPhysicalMaterial({ ...b, roughness: .35, clearcoat: .5, clearcoatRoughness: .2, side: 2 });
   return new MeshStandardMaterial(b);
 }
 /** liga a passagem de luz da pele e dos fios e o balanço da barba. Chamar DEPOIS de preparaMaterial (encadeia o shader) */
@@ -23,7 +23,9 @@ export function luzDoRosto(m, V){
   const fio = /^Fios/.test(m.name), pele = /^Pele/.test(m.name); if(!fio && !pele) return m;
   const antes = m.onBeforeCompile, cor = fio ? "vec3(.52,.33,.20)" : "vec3(.55,.13,.06)", larg = fio ? ".55" : ".28", forca = fio ? ROSTO_PIT.luzFio : ROSTO_PIT.luzPele;
   m.onBeforeCompile = (s, r) => { antes.call(m, s, r); s.uniforms.uBrisa = V;
-    s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_pars_fragment>", ShaderChunk.lights_physical_pars_fragment.replace("vec3 irradiance = dotNL * directLight.color;", `float cfW = saturate((dot(geometryNormal, directLight.direction) + ${larg}) / (1. + ${larg})); vec3 irradiance = (vec3(dotNL) + ${cor} * ${forca.toFixed(3)} * max(0., cfW - dotNL)) * directLight.color;`));
+    s.fragmentShader = s.fragmentShader.replace("#include <lights_physical_pars_fragment>", ShaderChunk.lights_physical_pars_fragment.replace("vec3 irradiance = dotNL * directLight.color;", `float cfW = saturate((dot(geometryNormal, directLight.direction) + ${larg}) / (1. + ${larg})); vec3 irradiance = (vec3(dotNL) + ${cor} * ${forca.toFixed(3)} * max(0., cfW - dotNL)) * directLight.color;${fio ? " irradiance *= mix(vec3(1.), vec3(1.42, 1.16, .98), smoothstep(.55, 1., dotNL));" : ""}`));
+    /* em ângulo rasante o brilho direto estoura e vira risco branco no contorno do nariz e no canto da boca: fica limitado */
+    if(pele) s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.directSpecular = clamp(reflectedLight.directSpecular, vec3(0.), vec3(.35)); reflectedLight.indirectSpecular = clamp(reflectedLight.indirectSpecular, vec3(0.), vec3(.35));");
     if(fio){ s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", ShaderChunk.normal_fragment_begin.replace("float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;", "float faceDirection = 1.0;"));   // cartões iluminados pelos dois lados do mesmo jeito
       /* pontas suaves: com suavização de tela (PC) a transparência do fio vira cobertura; sem ela (celular), corte simples */
       const suaviza = !!r.getContextAttributes()?.antialias; s.fragmentShader = s.fragmentShader.replace("#include <alphatest_fragment>", suaviza ? "diffuseColor.a = smoothstep(.08, .80, diffuseColor.a); if(diffuseColor.a < .06) discard;" : "if(diffuseColor.a < alphaTest) discard;");
