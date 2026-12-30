@@ -36,11 +36,17 @@ export function criarCascata(M, vento){
   const arcoTex = (() => { const c = document.createElement("canvas"); c.width = 8; c.height = 128; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 128); [[0, "rgba(255,60,60,.0)"], [.12, "rgba(255,70,60,.55)"], [.3, "rgba(255,200,60,.55)"], [.5, "rgba(80,220,100,.5)"], [.72, "rgba(70,140,255,.55)"], [.9, "rgba(150,80,220,.45)"], [1, "rgba(150,80,220,0)"]].forEach(([k, col]) => g.addColorStop(k, col)); x.fillStyle = g; x.fillRect(0, 0, 8, 128); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t; })();
   const arco = new Mesh(new RingGeometry(60, 74, 64, 1, 0, Math.PI), new MeshBasicMaterial({ map: arcoTex, transparent: true, depthWrite: false, opacity: 0, blending: AdditiveBlending, side: DoubleSide, fog: false })); (() => { const g = arco.geometry, p = g.attributes.position, uv = g.attributes.uv; for(let i = 0; i < p.count; i++){ const r = Math.hypot(p.getX(i), p.getY(i)); uv.setXY(i, 0, (r - 60) / 14); } })(); arco.renderOrder = 8; grupo.add(arco);
   /* som: ruído filtrado + eco (delay realimentado) */
-  let ac = null, ganho = null, eco = null;
-  function audio(){ if(ac !== null) return ac; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for(let i = 0; i < n; i++){ l = l * .985 + (Math.random() * 2 - 1) * .09; d[i] = l + (Math.random() * 2 - 1) * .05; }
+  let ac = null, ganho = null, eco = null, bufRuido = null;
+  function audio(){ if(ac !== null) return ac; try{ ac = new (window.AudioContext || window.webkitAudioContext)(); const n = ac.sampleRate * 2, buf = bufRuido = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for(let i = 0; i < n; i++){ l = l * .985 + (Math.random() * 2 - 1) * .09; d[i] = l + (Math.random() * 2 - 1) * .05; }
       const fonte = ac.createBufferSource(); fonte.buffer = buf; fonte.loop = true; const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1200; const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 90; ganho = ac.createGain(); ganho.gain.value = 0;
       const dl = ac.createDelay(1); dl.delayTime.value = .34; const fb = ac.createGain(); fb.gain.value = .38; const lpd = ac.createBiquadFilter(); lpd.type = "lowpass"; lpd.frequency.value = 700; eco = ac.createGain(); eco.gain.value = 0;
       fonte.connect(hp); hp.connect(lp); lp.connect(ganho); ganho.connect(saidaAudio(ac,'ambiente')); ganho.connect(dl); dl.connect(lpd); lpd.connect(fb); fb.connect(dl); lpd.connect(eco); eco.connect(saidaAudio(ac,'ambiente')); fonte.start(); }catch(_){ ac = false; } return ac; }
+  /* voz de outra queda (Andorinhas) no mesmo contexto e barramento: dorme na pausa e obedece ao volume "ambiente" como a do Gravatá. Refaz-se se o contexto fechar */
+  function voz(){ let em = null, g = null, lp = null, e = null;
+    return { ajusta(v, perto){ if(!audio()) return; if(em !== ac){ em = ac; const f = ac.createBufferSource(); f.buffer = bufRuido; f.loop = true; f.playbackRate.value = .72; lp = ac.createBiquadFilter(); lp.type = "lowpass"; const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 55; g = ac.createGain(); g.gain.value = 0;
+        const dl = ac.createDelay(1); dl.delayTime.value = .62; e = ac.createGain(); e.gain.value = .22; const bus = saidaAudio(ac, "ambiente"); f.connect(hp); hp.connect(lp); lp.connect(g); g.connect(bus); g.connect(dl); dl.connect(e); e.connect(bus); f.start(); }
+      const t = ac.currentTime; g.gain.setTargetAtTime(CASCATA.volumeSom * v * .75, t, .3); lp.frequency.setTargetAtTime(350 + 1500 * perto * perto, t, .3); },
+      get contexto(){ return em; } }; }
   function tick(dt, J, E){
     S.t += dt; const cam = M.cam.position, dx = cam.x - C.x, dz = cam.z - C.z, d = Math.hypot(dx, dz, Math.max(0, cam.y - C.yBase) * .3); S.d = d;
     /* uniformes dos véus */
@@ -63,5 +69,5 @@ export function criarCascata(M, vento){
     /* som */
     if(audio()){ const t = ac.currentTime, alc = CASCATA.alcanceSom * 1.0, v = Math.pow(Math.max(0, 1 - d / alc), 1.6); ganho.gain.setTargetAtTime(CASCATA.volumeSom * v * .55, t, .3); eco.gain.setTargetAtTime(CASCATA.volumeSom * Math.pow(Math.max(0, 1 - d / (alc * 1.2)), 2.2) * .3, t, .4); }
   }
-  return { tick, S, info: () => "Cascata: " + Math.round(S.d / U) + " m · arco-íris " + S.arco.toFixed(2), desliga(){ try{ if(ac) ac.close(); }catch(_){ /* */ } ac = null; } };
+  return { tick, S, voz, info: () => "Cascata: " + Math.round(S.d / U) + " m · arco-íris " + S.arco.toFixed(2), desliga(){ try{ if(ac) ac.close(); }catch(_){ /* */ } ac = null; } };
 }
