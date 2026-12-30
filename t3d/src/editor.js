@@ -72,7 +72,8 @@ export function criarEditor({ cam, ctl, renderer, el, cena, H, render }){
   let seq = 1;
 
   /* ---------------------------------------------------------------- layout (relativo ao original) */
-  const lerPeca = (p) => { if(p.trilho){ const dx0 = r2(p.obj.position.x - p.base.p.x); return { dx: dx0, dy: 0, dz: 0, ry: 0, s: 1, oculto: false }; } const o = p.obj, sh = p.shift || { x: 0, z: 0, th: 0 }; return { dx: r2(o.position.x - p.base.p.x - sh.x), dy: r2(o.position.y - p.base.p.y), dz: r2(o.position.z - p.base.p.z - sh.z), ry: deg(o.rotation.y - p.base.r - sh.th), s: r2(o.scale.x / p.base.s), oculto: !o.visible && p.base.v }; };
+  const oculta = (o) => !(o.__cfVis ?? o.visible);                       // longe do jogador o corte por distância some com a peça, mas ela não foi excluída (corte-distancia.js)
+  const lerPeca = (p) => { if(p.trilho){ const dx0 = r2(p.obj.position.x - p.base.p.x); return { dx: dx0, dy: 0, dz: 0, ry: 0, s: 1, oculto: false }; } const o = p.obj, sh = p.shift || { x: 0, z: 0, th: 0 }; return { dx: r2(o.position.x - p.base.p.x - sh.x), dy: r2(o.position.y - p.base.p.y), dz: r2(o.position.z - p.base.p.z - sh.z), ry: deg(o.rotation.y - p.base.r - sh.th), s: r2(o.scale.x / p.base.s), oculto: oculta(o) && p.base.v }; };
   const mudou = (l) => l.dx || l.dy || l.dz || l.ry || l.s !== 1 || l.oculto;
   function layoutAtual(){
     const itens = {}; pecas.forEach(p => { const l = lerPeca(p); if(mudou(l)) itens[p.id] = l; });
@@ -123,7 +124,7 @@ export function criarEditor({ cam, ctl, renderer, el, cena, H, render }){
     if(!ui) return;
     if(rotuloSel) rotuloSel.textContent = sel ? nomeDe(sel) + "  ·  x " + r2(sel.obj.position.x) + "  y " + r2(sel.obj.position.y) + "  z " + r2(sel.obj.position.z) + "  ·  giro " + deg(sel.obj.rotation.y) + "°  ·  tam " + r2(sel.obj.scale.x) : "Toque numa peça do cenário (ou escolha na lista) para editar";
     painelSel.style.display = sel ? "flex" : "none";
-    if(listaEl){ listaEl.innerHTML = ""; registros().forEach(r => { const b = btn((r === sel ? "▶ " : "") + nomeDe(r) + (r.obj.visible ? "" : "  (excluído)"), () => { seleciona(r); olhaPara(r); }, listaEl, "display:block;width:100%;text-align:left;margin:3px 0;" + (r === sel ? "border-color:#e0883a;color:#ffd7a8;" : "")); void b; }); }
+    if(listaEl){ listaEl.innerHTML = ""; registros().forEach(r => { const b = btn((r === sel ? "▶ " : "") + nomeDe(r) + (oculta(r.obj) ? "  (excluído)" : ""), () => { seleciona(r); olhaPara(r); }, listaEl, "display:block;width:100%;text-align:left;margin:3px 0;" + (r === sel ? "border-color:#e0883a;color:#ffd7a8;" : "")); void b; }); }
   }
   function olhaPara(r){ const b = new Box3().setFromObject(r.obj), c = b.getCenter(new Vector3()); if(isFinite(c.x)) ctl.target.set(c.x, c.y, c.z); }
 
@@ -251,13 +252,14 @@ export function criarEditor({ cam, ctl, renderer, el, cena, H, render }){
     editar(on){
       if(on === ativo) return ativo;
       if(on){
-        ativo = true; salvoCtl.h = el.style.height; salvoCtl.mh = el.style.minHeight; el.style.height = "min(94vh, 1200px)"; el.style.minHeight = "560px"; try{ el.scrollIntoView({ block: "start" }); }catch(_){ /* sem rolagem */ } window.dispatchEvent(new Event("resize")); salvoCtl.max = ctl.maxDistance; salvoCtl.fov = cam.fov; ctl.maxDistance = 600; cam.far = 6000; cam.updateProjectionMatrix();
+        ativo = true; H.mundo?.corte?.liga(false);                          // na pausa ninguém renova o corte por distância: sem isto o deck fica invisível para quem pausou longe dele
+        salvoCtl.h = el.style.height; salvoCtl.mh = el.style.minHeight; el.style.height = "min(94vh, 1200px)"; el.style.minHeight = "560px"; try{ el.scrollIntoView({ block: "start" }); }catch(_){ /* sem rolagem */ } window.dispatchEvent(new Event("resize")); salvoCtl.max = ctl.maxDistance; salvoCtl.fov = cam.fov; ctl.maxDistance = 600; cam.far = 6000; cam.updateProjectionMatrix();
         if(H.trolleyModo) H.trolleyModo(true); sincSeguidores();
         montaUI(); cam.position.set(14, 2, 40); ctl.target.set(0, -3, 5); ctl.update(); hist = [];
         renderer.domElement.addEventListener("pointerdown", aoDown, true); window.addEventListener("pointermove", aoMove); window.addEventListener("pointerup", aoUp, true);
         if(H.vistaFrente){ /* mantém a câmera atual */ }
       } else {
-        saiFs(); el.style.height = salvoCtl.h || ""; el.style.minHeight = salvoCtl.mh || ""; window.dispatchEvent(new Event("resize")); ativo = false; seleciona(null); ctl.maxDistance = salvoCtl.max || 70; ctl.enabled = true;
+        saiFs(); el.style.height = salvoCtl.h || ""; el.style.minHeight = salvoCtl.mh || ""; window.dispatchEvent(new Event("resize")); ativo = false; H.mundo?.corte?.liga(true); seleciona(null); ctl.maxDistance = salvoCtl.max || 70; ctl.enabled = true;
         renderer.domElement.removeEventListener("pointerdown", aoDown, true); window.removeEventListener("pointermove", aoMove); window.removeEventListener("pointerup", aoUp, true);
         if(ui){ ui.remove(); ui = null; } if(modal){ modal = null; }
         if(H.trolleyModo) H.trolleyModo(false);

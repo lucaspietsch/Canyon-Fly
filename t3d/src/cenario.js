@@ -681,7 +681,8 @@ export function criarCenario({ ag, cena, M, luzes }){
   const spawn = { x: 3.5, z: 8.0, yaw: Math.PI };
   function sincroniza(){
     const cache = {}; const T = (id) => cache[id] || (cache[id] = tf(id));
-    colisores.forEach(k => { if(!k.peca) return; const t = T(k.peca), o = k._o, pts = [[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]].map(([x, z]) => t.fwd(x, z));
+    /* prédios, postes e placas do mundo entram na lista depois e usam `peca` só como nome (não são peças do editor): ficam onde estão */
+    colisores.forEach(k => { if(!porId.has(k.peca)) return; const t = T(k.peca), o = k._o, pts = [[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]].map(([x, z]) => t.fwd(x, z));
       k.x0 = Math.min(...pts.map(p => p[0])); k.x1 = Math.max(...pts.map(p => p[0])); k.z0 = Math.min(...pts.map(p => p[1])); k.z1 = Math.max(...pts.map(p => p[1])); });
     hotspots.forEach(h => { if(!h.peca) return; const t = T(h.peca), q = t.fwd(h._o.x, h._o.z); h.x = q[0]; h.z = q[1]; h.r = h._o.r * t.s; });
     const td = T("deck"), qs = td.fwd(3.5, 8.0); spawn.x = qs[0]; spawn.z = qs[1]; spawn.yaw = Math.PI + td.th;
