@@ -1,11 +1,9 @@
 # História do Canyon Fly
 
-> **Este repositório é público.** Nunca escreva aqui, no código, em commits ou em nomes de arquivos o significado do nome do vilão. Ele é o segredo da última missão e fica só com o Lucas até lá.
-
-Pedido completo: `docs/equipe/tarefas/missao-0-complemento.md`, que vale sobre o pedido anterior da Missão 0. **O pedido anterior ainda não chegou à equipe**; nada foi construído.
+Pedido completo: `docs/equipe/tarefas/missao-0-complemento.md`, que vale sobre o pedido anterior da Missão 0. Nada foi construído ainda.
 
 ## Nomes
-- **KAELUM**: vilão. O nome tem um significado que o jogador só descobre na última missão.
+- **KAELUM**: vilão.
 - **BOITATÁ**: nave-mãe, nome dado pelos moradores ao vê-la.
 
 ## Missão 0

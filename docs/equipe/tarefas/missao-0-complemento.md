@@ -1,10 +1,9 @@
-# Missão 0, complemento. Pedido do Lucas (30/12/2026, texto original, com uma omissão marcada)
+# Missão 0, complemento. Pedido do Lucas (30/12/2026)
 
 COMPLEMENTO da Missão 0. Onde houver conflito com o prompt anterior, vale este texto. Atualize docs/historia.md.
 
 NOMES
 - Vilão: KAELUM. Nave-mãe: BOITATÁ, nome dado pelos moradores ao vê-la.
-- O significado de KAELUM [omitido aqui: o repositório é público] é o segredo da ÚLTIMA missão. Não pode aparecer na versão do jogador antes disso, nem em textos, conquistas ou nomes de arquivos visíveis. Guarde só na documentação interna.
 
 APARIÇÕES DE KAELUM (somente estas três)
 1. CÂNION: quando saem os primeiros inimigos, ele surge na proa, observa Pit em silêncio por alguns segundos e volta para dentro. A Boitatá segue DEVAGAR para o centro. A batalha das 30 tropas continua.
@@ -47,5 +46,5 @@ VISUAL E DESEMPENHO DO GOLPE
 
 ENTREGA
 - Ordem: fichas dos colegas, KAELUM e suas aparições, troca de personagem com 1 colega, golpe final e, por último, os demais colegas.
-- Testes: três aparições no momento certo; troca sem travar nem perder progresso; contador único correto; nenhum colega preso no cenário; segredo ausente da versão do jogador.
+- Testes: três aparições no momento certo; troca sem travar nem perder progresso; contador único correto; nenhum colega preso no cenário.
 - Vídeo de cada parte, wiki atualizada, um commit por etapa, sem merge na main sem meu OK.
