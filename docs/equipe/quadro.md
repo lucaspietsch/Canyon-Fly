@@ -118,3 +118,5 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 30/12: 18 combate (`2498abe`): **CONFIRMADO** e integrado. Parado com escudo não vence mais. **Os quatro conceitos da leva estão fechados.** Na construção do Lobisomem: aviso "[H] agora" com o peito aberto, com teste.
 - 30/12: 23 ajustes (`2b95afe`): entregue, com o Supervisor. Achado antigo: o **editor completo quebra ao abrir** (`cenario.js:684`), em correção na branch `equipe/23-editor`, junto com o "isReady" ao sair de 1950.
 - 30/12: 08 rosto (`4e44584`): **APROVADO com ressalvas** (8/8/8/8/9/8) e integrado; 370 de 370 testes. **Falta o OK final do Lucas** e a comparação com as fotos dele. Em correção (08): sobrancelhas que piscam em close longe da origem; pontinhos claros sob o queixo.
+- 30/12: 22 modo de teste (`f0037e4`): **APROVADO** (9/8/8/9/8) e integrado, com o roteiro `habilidades` tirado de cima do marcador de missão; 377 de 377 testes. Desligado na versão publicada; o save real não muda.
+- 30/12: E4, pouso longe (até 3,2 km ao pousar sobre o vão do cânion): com o Corretor, branch `equipe/23-pouso`.

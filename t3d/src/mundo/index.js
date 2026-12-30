@@ -1,3 +1,4 @@
+import { criarModoTeste } from "./teste/index.js";                                                  // precisa ser o primeiro: protege o save antes de qualquer leitura (só com ?teste=1 em localhost)
 import {criarFilaTemporal} from './portal/trabalho.js';
 import {ataqueComputador,criarInteracaoComputador} from '../teclado-combate.js';
 import {criarAudioPit} from '../audio/pit-audio.js';
@@ -416,5 +417,6 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
   M.preparaLuzTemporal=()=>{cam.getWorldPosition(vcam);sombras(true,M.jogador());ciclo.tick(0,vcam);};
   M.kml.aoCarregar(()=>{if(M.vegetacao)M.portal.precarrega().catch(e=>{M.portal.S.erroPreparo=String(e.message||e);});});
   M.tick = tick; M.liga = liga; M.desliga = desliga; M.tecla = tecla; M.depurando = () => depurar; M.fps = () => fps;
+  criarModoTeste(M);
   return M;
 }
