@@ -672,14 +672,17 @@ export function criarAndar(c){
   }
   /* Sons em repetição: com o mundo parado ninguém os atualiza nem encerra. As vozes do Pit (voo, tempo parado, enxame) param e o primeiro quadro da volta as refaz
      a partir do estado do jogo; vento, cascata, motores e aviões têm contextos próprios, que ficam suspensos. A música continua. */
-  const calaContextos = () => { if(suspenso) for(const l of H.mundo?.audioPit?.engine?.legados || []) l.ctx.suspend?.()?.catch?.(() => {}); };
-  const calaDepois = () => setTimeout(calaContextos, 0);                                           // qualquer toque, ou voltar para a aba, religa os contextos: cala de novo em seguida
+  const calados = new Set();
+  /* qualquer tecla ou toque (inclusive o que pausou) e a volta para a aba religam esses contextos: na pausa, contexto que acorda dorme de novo */
+  const dorme = e => { const c = e.target; if(suspenso && c.state === "running") c.suspend().catch(() => {}); };
   function calaMundo(on){
-    const f = on ? "addEventListener" : "removeEventListener", som = H.mundo?.audioPit;
-    window[f]("pointerdown", calaDepois, true); window[f]("touchstart", calaDepois, true); document[f]("visibilitychange", calaDepois);
-    if(!som) return;
-    if(on){ som.desliga(); calaContextos(); return; }
-    som.liga(); for(const l of som.engine.legados) l.ctx.resume?.()?.catch?.(() => {});
+    const som = H.mundo?.audioPit; if(!som) return;
+    if(on){
+      som.desliga(); for(const { ctx } of som.engine.legados) if(!calados.has(ctx)){ calados.add(ctx); ctx.addEventListener("statechange", dorme); }
+      setTimeout(() => { for(const c of calados) dorme({ target: c }); }, 0); return;                // depois da tecla que pausou: ela ainda vai religar o som neste mesmo evento
+    }
+    for(const c of calados){ c.removeEventListener("statechange", dorme); if(c.state !== "closed") c.resume().catch(() => {}); }
+    calados.clear(); som.liga();
   }
   function montaVolta(){
     const b = document.createElement("button"); b.type = "button"; b.dataset.cfVoltar = ""; b.textContent = "▶ Voltar ao jogo" + (toque ? "" : " (Esc)");

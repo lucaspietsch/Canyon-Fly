@@ -72,15 +72,15 @@ test('com o jogo pausado nenhuma tecla chega aos painéis, e a que volta para no
  D.aperta('KeyE');assert.deepEqual(visto,['fala:keydown:KeyE','musica:keydown:KeyE'],'de volta ao jogo, os painéis respondem');
 });
 test('pausar em voo cala o voo e os sons do mundo em repetição; voltar os retoma',t=>{
- const X=jogo(t),{A,mundo}=X,loops=new Map(),ctx={state:'running',suspend(){this.state='suspended';},resume(){this.state='running';}};
+ const X=jogo(t),{A,mundo}=X,loops=new Map(),ouve=new Set(),muda=async s=>{ctx.state=s;for(const f of [...ouve])f({target:ctx});},ctx={state:'running',suspend:()=>muda('suspended'),resume:()=>muda('running'),addEventListener:(_,f)=>ouve.add(f),removeEventListener:(_,f)=>ouve.delete(f)};
  const engine={legados:new Set([{ctx}]),toca(){},para:k=>loops.delete(k),altera(){},loop:(k,id)=>id==null?loops.delete(k):loops.set(k,id),congela(){},paraJogo:()=>loops.clear()},estado=criarEstadoAudioPit(engine);
  let assinado=true;mundo.audioPit={engine,liga(){assinado=true;},desliga(){assinado=false;estado.reset();}};
  const quadro=()=>{if(!mundo.preparando)estado.tick(.05,{posicao:{x:0,y:90,z:0},yaw:0,voando:true,fase:'voo',decolando:false,potencia:.6});};
  quadro();assert.ok(loops.has('voo'));X.sai();
- quadro();assert.equal(loops.size,0,'nada em repetição na pausa');assert.equal(ctx.state,'suspended');
- ctx.resume();envia(X.D.raiz,'pointerdown');X.D.win.dispara({type:'pointerdown'});t.mock.timers.tick(1);assert.equal(ctx.state,'suspended','um toque na plataforma não religa');
+ quadro();assert.equal(loops.size,0,'nada em repetição na pausa');t.mock.timers.tick(1);assert.equal(ctx.state,'suspended');
+ ctx.resume();assert.equal(ctx.state,'suspended','a tecla que pausou, um toque ou a volta para a aba não religam');
  X.D.tecla('Escape');assert.equal(A.ativo(),true);quadro();assert.ok(loops.has('voo'),'o voo volta com som');assert.equal(ctx.state,'running');assert.equal(assinado,true);
- X.D.win.dispara({type:'pointerdown'});t.mock.timers.tick(1);assert.equal(ctx.state,'running');
+ assert.equal(ouve.size,0);
 });
 test('Esc com fala de missão ou com a janela de Música aberta não abre o ☰ no mesmo toque',t=>{
  const {A,D,mundo}=jogo(t),ui=D.raiz.children[0],limpo=()=>ui.hasAttribute('data-cf-limpo');mundo.missoes={S:{painel:{}}};
