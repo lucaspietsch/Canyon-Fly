@@ -18,9 +18,9 @@ export function corDoPlanalto(x, z, h, dTerra, dBeira = 1e9){
   return perto <= 0 ? campo : mistura(campo, V.capimParque.map(v => v * (.92 + (k - .88) * .7)), perto);
 }
 
-/** tira da malha (sem índice) os triângulos com os três cantos dentro da faixa: ali entra a faixa moldada da estrada */
+/** tira da malha (sem índice) os triângulos com os três cantos dentro da faixa, ou com dois cantos e o centro (um canto só do lado de fora deixava a ponta do triângulo sobre a pista): ali entra a faixa moldada da estrada */
 export function tiraTriangulos(ge, dentro){
-  const A = ge.attributes, n = A.position.count, fica = []; for(let i = 0; i < n; i += 3){ let k = 0; for(let j = 0; j < 3; j++) if(dentro(A.position.getX(i + j), A.position.getZ(i + j))) k++; if(k < 3) fica.push(i); }
+  const A = ge.attributes, n = A.position.count, fica = []; for(let i = 0; i < n; i += 3){ let k = 0; for(let j = 0; j < 3; j++) if(dentro(A.position.getX(i + j), A.position.getZ(i + j))) k++; const meio = (e) => (e(i) + e(i + 1) + e(i + 2)) / 3; if(k < 2 || (k === 2 && !dentro(meio(v => A.position.getX(v)), meio(v => A.position.getZ(v))))) fica.push(i); }
   const o = new BufferGeometry(); for(const [nome, a] of Object.entries(A)){ const s = a.itemSize * 3, v = new Float32Array(fica.length * s); fica.forEach((i, q) => v.set(a.array.subarray(i * a.itemSize, i * a.itemSize + s), q * s)); o.setAttribute(nome, new Float32BufferAttribute(v, a.itemSize)); }
   return o;
 }
