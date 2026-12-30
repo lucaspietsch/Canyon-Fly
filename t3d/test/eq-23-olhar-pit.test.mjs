@@ -28,3 +28,6 @@ for(const [nome,poe] of Object.entries(FONTES))test('Pit parado olha para '+nome
 test('Dois animais da mesma espécie parados não contam como um só em movimento',()=>{
  const X=cena(M=>{for(const x of [-4,4]){const a=animal('capivara',10*U);a.rig.root.position.x=x*U;M.fauna.animais.push(a);}return()=>{};});X.roda(12);assert.equal(X.O.S.alvo,null);
 });
+test('Gente parada por perto não esconde o animal que passa mais longe',()=>{
+ const X=cena(M=>{for(let i=0;i<6;i++)M.npcsCentro.S.pessoas.push({id:'p'+i,x:(i-3)*U,y:0,z:4*U});return FONTES.animal(M);});X.roda(12);assert.equal(X.O.S.alvo?.id.id,'veado');
+});
