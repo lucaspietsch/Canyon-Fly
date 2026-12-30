@@ -112,3 +112,5 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 30/12: 18 combate, 2ª versão (`36060fe`): Pit não trava mais na fase 1 do Lobisomem; falta conferência do Supervisor junto com os números novos do 17. Recomendação: habilidades novas do Pit antes do Lobisomem.
 - 30/12: 03 Itaimbezinho, Fase 0 pronta (`docs/equipe/diagnosticos/itaimbezinho/`). Nada mudou no jogo. **Espera as decisões e o OK do Lucas antes do PILOTO.**
 - 30/12: 23 Enter e dica (`66b50bf`): **APROVADO** (9/9/9/9) e integrado; 349 de 350 testes (só o pit.glb, resolvido na branch do rosto) e jogo aberto sem erros. Resta citar o Enter em "Apague os focos com [E]" e "use E para se soltar" (23).
+- 30/12: 17 robôs grandes, ajustes (`466dd1f`): **CONFIRMADO** e integrado.
+- 30/12: 18 combate (`36060fe`): **devolvido** por um ponto: com o escudo, o Pit parado vence o Lobisomem pela saída de 45 s. A trava só deve soltar com 45 s e 3 golpes esquivados na fase.
