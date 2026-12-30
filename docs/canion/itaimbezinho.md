@@ -8,6 +8,20 @@ A triangulação inclui pontos dos lábios e interseções compartilhadas nas di
 
 Células próximas recebem árvores e piso detalhado. Uma faixa distante mantém somente terreno, agrupado em lotes para reduzir chamadas à GPU. Monta-se uma célula por quadro; ao sair do raio ativo, geometrias e instâncias são liberadas. Materiais e modelos de árvores são compartilhados. Folhosas ocupam encostas e vale; araucárias exigem planalto, distância mínima do lábio e declive baixo. A mata segue a referência visual fornecida, sem transferir araucárias para os paredões.
 
-Acesso: Menu → Viajar → Cânion Itaimbezinho. A chegada fica 35 m para dentro do planalto, próxima à referência do usuário. O ponto não representa construção de mirante ou trilha nova.
+Acesso: Menu → Viajar → Cânion Itaimbezinho. A chegada é no Mirante do Vértice, de frente para a Cachoeira das Andorinhas (veja o piloto abaixo).
 
 Validação: testes de deduplicação, extremos e arredondamento, perfil vertical, cobertura do DEM, vértices compartilhados entre células e piso coincidente com os triângulos. O teste em navegador verifica carregamento por proximidade, descarte, araucárias restritas ao topo e captura do cenário.
+
+## Piloto: do vértice a 500 m depois das Andorinhas (km 0 a 0,8)
+
+Decisões do dono (30/12/2026): 300 m de profundidade nas Andorinhas, contra o DEM, que tem a fenda entupida; KML completo como borda; trilhas em 1:1; o arroio Perdizes forma as Andorinhas e o Preá, a Véu da Noiva (ainda não feita).
+
+- **Borda:** KML completo (`docs/cidade/kml/itaimbezinho-borda-completa.kml`) do vértice ao km 1,3, emendado na linha antiga onde as duas quase coincidem. Gerado por `tools/itaimbezinho_piloto.py`. Dali para baixo a borda é a antiga até o dono aprovar o piloto.
+- **Fundo:** cotas em `ITAIM.fundo` (`visual-config.js`): 684 m no vértice, 622 m nas Andorinhas, 616 m no km 3,4. Sempre desce. Do km 1 ao 2,3 o vale volta aos poucos ao terreno anterior; depois só o rio fica mais baixo, até o km 3,8.
+- **Paredes:** a malha de basalto do Fortaleza com pouco avanço (`ITAIM.parede`), leve negativo só no desenho e tálus curto. A colisão continua no terreno. Fortaleza e demais cânions usam os valores antigos.
+- **Líquen:** `ITAIM.liquen` (0,42) é a fração da rocha seca coberta. Some no escorrimento, na junta e na cicatriz nova.
+- **Água:** o arroio Perdizes desce cerca de 50 m entre lajes até a borda; a queda tem cerca de 200 m; o Rio do Boi nasce no pé dela.
+- **Trilha do Vértice:** KML do dono, 1:1, com os mirantes do Vértice e das Andorinhas. O Mirante do Vértice fica na borda sul, a cerca de 150 m da ponta: da ponta exata, a saliência da borda norte do KML esconde a queda.
+- **Não é levantamento topográfico:** as cotas do fundo são a medida pedida, não a do DEM.
+
+Testes: `t3d/test/eq-03-itaimbezinho-piloto.test.mjs`.
