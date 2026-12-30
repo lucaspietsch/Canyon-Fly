@@ -240,7 +240,8 @@ export function criarAndar(c){
       "background:radial-gradient(circle at 50% 35%,rgba(60,66,40,.92),rgba(14,16,10,.88));border:2px solid #8a9a3b;color:#f1eccd;box-shadow:0 4px 14px rgba(0,0,0,.45);font:700 11px system-ui,sans-serif;line-height:1.1;-webkit-tap-highlight-color:transparent}" +
       ".cf-b:active,.cf-b.on{transform:scale(.93);border-color:#ffd166;background:radial-gradient(circle at 50% 35%,rgba(224,136,58,.95),rgba(80,40,10,.9))}" +
       ".cf-b .k{position:absolute;top:-6px;right:-4px;font:800 10px ui-monospace,monospace;background:#ffd166;color:#1b1f12;border-radius:6px;padding:1px 5px}" +
-      ".cf-b .cd{position:absolute;inset:0;border-radius:50%;pointer-events:none}";
+      ".cf-b .cd{position:absolute;inset:0;border-radius:50%;pointer-events:none}" +
+      "@media(max-width:1400px){:not([data-cf-mobile]):not([data-cf-limpo])>[data-cf-ajustes]{top:58px!important}}";   // teclado em tela estreita: com a barra aberta, "Configurações" desce para não cobrir os botões
     s.textContent += `[data-cf-mobile] [data-hud=extra]{display:none!important}
 [data-cf-mobile] [data-mobile-ajuda]{display:block!important;inset:70px 16px auto!important;max-height:60dvh;overflow:auto;pointer-events:auto!important;font-size:11px;z-index:80}
 [data-cf-mobile] [aria-label^="Menu:"]{min-width:44px;min-height:44px}
@@ -352,6 +353,7 @@ export function criarAndar(c){
   function aoTeclaBaixo(e){
     if(!W.on||(H.mundo?.hudPausado||H.mundo?.transicaoTemporal)) return;
     if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||"")||e.target?.isContentEditable)return;
+    if(document.querySelector("[data-music-dialog]")) return;                                     // a janela de Música fica por cima de tudo: as teclas são dela (Esc fecha)
     if(menuMobile?.aberto){if(e.code==="Escape")menuMobile.fecha();e.preventDefault();return;}
     if(painelPc){ if(e.code === "Escape"){ fechaComputador(); e.preventDefault(); } return; }
     if(H.mundo && H.mundo.tecla(e)){ return; }                       // F3, depuração, modo foto, mapa (M)
@@ -371,7 +373,7 @@ export function criarAndar(c){
       case "KeyF": if(B.on) giraCarga(Math.PI / 12); break;
       case "KeyG": if(B.on) giraCarga(-Math.PI / 12); break;
       case "Delete": case "Backspace": if(B.on) apagaCarga(); break;
-      case "Escape": if(!document.fullscreenElement){ alternaHud(); if(!toque && hudCompleto) mostraAviso("Menu aberto · Esc fecha · ✕ Sair mostra a plataforma"); } break;      // Esc nunca tira do jogo: abre e fecha o mesmo menu do ☰
+      case "Escape": if(!document.fullscreenElement && !H.mundo?.missoes?.S.painel){ alternaHud(); if(!toque && hudCompleto) mostraAviso("Menu aberto · Esc fecha · ✕ Sair mostra a plataforma"); } break;      // Esc nunca tira do jogo: abre e fecha o mesmo menu do ☰
       default: break;
     }
   }

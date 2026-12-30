@@ -25,7 +25,7 @@ export const toca=el=>{for(const t of ['pointerdown','pointerup','click'])envia(
 export function instalaDom(){
  const antes=['document','window','localStorage','parent','Option'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]),raiz=new El();raiz.raiz=true;
  const doc=new Alvo(),win=new Alvo(),mem=new Map();
- Object.assign(doc,{createElement:t=>new El(t),getElementById:()=>null,head:new El('head'),body:raiz,documentElement:raiz,fullscreenElement:null,hidden:false,exitFullscreen(){}});
+ Object.assign(doc,{createElement:t=>new El(t),getElementById:()=>null,querySelector:s=>{const m=/^\[data-([\w-]+)\]$/.exec(s),k=m?.[1].replace(/-(\w)/g,(_,c)=>c.toUpperCase());return k&&raiz.todos.find(e=>k in e.dataset||e.hasAttribute("data-"+m[1]))||null;},head:new El('head'),body:raiz,documentElement:raiz,fullscreenElement:null,hidden:false,exitFullscreen(){}});
  win.dispatchEvent=e=>win.dispara(e);
  const poe=(k,v)=>Object.defineProperty(globalThis,k,{configurable:true,writable:true,value:v});
  poe('document',doc);poe('window',win);poe('parent',win);poe('Option',class extends El{constructor(t,v){super('option');this.textContent=t;this.value=v;}});poe('localStorage',{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)});

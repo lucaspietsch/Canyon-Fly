@@ -82,3 +82,9 @@ test('pausar em voo cala o voo e os sons do mundo em repetição; voltar os reto
  X.D.tecla('Escape');assert.equal(A.ativo(),true);quadro();assert.ok(loops.has('voo'),'o voo volta com som');assert.equal(ctx.state,'running');assert.equal(assinado,true);
  X.D.win.dispara({type:'pointerdown'});t.mock.timers.tick(1);assert.equal(ctx.state,'running');
 });
+test('Esc com fala de missão ou com a janela de Música aberta não abre o ☰ no mesmo toque',t=>{
+ const {A,D,mundo}=jogo(t),ui=D.raiz.children[0],limpo=()=>ui.hasAttribute('data-cf-limpo');mundo.missoes={S:{painel:{}}};
+ D.tecla('Escape');assert.ok(limpo());mundo.missoes.S.painel=null;
+ const m=new El();m.dataset.musicDialog='';D.raiz.append(m);D.tecla('Escape');assert.ok(limpo());m.remove();
+ D.tecla('Escape');assert.ok(!limpo(),'sem nada aberto, o Esc continua abrindo o menu');assert.equal(A.ativo(),true);
+});
