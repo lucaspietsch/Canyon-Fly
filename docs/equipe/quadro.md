@@ -105,3 +105,4 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Degraus do relevo no km 20,69 e 22,4, até 1,26 m sobre a pista; o teste só avisa (03).
 - No celular, os botões do mapa cobrem o texto de ajuda (21).
 - "isReady" ao sair de 1950 para a cidade (23). E ataca na tela de viagem da missão 1 (23).
+- 30/12: pedido novo, **Cânion Itaimbezinho** (`docs/equipe/tarefas/itaimbezinho.md`). Fase 0 (diagnóstico, sem alterar o jogo) com o 03 terreno. Nada é construído antes do OK do Lucas.
