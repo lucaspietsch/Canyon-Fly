@@ -330,7 +330,7 @@ export function criarMundo({ cena, cam, renderer, el, luzes, H, opts }){
     if(M.poderes?.pit.controlavel?.()&&M.poderes.pit.voando()&&M.poderes.pit.mobilidade.tecla(e))return true;
     const inter = interacaoComputador(e);                                // só E e Enter no computador; null nas outras teclas e no toque
     if(inter?.retem()) return true;
-    if(M.lendas?.tecla(inter ? inter.comoE : e)) return true;
+    if(M.lendas?.tecla(inter ? inter.paraLenda() : e)) return true;
     if(M.gente && M.gente.dialogoAberto()){ if(inter || e.code === "Escape" || e.code === "KeyE"){ M.gente.fechaDialogo(); } e.preventDefault(); return true; }
     if(pr && e.code === "Escape"){ e.preventDefault(); fechaRelogio(); return true; }
     if(e.code === "F3"){ e.preventDefault(); depurar = !depurar; if(painel) painel.style.display = depurar ? "block" : "none"; M.resgate.liga(depurar); return true; }      // M.depurando continua função (os módulos chamam M.depurando())

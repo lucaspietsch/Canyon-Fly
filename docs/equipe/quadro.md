@@ -107,3 +107,10 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - "isReady" ao sair de 1950 para a cidade (23). E ataca na tela de viagem da missão 1 (23).
 - 30/12: pedido novo, **Cânion Itaimbezinho** (`docs/equipe/tarefas/itaimbezinho.md`). Fase 0 (diagnóstico, sem alterar o jogo) com o 03 terreno. Nada é construído antes do OK do Lucas.
 - 30/12: 18 combate (`174a200`): **APROVADO com ressalvas** (9/8/8/8) e integrado. Só documento. Antes de construir o Lobisomem: como o Pit a pé acerta o peito, a tecla H e o enxame atual na tabela, números do Pit por nível com meta de queda, ordem dos poderes novos. **OK do Lucas pendente:** limite de 6 de dano por segundo dos poderes antigos contra robôs e Lobisomem.
+- 30/12: 23 Enter e dica (`66b50bf`): entregue, com o Supervisor. Depois de integrar o Sair e Voltar: `andar.js`, dica de portas e moradores passa a usar `teclasInteracao` (23). **Pergunta ao Lucas:** o HUD limpo esconde a dica das missões (`andar.js` 237, `missoes.js` 225); mostrar só ela, e só perto da interação?
+- 30/12: 17 robôs grandes (`71e0c43`): **APROVADO** na 2ª avaliação (9/9/8/8/8) e integrado. Só conceito. Antes de construir o colosso: passada de 18 m, perna na curva do km 3,83, abertura para a pilada e sentido fixo da viga.
+- 30/12: 18 combate, 2ª versão (`36060fe`): Pit não trava mais na fase 1 do Lobisomem; falta conferência do Supervisor junto com os números novos do 17. Recomendação: habilidades novas do Pit antes do Lobisomem.
+- 30/12: 03 Itaimbezinho, Fase 0 pronta (`docs/equipe/diagnosticos/itaimbezinho/`). Nada mudou no jogo. **Espera as decisões e o OK do Lucas antes do PILOTO.**
+- 30/12: 23 Enter e dica (`66b50bf`): **APROVADO** (9/9/9/9) e integrado; 349 de 350 testes (só o pit.glb, resolvido na branch do rosto) e jogo aberto sem erros. Resta citar o Enter em "Apague os focos com [E]" e "use E para se soltar" (23).
+- 30/12: 17 robôs grandes, ajustes (`466dd1f`): **CONFIRMADO** e integrado.
+- 30/12: 18 combate (`36060fe`): **devolvido** por um ponto: com o escudo, o Pit parado vence o Lobisomem pela saída de 45 s. A trava só deve soltar com 45 s e 3 golpes esquivados na fase.
