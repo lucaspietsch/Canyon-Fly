@@ -4,6 +4,7 @@ import { ShaderMaterial, Vector4, LOD, Group, Mesh, IcosahedronGeometry, BoxGeom
 import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna, barra, grupo } from "./lib.js";
 import { criarPlataforma, guardaCorpo, DECK } from "./plataforma.js";
 import { criarCasinha, CASA } from "./casinha.js";
+import { criarPico, rochaNoPico, pedrasDoPico } from "./mundo/terreno/pico-jararaca.js";
 import { criarPortico, PORT, folgaCabos, DY_LANCA, ALT_LANCAMENTO_M } from "./portico.js";
 import { criarRelevoFortaleza } from "./mundo/terreno/relevo-fortaleza.js";
 import { malhaPlanalto } from "./mundo/terreno/malha-planalto.js";
@@ -265,7 +266,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const RF = criarRelevoFortaleza({ sul: (x, z) => emPoli(terraPoli, x, z), norte: noNorte, distBorda: (x, z) => indiceRim.distancia(x, z),
     rios: [{ pts: TIGRE.slice(4) }, { pts: [...FORT.slice(3), TIGRE[8]] }, { pts: GRAV }],
     peso: (x, z, t) => t === 2 ? smS(0, 700, distL(FECHA_L, x, z)) : smS(0, 700, Math.min(distRet(x, z, -1000, 600, -900, 1150), Math.max(0, distL(CORR, x, z) - 150), distL(FECHA_L, x, z))),
-    pads: [{ x0: PORT.lanca - 10, x1: PORT.lanca + 60, z0: -20, z1: 120, margem: 260, altM: ALT_LANCAMENTO_M }] });
+    pads: [{ x0: PORT.lanca - 10, x1: PORT.lanca + 60, z0: -20, z1: 120, margem: 260, altM: ALT_LANCAMENTO_M }], pico: criarPico });
   const JANELAS = [[OESTE, 13000, -12500, 2100], [-600, 13000, 2100, 4200]], naJanela = (x, z) => JANELAS.some(b => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]);      // onde o Fortaleza manda no terreno (o resto é dos campos e das bordas do Itaimbezinho)
   const Hvale = RF.vale,   // vale também logo atrás da borda: os triângulos da beirada usam esses nós (uma cota fixa ali abria um fosso no pé da parede)
      HplanB = RF.planalto, Hplan = (x, z) => x < OESTE || (z > 2100 && x < -2702) ? 0 : z < -12500 ? HplanB(x, z) * smS(-6600, -5200, x) : HplanB(x, z),   // fora da janela quem manda são os campos e o corredor da estrada
@@ -273,9 +274,10 @@ export function criarCenario({ ag, cena, M, luzes }){
   const corPlanalto = (x, z, h) => corDoPlanalto(x, z, h, distL(FECHA_L, x, z), Math.min(x - OESTE, z + 12500, x < -2700 ? 2100 - z : 1e9));
   { const t1 = new Mesh(malhaPlanalto(terraPoli, Hplan, [TERR.x0, 506, -330, 1020]), H_TOPO.mat); t1.name = "fortaleza-planalto-sul"; t1.userData.pisoCaminhavel = true; t1.position.y = chao - .02; t1.renderOrder = 1; g.add(t1);
     /* planalto norte: campo de altitude com a mesma cor dos campos vizinhos; perto do lançamento continua o capim claro de sempre. Sob a estrada a malha abre espaço para a faixa moldada da pista (resgate/estradaCena.js). */
-    const pista = indicePontos(densa(ROTA_VERTICE, 15)), ge = tiraTriangulos(malhaPlanalto(NORTE_POLI, HplanB), (x, z) => pista.distancia(x, z) < VERTICE.vaoPistaU), p = ge.attributes.position, cor = new Float32Array(p.count * 3);
-    for(let i = 0; i < p.count; i++) cor.set(corPlanalto(p.getX(i), p.getZ(i), p.getY(i)), i * 3); ge.setAttribute("color", new Float32BufferAttribute(cor, 3));
-    const t2 = new Mesh(ge, Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { userData: { terreno: "solo" } })); t2.name = "fortaleza-planalto-norte"; t2.userData.pisoCaminhavel = true; t2.position.y = chao - .02; t2.renderOrder = 1; g.add(t2); }
+    const pista = indicePontos(densa(ROTA_VERTICE, 15)), ge = tiraTriangulos(malhaPlanalto(NORTE_POLI, HplanB, null, { perto: RF.pico.perto, n: 10 }), (x, z) => pista.distancia(x, z) < VERTICE.vaoPistaU), p = ge.attributes.position, cor = new Float32Array(p.count * 3);
+    for(let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), q = corPlanalto(x, z, p.getY(i)), r = RF.pico.perto(x, x, z, z) ? rochaNoPico(x, z, indiceRim.distancia(x, z)) : 0; cor.set(r ? q.map((v, k) => v + ([.2, .19, .17][k] - v) * r) : q, i * 3); } ge.setAttribute("color", new Float32BufferAttribute(cor, 3));
+    const t2 = new Mesh(ge, Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { userData: { terreno: "solo" } })); t2.name = "fortaleza-planalto-norte"; t2.userData.pisoCaminhavel = true; t2.position.y = chao - .02; t2.renderOrder = 1; g.add(t2);
+    g.add(pedrasDoPico({ altura: HplanB, naTerra: (x, z) => emPoli(NORTE_POLI, x, z), distBorda: (x, z) => indiceRim.distancia(x, z), chao })); }
   /* paredões naturais (camadas de basalto, saliências, balanços, tálus, liquens e umidade): malha única gerada no carregamento */
   /* fora da janela do Fortaleza os campos partem da altura que o relevo tem na beirada dela (e não mais do plano do recebimento): sem degrau na emenda */
   /* lê 1 u para dentro da beirada: na linha exata o ponto não pertence a nenhum dos lados */

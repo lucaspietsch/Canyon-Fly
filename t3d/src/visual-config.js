@@ -184,6 +184,15 @@ export const VERTICE = {
   capoes: { passoU: 540, chanceMata: .85, chanceCampo: .26, raioM: [22, 62], xMax: -4000 }     // capões de mata: malha de sorteio, chance por tipo de campo, tamanho
 };
 
+/* ---------------- PICO DA JARARACA (coordenada do dono; altitude do DEM: SRTM 1039 m, cerca de 68 m abaixo do Mirante) ---------------- */
+export const PICO_JARARACA = {
+  nome: "Pico da Jararaca", lat: -29.068128, lon: -49.984006,
+  altitudeM: 1039,                     // altura do cume; mude aqui para ajustar
+  rumo: .27,                           // direção do dorso (rad, no plano do jogo): acompanha a borda
+  meioComprimentoM: 95, meiaLarguraM: 72, irregularidadeM: 1.5,     // alcance da transição e ondulação dos ombros
+  rochaM: 62, pedras: 130               // raio da rocha exposta e número de afloramentos
+};
+
 /* ---------------- ESTRADA DE TERRA E CASCALHO ---------------- */
 export const ESTRADA_TERRA = {
   terra: "#9a6246", umida: "92,52,36", seca: "196,150,116", trilho: "176,122,92", capim: "104,116,54",      // cores do chão batido (r,g,b) e do capim ralo do meio

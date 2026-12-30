@@ -2,6 +2,8 @@ import {matrizSetaTerreno,rotaCanion} from './navegacao-aerea.js';
 import {suavizaRumo,baseRumo} from './minimapa-rumo.js';
 import { BufferGeometry, Float32BufferAttribute,Mesh, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, InstancedMesh, Object3D, MeshBasicMaterial, Group, AdditiveBlending, DoubleSide, Color } from "three";
 import { criarRota } from "./rota.js";
+import { PICO_XZ } from "./terreno/pico-jararaca.js";
+import { PICO_JARARACA } from "../visual-config.js";
 import { U, MAPA, FAUNA } from "./config.js";
 
 /* ============================================================================================================
@@ -27,7 +29,8 @@ export function criarMinimapa(M){
     { id: "lan", nome: "Largada da tirolesa (lançamento)", x: launch.x + 6, z: 28, cor: "#e8c32a", ic: "L" }, { id: "che", nome: "Chegada da tirolesa (deck)", x: deckC[0], z: deckC[1], cor: "#e0883a", ic: "C" },
     { id: "ban", nome: "Banheiros", x: E.PKW(...E.banheiro)[0], z: E.PKW(...E.banheiro)[1], cor: "#5ec8c8", ic: "W", so: "grande" }, { id: "amb", nome: "Ambulância de apoio", x: E.PKW(...E.ambulancia)[0], z: E.PKW(...E.ambulancia)[1], cor: "#e8e8e8", ic: "+", so: "grande" },
     { id: "lan2", nome: "Lanchonete", x: E.PKW(...E.lanchonete)[0], z: E.PKW(...E.lanchonete)[1], cor: "#5ec8c8", ic: "▣", so: "grande" },
-    { id: "cas", nome: "Cachoeira Gravata do Noivo", x: cen.campo.BORDA - 4, z: cen.terreno.zq, cor: "#9fd4ff", ic: "≈", so: "grande" }
+    { id: "cas", nome: "Cachoeira Gravata do Noivo", x: cen.campo.BORDA - 4, z: cen.terreno.zq, cor: "#9fd4ff", ic: "≈", so: "grande" },
+    { id: "pic", nome: PICO_JARARACA.nome, x: PICO_XZ[0], z: PICO_XZ[1], cor: "#d8a878", ic: "▲", so: "grande" }
   ];
   let _mir = null;
   const mirantes = () => { if(_mir) return _mir; if(!M.gente) return []; const L = []; M.gente.mirantes().forEach(([x, z]) => { if(L.every(q => Math.hypot(q.x - x, q.z - z) > 140)) L.push({ id: "mir" + L.length, nome: "Mirante", x, z, cor: "#c8e86a", ic: "M" }); }); return (_mir = L); };

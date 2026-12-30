@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {criarRelevoFortaleza,demFortaleza,ALT_CHAO_M} from '../src/mundo/terreno/relevo-fortaleza.js';
+import {criarPico,PICO_XZ} from '../src/mundo/terreno/pico-jararaca.js';
+import {malhaPlanalto} from '../src/mundo/terreno/malha-planalto.js';
+import {latLonParaMundo} from '../src/mundo/resgate/kml.js';
+import {PICO_JARARACA as K} from '../src/visual-config.js';
+import {ALT_LANCAMENTO_M,cabY,PORT} from '../src/portico.js';
+import {PARQUE_REAL} from '../src/mundo/dados/parque-real.js';
+const U=2.94,[px,pz]=PICO_XZ,relevo=pico=>criarRelevoFortaleza({sul:(x,z)=>x>-1000&&z>-600,norte:(x,z)=>x<=-1000&&z>-1820,distBorda:(x,z)=>x<=-1000?Math.abs(z+1820):Math.abs(z+600),rios:[{pts:[[-9000,-2900],[6000,-2700]]}],peso:()=>1,pico});
+const A=relevo(null),B=relevo(criarPico),alt=(x,z)=>B.altM(B.planalto(x,z)),mir=PARQUE_REAL.trilhaMirante.at(-1);
+const maximo=(f,x,z)=>{let m=-1e9;for(let a=-60;a<=60;a+=6)for(let b=-60;b<=60;b+=6)m=Math.max(m,f(x+a*U,z+b*U));return m;};
+test('Pico da Jararaca: na coordenada do dono, na altura do parâmetro e abaixo do Mirante',()=>{const p=latLonParaMundo(-29.068128,-49.984006);assert.ok(Math.hypot(p[0]-px,p[1]-pz)<.01);assert.ok(Math.abs(alt(px,pz)-K.altitudeM)<.05);const m=maximo(demFortaleza,...mir);assert.ok(m-maximo(alt,px,pz)>55&&m-K.altitudeM<80,'diferença '+(m-K.altitudeM).toFixed(1));});
+test('cume definido: é o ponto mais alto em 150 m e desce para todos os lados, sem cone nem degrau',()=>{const lados=[];for(let a=0;a<24;a++){const c=Math.cos(a/24*6.283),s=Math.sin(a/24*6.283);let ant=alt(px,pz);for(let r=1;r<=150;r++){const z=pz+s*r*U;if(z<-1820)break;const h=alt(px+c*r*U,z);assert.ok(h<K.altitudeM,'mais alto a '+r+' m');assert.ok(Math.abs(h-ant)<.75,'degrau de '+Math.abs(h-ant).toFixed(2)+' m');ant=h;if(r===60)lados.push(K.altitudeM-h);}}assert.ok(Math.max(...lados)-Math.min(...lados)>1.5,'cone');assert.ok(Math.min(...lados)>.6,'platô');});
+test('o cume só mexe no próprio entorno: Mirante, tirolesa e o resto do planalto iguais',()=>{const R=K.meioComprimentoM*U;for(let x=-9000;x<4000;x+=97)for(let z=-1800;z<2000;z+=89)if(Math.hypot(x-px,z-pz)>R)assert.equal(A.planalto(x,z),B.planalto(x,z));assert.equal(ALT_LANCAMENTO_M,1089);assert.equal(PORT.lanca,2043);assert.ok(Math.abs(cabY(0,0)-3.4)<1e-9);assert.ok(Math.abs(maximo(demFortaleza,...mir)-1104)<3.5);});
+test('malha do cume: detalhada só em volta dele e colada na superfície em que se pisa',()=>{const poli=[[-7000,-1820],[-4000,-1820],[-4000,-500],[-7000,-500]],g=malhaPlanalto(poli,B.planalto,null,{perto:B.pico.perto,n:10}),p=g.attributes.position,q=malhaPlanalto(poli,B.planalto).attributes.position;assert.ok(p.count>q.count*2&&p.count<60000);let area=0,pior=0;for(let i=0;i<p.count;i+=3){area+=Math.abs((p.getX(i+1)-p.getX(i))*(p.getZ(i+2)-p.getZ(i))-(p.getZ(i+1)-p.getZ(i))*(p.getX(i+2)-p.getX(i)))/2;const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;pior=Math.max(pior,Math.abs(y-B.planalto(x,z)));}assert.ok(pior<.35*U,'diferença de '+(pior/U).toFixed(2)+' m');assert.ok(Math.abs(area-3000*1320)<5,'furo ou sobreposição');});
+test('nome no mapa',()=>{assert.equal(K.nome,'Pico da Jararaca');assert.match(fs.readFileSync(new URL('../src/mundo/minimapa.js',import.meta.url),'utf8'),/PICO_JARARACA\.nome/);});
