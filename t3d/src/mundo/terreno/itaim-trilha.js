@@ -9,7 +9,7 @@ import {ARROIO,LABIO} from './itaim-piloto.js';
 /* Trilha do Vértice (KML do dono, 1:1), mirantes do Vértice e das Andorinhas, lajes do arroio e névoa no pé da queda. */
 const hash=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
 const PONTOS=[{id:'vertice',nome:'Mirante do Vértice',lat:-29.159891,lon:-50.078408},{id:'andorinhas',nome:'Mirante das Andorinhas',lat:-29.159622,lon:-50.079108}];
-const RECUO=5.2,MX=3.4,MZ=2.4,ALT=.22;                                        // m: centro do deque até a borda, meia largura, meia profundidade, altura
+const RECUO=1.9,MX=3.4,MZ=2.4,ALT=.22;                                        // m: centro do deque até a borda, meia largura, meia profundidade, altura
 const distSeg=(x,z,P)=>{let m=1e18;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,(x-a[0]-dx*t)**2+(z-a[1]-dz*t)**2);}return Math.sqrt(m);};
 export function criarTrilhaVertice(M,indice,chao){
  const kml=TRILHA_VERTICE.map(([lo,la])=>latLonParaMundo(la,lo)),mirantes=[];
@@ -19,7 +19,7 @@ export function criarTrilhaVertice(M,indice,chao){
  const L=linhas.map(P=>reamostra(P,2.5*U)),ancoras=[];
  for(const P of L)P.forEach((p,i)=>{if(i%3)return;const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,rx=-(b[1]-a[1])/l,rz=(b[0]-a[0])/l;for(const o of [-2,2])ancoras.push([p[0]+rx*o*U,p[1]+rz*o*U]);});
  const local=(m,x,z)=>{const dx=(x-m.x)/U,dz=(z-m.z)/U;return[dx*-m.nz+dz*m.nx,dx*m.nx+dz*m.nz];};                       // [ao longo da borda, para o vão]
- for(const m of mirantes){for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]])ancoras.push([m.x+(-m.nz*u*MX+m.nx*v*MZ)*U,m.z+(m.nx*u*MX+m.nz*v*MZ)*U]);}
+ for(const m of mirantes){for(const[u,v]of[[-1,-1],[1,-1],[0,-1]])ancoras.push([m.x+(-m.nz*u*MX+m.nx*v*MZ)*U,m.z+(m.nx*u*MX+m.nz*v*MZ)*U]);}
  function prontos(){for(const m of mirantes){let y=-1e9;for(const u of[-1,0,1])for(const v of[-1,0,1])y=Math.max(y,chao(m.x+(-m.nz*u*MX+m.nx*v*MZ)*U,m.z+(m.nx*u*MX+m.nz*v*MZ)*U));m.y=y+ALT*U;}}
  /** piso do deque (null fora dele) */
  const piso=(x,z)=>{for(const m of mirantes){if(m.y===undefined||Math.abs(x-m.x)>6*U||Math.abs(z-m.z)>6*U)continue;const[u,v]=local(m,x,z);if(Math.abs(u)<=MX&&Math.abs(v)<=MZ)return m.y;}return null;};
@@ -38,7 +38,7 @@ export function criarTrilhaVertice(M,indice,chao){
  /** madeira dos mirantes numa malha só, com colisão no guarda-corpo */
  function constroi(){const madeira=new MeshStandardMaterial({vertexColors:true,roughness:.9}),pecas=[],o=new Object3D();
   for(const m of mirantes){const r=Math.atan2(-m.nx,-m.nz)+Math.PI,add=(u,v,y,sx,sy,sz,tom)=>{const g=new BoxGeometry(sx*U,sy*U,sz*U);o.position.set(m.x+(-m.nz*u+m.nx*v)*U,m.y+y*U,m.z+(m.nx*u+m.nz*v)*U);o.rotation.set(0,r,0);o.updateMatrix();g.applyMatrix4(o.matrix);g.deleteAttribute('uv');const n=g.attributes.position.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=.27*tom;c[i*3+1]=.185*tom;c[i*3+2]=.115*tom;}g.setAttribute('color',new Float32BufferAttribute(c,3));pecas.push(g);};
-   for(let k=0;k<17;k++)add(-MX+.2+k*.4,0,-.04,.37,.08,MZ*2,.8+.4*hash(k,3));for(const u of[-MX+.3,0,MX-.3])for(const v of[-MZ+.4,MZ-.4])add(u,v,-.6,.18,1.1,.18,.6);
+   for(let k=0;k<17;k++)add(-MX+.2+k*.4,0,-.04,.37,.08,MZ*2,.8+.4*hash(k,3));for(const u of[-MX+.3,0,MX-.3])for(const v of[-MZ+.4,-.2])add(u,v,-.6,.18,1.1,.18,.6);
    for(let k=0;k<=4;k++)add(-MX+k*MX/2,MZ,.55,.1,1.15,.1,.75);for(const s of[-1,1]){add(s*MX,0,.55,.1,1.15,.1,.75);add(s*MX,-MZ,.55,.1,1.15,.1,.75);for(const y of[.35,.7,1.1])add(s*MX,0,y,.07,.08,MZ*2,.9);}
    for(const y of[.35,.7,1.1])add(0,MZ,y,MX*2,.08,.07,.9);
    const col=(u,v)=>{const x=m.x+(-m.nz*u+m.nx*v)*U,z=m.z+(m.nx*u+m.nz*v)*U,e=.2*U;M.cen.colisores?.push({x0:x-e,x1:x+e,z0:z-e,z1:z+e,y1:m.y+1.2*U,peca:'mirante'});};
