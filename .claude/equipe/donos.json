@@ -218,6 +218,11 @@
    "tools/pit-modelo/gera.mjs"
   ],
   "23-corretor": [
+   "t3d/src/cenario.js",
+   "t3d/src/mundo/portal/cache-raia.js",
+   "t3d/src/mundo/portal/preparacao.js",
+   "t3d/src/mundo/poderes/status.js",
+   "data/chefoes/gritador.json",
    "t3d/src/mundo/nano/observacao.js",
    "t3d/src/editor.js",
    "t3d/src/mundo/lendas/chefoes.js",
