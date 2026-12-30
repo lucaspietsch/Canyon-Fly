@@ -7,13 +7,13 @@ import {criarAndar} from '../src/andar.js';
 /* E2 (29/12/2026): Esc sem menu e "✕ Sair" levavam à vista da plataforma, sem nenhum jeito de voltar. */
 const braco=()=>({pv:new Group(),co:new Group(),mao:Object.assign(new Group(),{}).add(new Group())});
 function boneco(){const av=new Group();return{av,tronco:new Group(),bD:braco(),bE:braco(),pernasA:{grupo:new Group(),quadril:[new Group(),new Group()],joelho:[new Group(),new Group()]},estat:[]};}
-function jogo(t,{toque=false,opts={inicioDireto:true},editor=null}={}){
+function jogo(t,{toque=false,opts={inicioDireto:true},editor=null,hotspots=[]}={}){
  const D=instalaDom();D.win.CANYONFLY_MODO=toque?'toque':'teclado';
  // o jogo agenda avisos por tempo: aqui eles não rodam
  t.mock.timers.enable({apis:['setTimeout','setInterval']});t.after(()=>{t.mock.timers.reset();D.desfaz();});
- const log=[],mundo={partidas:0,preparando:false,hudPausado:false,personagens:{ativo:'mary'},poderes:{pit:{voando:()=>false,mobilidade:{limpa(){}}},krig:{voando:()=>false},carlao:{cancela(){}}},transformacao:{ativa:()=>false,S:{}},liga(){this.partidas++;},desliga(){log.push('mundo.desliga');},tecla:()=>false,autosave:{salva:()=>log.push('salvou')},viagem:{fechaMenu(){}}};
+ const log=[],mundo={cen:{grupo:new Group()},partidas:0,preparando:false,hudPausado:false,personagens:{ativo:'mary'},poderes:{pit:{voando:()=>false,mobilidade:{limpa(){}}},krig:{voando:()=>false},carlao:{cancela(){},pose(){}}},transformacao:{ativa:()=>false,S:{}},liga(){this.partidas++;},desliga(){log.push('mundo.desliga');},tecla:()=>false,autosave:{salva:()=>log.push('salvou')},viagem:{fechaMenu(){}}};
  const spawn={x:0,z:0,yaw:0},AV=boneco();
- const H={mundo,editor,cen:{spawn,spawnLan:null,colisores:[],hotspots:[],lona:{},climas:{ciclo:{nome:'Ciclo'}},climaAtual:()=>'ciclo',proximoClima(){},chao:()=>0,dentro:()=>false,tick(){}},trolleyModo:on=>log.push('real:'+on)};
+ const H={mundo,editor,cen:{spawn,spawnLan:null,colisores:[],hotspots,paredes:[],lona:{},climas:{ciclo:{nome:'Ciclo'}},climaAtual:()=>'ciclo',proximoClima(){},chao:()=>0,dentro:()=>false,tick(){}},trolleyModo:on=>log.push('real:'+on)};
  const ctl={enabled:true,target:new Vector3()},cam=new PerspectiveCamera();
  const A=criarAndar({cam,ctl,renderer:{domElement:new El('canvas')},el:D.raiz,AV,H,opts,voltar(){log.push('vista');}});
  A.ligar();A.colocar(321,-654,1);
@@ -49,4 +49,24 @@ test('ligar() também retoma, e desligar() com o jogo suspenso desmonta de vez',
 test('página com vista própria (aoAndar) continua desligando o modo de andar por completo',t=>{
  const avisos=[],X=jogo(t,{opts:{aoAndar:on=>avisos.push(on)}});X.sai();
  assert.deepEqual(avisos,[true,false]);assert.ok(X.log.includes('mundo.desliga'));assert.equal(X.voltar(),undefined);
+});
+
+/* 30/12/2026, revisão do "Sair e voltar" */
+test('Enter em "Examinar o trolley" mostra a plataforma e o mesmo toque não volta; só um Enter novo volta',t=>{
+ const X=jogo(t,{hotspots:[{id:'trolley',rotulo:()=>'Examinar o trolley',x:321,z:-654,r:9}]}),{A,D}=X;A.tick(.016);assert.equal(A.estado().alvo,'trolley');
+ D.aperta('Enter');assert.equal(A.ativo(),false,'o toque que saiu não clica no Voltar');
+ for(let i=0;i<4;i++)D.aperta('Enter',{repeat:true});assert.equal(A.ativo(),false,'segurar também não');
+ D.aperta('Enter');assert.equal(A.ativo(),false,'sem soltar não vale como toque novo');
+ D.solta('Enter');assert.equal(A.ativo(),false);D.aperta('Enter');assert.equal(A.ativo(),true);
+ A.tick(.016);D.aperta('Enter',{repeat:true});D.solta('Enter');assert.equal(A.ativo(),true,'o toque que voltou não examina o trolley de novo');
+ D.aperta('Enter');assert.equal(A.ativo(),false,'depois de solto, o Enter é do jogo outra vez');
+});
+test('com o jogo pausado nenhuma tecla chega aos painéis, e a que volta para no Voltar',t=>{
+ const X=jogo(t),{A,D}=X,visto=[];
+ // como a fala de missão (window) e a janela de Música (document): ouvintes próprios, em captura
+ for(const [onde,alvo] of [['fala',D.win],['musica',D.doc]])for(const tipo of ['keydown','keypress','keyup'])alvo.addEventListener(tipo,e=>visto.push(onde+':'+tipo+':'+e.code),true);
+ D.aperta('KeyE');D.solta('KeyE');assert.equal(visto.length,4,'jogando, os painéis recebem');visto.length=0;
+ X.sai();for(const c of ['KeyE','Space','Digit1','KeyM','ArrowUp']){D.doc.activeElement=null;D.aperta(c);D.solta(c);}assert.deepEqual(visto,[]);assert.equal(A.ativo(),false);
+ for(const c of ['Enter','Escape']){if(A.ativo())X.sai();D.aperta(c);assert.equal(A.ativo(),true);D.aperta(c,{repeat:true});D.solta(c);assert.deepEqual(visto,[],c+' só volta');}
+ D.aperta('KeyE');assert.deepEqual(visto,['fala:keydown:KeyE','musica:keydown:KeyE'],'de volta ao jogo, os painéis respondem');
 });

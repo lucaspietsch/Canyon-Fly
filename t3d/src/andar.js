@@ -636,6 +636,30 @@ export function criarAndar(c){
      Nas páginas do sistema (opts.aoAndar) quem manda na vista é a página: desliga de vez, como sempre. No CanyonFly não há página em volta,
      então o jogo fica SUSPENSO: o mundo para, nada é desmontado (posição, voo, época, missão) e um botão traz o jogador de volta. */
   let suspenso = null;
+  /* Um só ponto segura o teclado durante a pausa. Fica ligado desde a criação do modo de andar, antes de qualquer painel do mundo, e por isso recebe a tecla
+     primeiro: com o jogo suspenso ela para aqui. Só um toque novo volta (a tecla que pausou precisa ser solta), e o toque que volta fica retido até ser solto. */
+  const apertadas = new Set(); let teclaDaVolta = null;
+  function seguraTeclado(e){
+    const nova = e.type === "keydown" && !e.repeat && !apertadas.has(e.code);
+    if(e.type === "keydown") apertadas.add(e.code); else if(e.type === "keyup") apertadas.delete(e.code);
+    if(!suspenso){
+      if(teclaDaVolta === null) return;
+      if(e.type !== "keypress" && e.code !== teclaDaVolta) return;
+      if(nova){ teclaDaVolta = null; return; }                                                      // a soltura se perdeu (troca de janela): já é outro toque
+      if(e.type === "keyup") teclaDaVolta = null;
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    if(H.editor?.ativo()) return;                                                                  // o editor completo tem as teclas dele
+    e.stopImmediatePropagation();
+    if(e.code !== "Escape"){
+      if(e.code !== "Enter" && e.code !== "Space") return;                                         // as teclas do navegador (F5, Tab) continuam com ele
+      const foco = e.target?.closest?.("button,a,input,select,textarea,[role=button]"); if(e.code === "Space" ? foco !== suspenso.b : foco && foco !== suspenso.b) return;
+    }
+    e.preventDefault();                                                                            // o botão focado não pode ser clicado pela mesma tecla
+    if(nova){ teclaDaVolta = e.code; voltaAoJogo(); }
+  }
+  for(const t of ["keydown", "keypress", "keyup"]) window.addEventListener(t, seguraTeclado, true);
+  window.addEventListener("blur", () => apertadas.clear());
   function sair(){
     if(!W.on) return;
     if(opts && opts.aoAndar){ desligar(); return; }
@@ -647,11 +671,10 @@ export function criarAndar(c){
   function montaVolta(){
     const b = document.createElement("button"); b.type = "button"; b.dataset.cfVoltar = ""; b.textContent = "▶ Voltar ao jogo" + (toque ? "" : " (Esc)");
     b.style.cssText = "position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;min-height:60px;padding:0 28px;border:2px solid #ffd7a8;border-radius:16px;background:#e0883a;color:#1a1408;font:700 18px system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation;pointer-events:auto;box-shadow:0 4px 18px rgba(0,0,0,.45);";
-    const aoTecla = e => { if(e.repeat || H.editor?.ativo() || (e.code !== "Escape" && e.code !== "Enter")) return; e.preventDefault(); e.stopPropagation(); voltaAoJogo(); };
     b.addEventListener("pointerdown", e => e.stopPropagation()); b.addEventListener("click", e => { e.stopPropagation(); voltaAoJogo(); });
-    window.addEventListener("keydown", aoTecla, true); el.appendChild(b); suspenso = { b, aoTecla }; b.focus({ preventScroll: true });
+    el.appendChild(b); suspenso = { b }; b.focus({ preventScroll: true });
   }
-  function tiraVolta(){ if(!suspenso) return; window.removeEventListener("keydown", suspenso.aoTecla, true); suspenso.b.remove(); suspenso = null; }
+  function tiraVolta(){ if(!suspenso) return; suspenso.b.remove(); suspenso = null; }
   function voltaAoJogo(){
     if(!suspenso) return; tiraVolta(); if(H.editor?.ativo()) H.editor.editar(false);
     W.on = true; ctl.enabled = false; prepara(AV); AV.av.position.set(W.x, W.y + (cen.extraChao?.alturaExtra?.()||0), W.z); AV.av.rotation.y = W.yaw; AV.av.visible = !W.fp && !W.cinema;

@@ -3,7 +3,7 @@ class Alvo {
  constructor(){this.ouvintes=[];}
  addEventListener(t,f,o){this.ouvintes.push({t,f,c:o===true||!!o?.capture});}
  removeEventListener(t,f){this.ouvintes=this.ouvintes.filter(q=>q.t!==t||q.f!==f);}
- dispara(e){for(const q of [...this.ouvintes])if(q.t===e.type)q.f.call(this,e);this['on'+e.type]?.(e);}
+ dispara(e){for(const q of [...this.ouvintes]){if(e.paradoJa)return;if(q.t===e.type)q.f.call(this,e);}this['on'+e.type]?.(e);}
 }
 export class El extends Alvo {
  constructor(tag='div'){super();this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.texto='';this.parentNode=null;
@@ -15,9 +15,9 @@ export class El extends Alvo {
  get textContent(){return this.texto+this.children.map(f=>f.textContent).join('');} set textContent(v){this.texto=String(v);this.children=[];}
  set innerHTML(v){this.textContent=v.replace(/<[^>]*>/g,'');}
  get todos(){return this.children.flatMap(f=>[f,...f.todos]);} querySelectorAll(){return[];} querySelector(){return null;}
- focus(){} setPointerCapture(){} getBoundingClientRect(){return{left:0,top:0,width:100,height:100,right:100,bottom:100};}
+ focus(){if(globalThis.document)document.activeElement=this;} closest(s){for(let n=this;n;n=n.parentNode)if(s.split(",").some(q=>q.trim()===n.tagName.toLowerCase()))return n;return null;} setPointerCapture(){} getBoundingClientRect(){return{left:0,top:0,width:100,height:100,right:100,bottom:100};}
 }
-export function evento(type,extra={}){return{type,button:0,pointerId:1,pointerType:'touch',repeat:false,defaultPrevented:false,parado:false,preventDefault(){this.defaultPrevented=true;},stopPropagation(){this.parado=true;},...extra};}
+export function evento(type,extra={}){return{type,button:0,pointerId:1,pointerType:'touch',repeat:false,defaultPrevented:false,parado:false,preventDefault(){this.defaultPrevented=true;},stopPropagation(){this.parado=true;},stopImmediatePropagation(){this.parado=this.paradoJa=true;},...extra};}
 /** dispara no elemento e sobe pela árvore, como o navegador */
 export function envia(el,type,extra){const e=evento(type,{target:el,...extra});for(let n=el;n&&!e.parado;n=n.parentNode)n.dispara(e);return e;}
 export const toca=el=>{for(const t of ['pointerdown','pointerup','click'])envia(el,t);};
@@ -30,5 +30,9 @@ export function instalaDom(){
  const poe=(k,v)=>Object.defineProperty(globalThis,k,{configurable:true,writable:true,value:v});
  poe('document',doc);poe('window',win);poe('parent',win);poe('Option',class extends El{constructor(t,v){super('option');this.textContent=t;this.value=v;}});poe('localStorage',{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)});
  return{raiz,doc,win,tecla(code,extra){const e=evento('keydown',{code,key:code,target:raiz,...extra});win.dispara(e);return e;},
+  /* tecla como no navegador: solta() à parte; o keypress e o clique do Enter vão para quem estiver com o foco depois do keydown */
+  aperta(code,extra){const foco=()=>doc.activeElement||raiz,manda=(type,x)=>{const e=evento(type,{code,key:code,target:foco(),...x});for(const a of [win,doc])if(!e.parado)a.dispara(e);return e;};
+   const k=manda('keydown',extra);if(k.defaultPrevented||code!=='Enter')return k;const q=manda('keypress',extra);if(!q.defaultPrevented&&foco().tagName==='BUTTON')envia(foco(),'click');return k;},
+  solta(code){const e=evento('keyup',{code,key:code,target:doc.activeElement||raiz});for(const a of [win,doc])if(!e.parado)a.dispara(e);return e;},
   desfaz(){for(const[k,d]of antes)if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}};
 }
