@@ -35,12 +35,13 @@ export function criarPoco(q,nivel,saida){
   for(let r=0;r<=NR;r++)for(let i=0;i<=NA;i++){const a=i/NA*Math.PI*2,R=raioEm(a)*1.05*r/NR,u=Math.sin(a)*R*1.12,v=V0+Math.cos(a)*R;ponto(u,v,nivel,v*.35,.5+u/30,1-suave(2,9,Math.hypot(u,v-7)));}
   for(let r=0;r<NR;r++)for(let i=0;i<NA;i++){const a=r*(NA+1)+i,b=a+NA+1;idx.push(a,b,a+1,a+1,b,b+1);}
   const[pu,pv]=local(saida.x+(saida.rx||0)*U,saida.z+(saida.rz||0)*U),sg=((pu-su)*lv-(pv-sv)*lx)<0?-1:1,ru=(pu-su)*sg,rv=(pv-sv)*sg,larg=(saida.largura||2*MEIA)/2+1.2;
-  const n0=pos.length/3,NS=24;for(let i=0;i<=NS;i++)for(let k=0;k<=4;k++){const t=i/NS,o=(k/2-1)*(MEIA+.5);const f=suave(.72,1,t),l=(k/2-1)*larg;ponto(lx*t+mix(lv/comp*o,ru*l,f),BICA+lv*t+mix(-lx/comp*o,rv*l,f),rio(t)+.025*U,t*comp,k/4,.85);}   // no fim, a mesma seção do rio: sem corte reto
+  const n0=pos.length/3,NS=24;for(let i=0;i<=NS;i++)for(let k=0;k<=4;k++){const t=i/NS,o=(k/2-1)*(MEIA+1);const f=suave(.72,1,t),l=(k/2-1)*larg;ponto(lx*t+mix(lv/comp*o,ru*l,f),BICA+lv*t+mix(-lx/comp*o,rv*l,f),rio(t)+.025*U,t*comp,k/4,.85);}   // no fim, a mesma seção do rio: sem corte reto
   for(let i=0;i<NS;i++)for(let k=0;k<4;k++){const a=n0+i*5+k,b=a+5;idx.push(a,a+1,b,a+1,b+1,b);}
   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('cfFluxo',new Float32BufferAttribute(flu,2));g.setAttribute('cfLeito',new Float32BufferAttribute(lei,2));g.setIndex(idx);g.computeVertexNormals();if(g.attributes.normal.getY(NA+2)<0){for(let i=0;i<idx.length;i+=3)[idx[i],idx[i+1]]=[idx[i+1],idx[i]];g.setIndex(idx);g.computeVertexNormals();}
-  const agua=new Mesh(g,matAgua);agua.name='agua-poco';G.add(agua);
+  const agua=new Mesh(g,matAgua);agua.name='agua-poco';agua.userData.vazao={base:Float32Array.from(pos),leito:Float32Array.from(lei),peso:i=>i<n0?0:Math.min(1,(i-n0)/15),fecho:i=>i<n0?1:suave(1,.75,Math.floor((i-n0)/5)/NS),alem:()=>1};G.add(agua);
   const B=[];for(let i=0;i<46;i++){const h=hash(i,3),a=.42+(i+.7*hash(i,1))/46*(Math.PI*2-.84),r=.7+2.9*h*h+(i%9===4?1:0),e=(i%4===3?5+6*hash(i,5):-.2+r*.55),R=raioEm(a)+e;B.push([Math.sin(a)*R*1.12,V0+Math.cos(a)*R,r,i]);}
-  for(let i=0;i<20;i++){const t=(i+.5)/20,lado=i%2?1:-1,r=.55+1.5*hash(i,7)**2,o=lado*(MEIA+.3+r*.7+1.6*hash(i,8));B.push([lx*t+lv/comp*o,BICA+lv*t-lx/comp*o,r,i+60]);}
+  /* saída: grupos soltos de matacões, de seixo grande a bloco de 3 m, uns na água e outros longe dela; nada em fila */
+  for(let i=0,t=.02;i<34&&t<1;i++){const h=hash(i,71),grupo=1+Math.floor(3.4*hash(i,72)**2),lado=hash(i,73)>.52?1:-1;for(let m=0;m<grupo;m++){const k=i*7+m,g=hash(k,74),r=m?.28+.75*g:.4+2.5*g**3,o=lado*(MEIA*(.35+.75*hash(k,75))+r*.55+6.5*hash(k,76)**2.2),tt=Math.min(.99,t+(hash(k,77)-.5)*.07);if(Math.abs(o)<1.1&&r>.7)continue;B.push([lx*tt+lv/comp*o,BICA+lv*tt-lx/comp*o,r,k+200]);}t+=.015+.085*h*h;}
   for(const[u,v,r]of[[-6,19,1.5],[5,21,1.1],[7.5,12,1.8]])B.push([u,v,r,90+B.length]);
   const P=B.filter(b=>b[1]>4.5&&altura(...mundo(b[0],b[1]))<nivel+1.2*U),I=new InstancedMesh(geoMatacao(),matRocha,P.length),o=new Object3D();G.userData.rochas=[];
   P.forEach(([u,v,r,s],i)=>{const[x,z]=mundo(u,v),y=altura(x,z)+r*.22*U;o.position.set(x,y,z);o.rotation.set((hash(s,11)-.5)*.5,hash(s,12)*6.28,(hash(s,13)-.5)*.5);o.scale.set(r*U,r*U*(.85+.3*hash(s,14)),r*U);o.updateMatrix();I.setMatrixAt(i,o.matrix);

@@ -233,7 +233,7 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
   const W = []; for(let w = wTop; w > wBot; w -= dv) W.push(w); W.push(wBot);
   if(contatos) for(const y of G.contatos) if(y < wTop && y > wBot){ W.push(y + .45, y - .45); }
   W.sort((a, b) => b - a); const R = [W[0]]; for(const w of W) if(R[R.length - 1] - w > Math.min(.35, dv * .2)) R.push(w);
-  const nc = C.length, nr = R.length, pos = new Float32Array(nc * nr * 3), uv = new Float32Array(nc * nr * 2), cor = new Float32Array(nc * nr * 3), roc = new Float32Array(nc * nr * 4), veg = new Float32Array(nc * nr), frs = new Float32Array(nc * nr), tals = new Float32Array(nc * nr), liq = op.liquen ? new Float32Array(nc * nr * 2) : null;
+  const nc = C.length, nr = R.length, pos = new Float32Array(nc * nr * 3), uv = new Float32Array(nc * nr * 2), cor = new Float32Array(nc * nr * 3), roc = new Float32Array(nc * nr * 4), veg = new Float32Array(nc * nr), frs = new Float32Array(nc * nr), tals = new Float32Array(nc * nr), lados = new Float32Array(nc * nr), liq = op.liquen ? new Float32Array(nc * nr * 2) : null;
   const LR = R.map(w => perfilLinha(w)), dop = { escala: op.escala, talusGeo: op.talusGeo };
   for(let i = 0; i < nc; i++){ const c = C[i], e = empena(c.sg), prot = op.protege ? op.protege(c.a.x, c.a.z) : 0, PC = perfilColuna(c.sg, cfg, G.quedas), vert = c.a.vert || 0, PV = vert > 0 ? colunaVertical(c.sg, G.quedas) : null, fundo = c.baseM - ext - (op.talusGeo ? c.tal.H : 0);
     dop.talusH = c.tal.H; dop.talusL = c.tal.L; dop.baseM = c.baseM; dop.protecao = prot;
@@ -242,7 +242,7 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
       let yM = R[j] - e; if(yM > c.topoM) yM = c.topoM; if(yM < fundo) yM = fundo;
       const hRel = c.topoM - yM, d = vert > 0 ? deslocamentoVertical(G, c.sg, G.quedas, LR[j], yM, yM + e, hRel, c.queda, dop, vert, PC, PV) : deslocamentoRapido(G, PC, LR[j], yM, yM + e, hRel, c.queda, dop, cfg);
       let lado = neutro * Math.min(1, hRel / Math.max(1, c.queda)) + d.o; if(lado > 0){ if(limP < 200) lado = limP * Math.tanh(lado / limP); } else if(limN < 200) lado = -limN * Math.tanh(-lado / limN);
-      const k = i * nr + j;
+      const k = i * nr + j; lados[k] = lado;
       pos[k * 3] = c.a.x + c.a.nx * lado * U; pos[k * 3 + 1] = yM * U; pos[k * 3 + 2] = c.a.z + c.a.nz * lado * U;
       uv[k * 2] = c.sg / 7; uv[k * 2 + 1] = yM / 7;
       cor[k * 3] = cor[k * 3 + 1] = cor[k * 3 + 2] = d.tom;
@@ -263,6 +263,7 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
   g.setAttribute("cfVeg", new Float32BufferAttribute(veg, 1));
   if(liq) g.setAttribute("cfLiq", new Float32BufferAttribute(liq, 2));
   if(op.talusGeo) g.userData.talus = tals;
+  g.userData.malha = { s: C.map(c => c.s), nr, lados, pos };                                 // a mesma rocha desenhada, para a colisão e para a lâmina das quedas
   g.computeBoundingSphere(); g.computeBoundingBox();
   return g;
 }
@@ -360,6 +361,10 @@ export function criarParedoesBasalto(M){
     /* descarta os mais antigos, nunca os que estão desenhados nem os da seleção atual (senão uma parede grande nunca terminava de montar) */
     if(S.cache.size > cfg.cacheTrechos + S.alvoSet.size){ for(const [k, n] of S.cache){ if(S.cache.size <= cfg.cacheTrechos + S.alvoSet.size) break; if(n !== no && n.mesh && !n.mesh.parent && !S.alvoSet.has(n)){ n.mesh.geometry.dispose(); n.mesh.children.forEach(c => c.dispose()); n.mesh = null; S.cache.delete(k); } } }
   }
+  /** folha da árvore (nível 0, a rocha vista de perto) da linha L no metro s, ou do nível pedido */
+  function noEm(L, s, nivel = 0){ let n = S.nos.find(r => r.L === L && s >= r.sA && s <= r.sB); while(n && n.nivel > nivel) n = n.filhos.find(f => s <= f.sB) || n.filhos.at(-1); return n || null; }
+  /** colunas da malha desse trecho: a que está na tela ou, antes de ela ser montada, a mesma calculada na hora */
+  function malhaDe(no){ if(no.malha !== undefined) return no.malha; const g = no.mesh?.geometry || geraTrecho(G, no.L, no.sA, no.sB, ...passos[no.nivel], no.nivel <= 1, cfg); no.malha = g?.userData.malha || null; if(g && !no.mesh) g.dispose(); return no.malha; }
   const desenhados = new Map();
   const camW = { x: 0, y: 0, z: 0 };
   function tick(dt, Jog){
@@ -384,7 +389,7 @@ export function criarParedoesBasalto(M){
     S.tris = 0; for(const m of grupo.children) S.tris += m.geometry.index.count / 3;
   }
 
-  return { nome: "paredoes-basalto", S, G, material, grupo, adicionaLinha, tick, semCongelar: true,
+  return { nome: "paredoes-basalto", S, G, material, grupo, adicionaLinha, noEm, malhaDe, tick, semCongelar: true,
     get ativo(){ return S.ativo; },
     info: () => "paredões basalto: " + S.linhas.length + " linhas · " + grupo.children.length + " trechos · " + Math.round(S.tris / 1000) + "k tri · fila " + S.fila.length + " · " + S.msUltimo.toFixed(1) + " ms" };
 }
