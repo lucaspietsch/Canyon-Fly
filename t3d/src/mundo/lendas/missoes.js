@@ -73,7 +73,7 @@ export function registrarCenasLendas(M,L){
  }
  async function batalha(X,id,p,op={}){
    X.guarda();if(!L.chefes.inicia(id,p,{...op,forca:op.forca??true}))throw Error('Não foi possível iniciar o encontro: '+id);
-   X.dica(id==='boitata'?'Apague os focos com [E]. O banhado é seguro.':'Desvie dos ataques anunciados e use seus poderes. Tocha: E de perto.');
+   X.dica(id==='boitata'?'Apague os focos com '+(M.ctx?.toque?'[E]':'[E ou Enter]')+'. O banhado é seguro.':'Desvie dos ataques anunciados e use seus poderes. Tocha: E de perto.');
    await X.esperaCond(()=>!L.chefes.atual);X.guarda();const fim=L.chefes.S.ultimo;
    if(fim?.resultado==='derrota'||fim?.resultado==='fugiu'){
      if(fim.resultado==='derrota'){

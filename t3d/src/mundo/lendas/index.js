@@ -238,7 +238,7 @@ export function criarLendas(M){
      passoOlhar(L.olhar,dt,mirando);
    }else passoOlhar(L.olhar,dt,false);
    if(ofusca){const intensidade=L.reduzido?.2:.94;ofusca.style.opacity=String(Math.max(L.olhar.cegueira>0?intensidade:L.olhar.valor*.6*intensidade,L.clareia*.18));borda.style.opacity=L.olhar.valor>.02?'1':'0';
-     olharHud.textContent=L.agarrado>0?'Use E ou Ação para se soltar!':L.olhar.cegueira>0?'Desvie o olhar · ofuscamento':L.olhar.valor>.02?'Ofuscamento '+Math.round(L.olhar.valor*100)+'%':L.revelando>0?'As visagens foram reveladas':'';olharHud.style.display=olharHud.textContent?'block':'none';}
+     olharHud.textContent=L.agarrado>0?M.ctx?.toque?'Use E ou Ação para se soltar!':'Use E, Enter ou Ação para se soltar!':L.olhar.cegueira>0?'Desvie o olhar · ofuscamento':L.olhar.valor>.02?'Ofuscamento '+Math.round(L.olhar.valor*100)+'%':L.revelando>0?'As visagens foram reveladas':'';olharHud.style.display=olharHud.textContent?'block':'none';}
    // A perda de mobilidade usa o multiplicador já consultado pelo controlador.
    L.lentidao=(L.saltoAte>L.tempo?2:1)*(L.agarrado>0?.05:L.olhar.cegueira>0?.35:1-L.olhar.valor*.35);
    if(save.escolhas.tupa==='pacto'&&L.fogos.some(f=>f.aceso)&&L.tempo>(L.proximaChuva||0)){L.proximaChuva=L.tempo+120;L.tempestade=15;}
