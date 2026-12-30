@@ -1,6 +1,7 @@
 {
  "_leia": "Dono de cada caminho: vence o prefixo mais longo. O prefixo vazio (arquivos compartilhados) é do Coordenador. Empréstimos: agente -> caminhos, só durante a tarefa.",
  "donos": {
+  "25-topografo": ["t3d/src/mundo/terreno/mascara-", "data/mascaras/", "tools/topografo/", "docs/topografia/fortaleza-", "t3d/test/eq-25-"],
   "01-coordenador": [
    "",
    "t3d/test/eq-01-"
@@ -208,6 +209,7 @@
   ]
  },
  "emprestimos": {
+  "25-topografo": ["t3d/src/mundo/terreno/", "t3d/src/terreno.js", "t3d/src/mundo/dados/relevo-fortaleza.js", "t3d/src/mundo/dados/vertice-fortaleza.js", "t3d/src/mundo/dados/parque-real.js", "t3d/src/mundo/rota.js", "t3d/src/mundo/minimapa.js", "t3d/src/mundo/veg/", "t3d/src/visual-config.js", "data/terrain/", "data/kml/", "docs/topografia/", "docs/canion/", "docs/fortaleza.md", "CREDITOS.md"],
   "03-terreno": [
    "t3d/src/mundo/viagem.js",
    "t3d/src/visual-config.js",
