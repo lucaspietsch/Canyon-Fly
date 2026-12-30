@@ -2,6 +2,7 @@ import {matrizSetaTerreno,rotaCanion} from './navegacao-aerea.js';
 import {suavizaRumo,baseRumo} from './minimapa-rumo.js';
 import { BufferGeometry, Float32BufferAttribute,Mesh, CylinderGeometry, ConeGeometry, RingGeometry, CircleGeometry, InstancedMesh, Object3D, MeshBasicMaterial, Group, AdditiveBlending, DoubleSide, Color } from "three";
 import { criarRota } from "./rota.js";
+import { imagemMata, paraMundo, TAMANHO_MASCARA } from "./terreno/mascara-fortaleza.js";
 import { PICO_XZ } from "./terreno/pico-jararaca.js";
 import { PICO_JARARACA } from "../visual-config.js";
 import { U, MAPA, FAUNA } from "./config.js";
@@ -43,6 +44,13 @@ export function criarMinimapa(M){
 
   function caminho(c, L, cx, cy, esc, ox, oz, B, fecha){ c.beginPath(); L.forEach((p, i) => { const q = proj(p[0], p[1], cx, cy, esc, ox, oz, B); if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); if(fecha) c.closePath(); }
 
+  /* mata do Fortaleza: a mesma máscara que planta as árvores, recortada no planalto */
+  function mataFortaleza(c, cx, cy, esc, ox, oz, B){
+    const im = imagemMata(); if(!im || !M.vegetacao || M.vegetacao.base.antigoCfg.lista || !cen.campo.janelas) return; const P = (x, z) => proj(x, z, cx, cy, esc, ox, oz, B), linha = (L) => { L.forEach((p, i) => { const q = P(p[0], p[1]); if(i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.closePath(); };
+    c.save(); c.beginPath(); for(const [x0, x1, z0, z1] of cen.campo.janelas) linha([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]); c.clip(); c.beginPath(); linha(terraPoli); if(cen.campo.NORTE_POLI) linha(cen.campo.NORTE_POLI); c.clip();
+    const o = P(...paraMundo(-.5, -.5)), a = P(...paraMundo(TAMANHO_MASCARA[0] - .5, -.5)), b = P(...paraMundo(-.5, TAMANHO_MASCARA[1] - .5)); c.transform((a[0] - o[0]) / TAMANHO_MASCARA[0], (a[1] - o[1]) / TAMANHO_MASCARA[0], (b[0] - o[0]) / TAMANHO_MASCARA[1], (b[1] - o[1]) / TAMANHO_MASCARA[1], o[0], o[1]); c.drawImage(im, 0, 0); c.restore();
+  }
+
   function desenha(c, W, Hh, esc, ox, oz, grande){
     const B = base(), cx = W / 2, cy = Hh / 2, E2 = ciclo.estado, noite = E2.noite || 0;
     c.clearRect(0, 0, W, Hh);
@@ -51,7 +59,8 @@ export function criarMinimapa(M){
     c.fillStyle = "#4a5a34"; caminho(c, terraPoli, cx, cy, esc, ox, oz, B, true); c.fill(); if(cen.campo.NORTE_POLI){ caminho(c, cen.campo.NORTE_POLI, cx, cy, esc, ox, oz, B, true); c.fill(); }
     /* corredor da estrada (campo em volta dela), mata do KML e cidade/vila */
     if(M.estrada && M.estrada.len){ c.save(); c.lineJoin = "round"; c.strokeStyle = "#4a5a34"; c.lineWidth = Math.max(3, M.estrada.CW * esc * 1.3); caminho(c, M.estrada.pts, cx, cy, esc, ox, oz, B, false); c.stroke(); c.restore(); }
-    if(M.vegetacao){ c.fillStyle = "rgba(46,118,46,.6)"; [...M.vegetacao.base.A.mata, ...M.vegetacao.base.A.mataBaixa].forEach(o => { caminho(c, o.pts, cx, cy, esc, ox, oz, B, true); c.fill(); }); }
+    if(M.vegetacao){ c.save(); if(cen.campo.janelas && !M.vegetacao.base.antigoCfg.lista){ c.beginPath(); c.rect(0, 0, W, Hh); for(const [x0, x1, z0, z1] of cen.campo.janelas) [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach((p, i) => { const q = proj(p[0], p[1], cx, cy, esc, ox, oz, B); if(i) c.lineTo(q[0], q[1]); else { c.closePath(); c.moveTo(q[0], q[1]); } }); c.clip("evenodd"); } c.fillStyle = "rgba(46,118,46,.6)"; [...M.vegetacao.base.A.mata, ...M.vegetacao.base.A.mataBaixa].forEach(o => { caminho(c, o.pts, cx, cy, esc, ox, oz, B, true); c.fill(); }); c.restore(); }
+    mataFortaleza(c, cx, cy, esc, ox, oz, B);
     if(M.zonas) M.zonas.urbano.forEach(u => { c.fillStyle = u.tipo === "vila" ? "#6b6a5a" : u.tipo === "olaria" ? "#4a3a5a" : u.tipo === "industrial" ? "#5a5a4a" : "#74705e"; caminho(c, u.poli, cx, cy, esc, ox, oz, B, true); c.fill(); c.strokeStyle = "#d8c36a"; c.lineWidth = grande ? 2 : 1.4; c.stroke();
       c.strokeStyle = "#b8b6a4"; c.lineWidth = Math.max(.8, 26 * esc); (u.ruas || []).forEach(R => { caminho(c, R, cx, cy, esc, ox, oz, B, false); c.stroke(); }); });
     /* borda do cânion */

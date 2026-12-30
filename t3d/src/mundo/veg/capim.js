@@ -61,7 +61,7 @@ export function criarCapim(M, base, vento){
   const M4 = new Matrix4(), Qn = new Quaternion(), V3 = new Vector3(), Sc = new Vector3(), Yv = new Vector3(0, 1, 0);
   const NIV = [1, .5, .2, .07];                                                        // frações de densidade geradas por bloco (do mais perto ao mais longe)
   let ultC = [1e9, 1e9];
-  const fDist = (dm) => { const R = RAIO / U; return (dm < 25 ? 1 : Math.pow(.3, (dm - 25) / 40)) * (1 - smooth(R * (ultC && base.fortaleza(ultC[0], ultC[1]) ? .5 : .88), R, dm)); };   // fração de tufos que sobrevive a `dm` metros do jogador
+  const fDist = (dm) => { const R = RAIO / U; return (dm < 25 ? 1 : Math.pow(.3, (dm - 25) / 40)) * (1 - smooth(R * (ultC && base.fortaleza?.(ultC[0], ultC[1]) ? .5 : .88), R, dm)); };   // fração de tufos que sobrevive a `dm` metros do jogador
   function gera(cx, cz, tier){
     const x0 = cx * CH, z0 = cz * CH, alt = gradeAltura(x0, z0), area = 24 * 24, nTot = Math.min(2600, Math.round(area * 4 * DENS)), nMax = Math.ceil(nTot * NIV[tier]); const out = { m: new Float32Array(nMax * 16), c: new Float32Array(nMax * 3), a: new Float32Array(nMax), rk: new Float32Array(nMax), xz: new Float32Array(nMax * 2), n: 0 };
     const pertoAgua = Z.ZONAS.agua.distAgua(x0 + CH / 2, z0 + CH / 2) < 220;
@@ -69,7 +69,7 @@ export function criarCapim(M, base, vento){
       const x = x0 + hash(cx, cz, k * 2 + 1) * CH, z = z0 + hash(cx, cz, k * 2 + 2) * CH; const tp = base.tipoEm(x, z);
       if(tp === "turfeira" && hash(cx, cz, k + 77777) > .42) continue; if(tp === "mata" && hash(cx, cz, k + 77777) > .32) continue; if(tp === "mataBaixa" && hash(cx, cz, k + 77777) > .55) continue;
       if(!base.livreBase(x, z, 2)) continue;
-      const dT = base.distTrilha(x, z); if(dT < 3.8) continue; const fz = base.fortaleza(x, z), aberto = fz && base.semArvores(x, z);
+      const dT = base.distTrilha(x, z); if(dT < 3.8) continue; const fz = base.fortaleza?.(x, z), aberto = fz && base.semArvores(x, z);
       if(aberto && hash(cx >> 1, cz >> 1, 9) * .5 + hash(Math.floor(x / 14), Math.floor(z / 14), 13) * .5 > .72) continue;                      // falhas de solo exposto
       if(pertoAgua && base.naAgua(x, z)) continue; if(base.excluir.some(f => f(x, z))) continue;
       const r1 = hash(cx, cz, k + 31), r2 = hash(cx, cz, k + 53), r3 = hash(cx, cz, k + 91);

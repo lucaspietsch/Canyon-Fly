@@ -1,0 +1,5 @@
+{
+ "como_usar": "Cada item troca a classe dentro do polígono. classe: mata, campo, rocha ou solo. pontos: [latitude, longitude], pelo menos 3, na ordem do contorno. O último item vale sobre os anteriores e sobre a fonte. Depois rode: python3 tools/topografo/gera_mascara.py",
+ "exemplo": { "nome": "capão que não existe", "classe": "campo", "pontos": [[-29.0700, -49.9800], [-29.0700, -49.9790], [-29.0710, -49.9790], [-29.0710, -49.9800]] },
+ "poligonos": []
+}

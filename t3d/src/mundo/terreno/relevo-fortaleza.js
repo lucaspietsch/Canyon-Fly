@@ -76,5 +76,5 @@ export function criarRelevoFortaleza({ sul, norte, distBorda, rios, peso, pads =
   for(let k = 0; k < N; k++){ P[k] *= peso(X(k % nx), Z((k / nx) | 0), tipo[k]);
     if(dist[k] < 420) V[k] = Math.min(V[k], P[k] - 9); }                                                                              // a borda fica sempre acima do pé da parede
   const chaoP = leitor(P), topo = pico && pico(chaoP), planalto = topo ? (x, z) => chaoP(x, z) + topo.delta(x, z) : chaoP, vale = leitor(V);
-  return { planalto, pico: topo, vale, P, V, tipo, G, rios: R, pads, nivelRio: (n, x, z) => nivelEm(R[n], x, z).h, altM: (h) => ALT_CHAO_M + h / U };
+  return { planalto, pico: topo, vale, P, V, tipo, dist, G, rios: R, pads, nivelRio: (n, x, z) => nivelEm(R[n], x, z).h, altM: (h) => ALT_CHAO_M + h / U };
 }

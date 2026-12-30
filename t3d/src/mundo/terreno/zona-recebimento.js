@@ -1,8 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D, Color, Mesh } from "three";
 import { hashCampo } from "./campos-perfil.js";
-import { geoPedra } from "./pico-jararaca.js";
+import { geoPedra, PICO_XZ } from "./pico-jararaca.js";
 import { PORT } from "../../portico.js";
-import { RECEBIMENTO as K } from "../../visual-config.js";
+import { RECEBIMENTO as K, PICO_JARARACA } from "../../visual-config.js";
 
 /* ============================================================================================================
    RECEBIMENTO DA TIROLESA: campo nativo baixo, solo exposto e rocha, sem árvores (medidas em visual-config.js, bloco RECEBIMENTO).
@@ -12,7 +12,8 @@ import { RECEBIMENTO as K } from "../../visual-config.js";
 const U = 2.94, Z0 = PORT.z7, Z1 = Math.max(...PORT.zs);
 export const zonaRecebimento = (x, z) => Math.hypot(x - K.centro[0], z - K.centro[1]) < K.semArvoresM * U;
 export const corredorCabos = (x, z) => Math.hypot(Math.max(PORT.x - x, 0, x - PORT.lanca), Math.max(Z0 - z, 0, z - Z1)) < K.corredorM * U;
-export const semArvores = (x, z) => zonaRecebimento(x, z) || corredorCabos(x, z);
+export const cumeDoPico = (x, z) => Math.hypot(x - PICO_XZ[0], z - PICO_XZ[1]) < PICO_JARARACA.semArvoresM * U;
+export const semArvores = (x, z) => zonaRecebimento(x, z) || corredorCabos(x, z) || cumeDoPico(x, z);
 
 /** ondulações do campo perto do recebimento: [x, z, raio x, altura, raio z] → perfil liso (chega ao chão sem quina) */
 export const perfilOndulacao = (L, x, z) => { let h = 0; for(const [cx, cz, rx, ry, rz] of L){ const s2 = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2; if(s2 < 1) h = Math.max(h, ry * .75 * (1 - s2) * (1 - s2)); } return h; };

@@ -172,16 +172,12 @@ export const PAREDOES = {
 
 /* ---------------- VÉRTICE DO FORTALEZA: campo de altitude em volta do cânion e faixa da estrada ---------------- */
 export const VERTICE = {
-  capimParque: [.215, .165, .085],     // capim claro do planalto do parque (cor média da textura), para emendar com o campo verde
   manchas: .42,beiraU: 1500,           // força das manchas de banhado e turfeira no meio do campo (na beira da área chega a 1, como nos campos vizinhos)
   corSeca: [.33, .31, .14], capimSeco: 1,     // toque de capim seco, em manchas largas
-  transicaoParqueU: 900,               // u a partir do planalto do parque até o campo ficar todo verde
-  transicaoLeste: [-4500, -1500],      // x do jogo: a leste do segundo valor a vista do lançamento continua com o capim claro já aprovado
   quedaU: 14,                          // u entre a borda e a lâmina das cascatas (passa por fora das saliências da rocha)
   vaoPistaU: 130, faixaU: 240,         // sob a estrada o planalto abre este vão; a faixa moldada (mais larga) cobre e se apoia nas bordas
   passoFaixaU: 22,                     // detalhe da faixa ao longo da estrada
-  inclinacaoMaxPct: 12,                // rampa máxima da estrada na área em escala real
-  capoes: { passoU: 540, chanceMata: .85, chanceCampo: .26, raioM: [22, 62], xMax: -4000 }     // capões de mata: malha de sorteio, chance por tipo de campo, tamanho
+  inclinacaoMaxPct: 12                // rampa máxima da estrada na área em escala real
 };
 
 /* ---------------- PICO DA JARARACA (coordenada do dono; altitude do DEM: SRTM 1039 m, cerca de 68 m abaixo do Mirante) ---------------- */
@@ -190,6 +186,7 @@ export const PICO_JARARACA = {
   altitudeM: 1039,                     // altura do cume; mude aqui para ajustar
   rumo: .27,                           // direção do dorso (rad, no plano do jogo): acompanha a borda
   meioComprimentoM: 95, meiaLarguraM: 72, irregularidadeM: 1.5,     // alcance da transição e ondulação dos ombros
+  semArvoresM: 30,                     // o cume é rocha e campo; o capão real começa logo a leste
   rochaM: 62, pedras: 130               // raio da rocha exposta e número de afloramentos
 };
 
@@ -199,8 +196,16 @@ export const RECEBIMENTO = {
   semArvoresM: 250,                    // raio sem nenhuma árvore
   corredorM: 60,                       // folga sem árvores para cada lado dos cabos, em todo o planalto
   soloExposto: 1, lajes: 110,          // força das manchas de solo e rocha; número de lajes soltas
-  corPalha: [.27, .19, .10], corOliva: [.19, .175, .08],        // capim nativo (linear)
+  corPalha: [.225, .165, .088], corOliva: [.168, .158, .07],        // capim nativo (linear)
   capimBaixo: .7                       // altura do capim em volta do recebimento (1 = campo normal)
+};
+
+/* ---------------- MATA DO FORTALEZA: onde nasce é a máscara (terreno/mascara-fortaleza.js); aqui só a quantidade ---------------- */
+export const MATA_FORTALEZA = {
+  celulaPertoM: 5.6, celulaLongeM: 23,         // espaço entre árvores perto dos lugares visitados e no resto do planalto
+  pertoM: 420,                                 // raio "perto" em volta do recebimento, do lançamento, do Pico e do vértice
+  pertoEstradaM: 90,                           // e ao longo da estrada e das trilhas
+  chancePerto: .62, chanceLonge: .8
 };
 
 /* ---------------- ESTRADA DE TERRA E CASCALHO ---------------- */

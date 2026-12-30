@@ -1,6 +1,5 @@
-import {capoesBorda} from './capoes-borda.js';
 import {semArvores} from '../terreno/zona-recebimento.js';
-import {capoesPlanalto} from '../terreno/planalto-vertice.js';
+import {classeEm,MATA} from '../terreno/mascara-fortaleza.js';
 import { U } from "../config.js";
 
 /* ============================================================================================================
@@ -28,6 +27,7 @@ export function criarBase(M){
     for(let i = 0; i < L.length; i++){ const s = L[i], vx = s[2] - s[0], vz = s[3] - s[1], l2 = vx * vx + vz * vz || 1; let t = ((x - s[0]) * vx + (z - s[1]) * vz) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = x - (s[0] + vx * t), dz = z - (s[1] + vz * t), q = dx * dx + dz * dz; if(q < d) d = q; }
     d = Math.sqrt(d); if(M.estrada){ const de = M.estrada.dist(x, z); if(de < d) d = de; } return d;
   }
+  const fortaleza = (x, z) => !!cen.campo.janela?.(x, z);                                    // área do Cânion Fortaleza
   /* áreas */
   const A = { mata: [], mataBaixa: [], turfeira: [], todas: [] }, antigoCfg = { lista: null };                       // antigoCfg.lista: polígonos do "passado" (vilas, Olaria, Cambará S/A) com mata densa
   const caixa = (P) => { let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; P.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }); return [x0, x1, z0, z1]; };
@@ -37,13 +37,13 @@ export function criarBase(M){
     if(S && S.poligonos.length){ S.poligonos.forEach(p => { const o = { nome: p.nome, tipo: p.tipo === "banhado" ? "turfeira" : p.tipo, pts: p.pts, bb: caixa(p.pts) }; if(o.tipo === "mata") A.mata.push(o); else if(o.tipo === "mataBaixa") A.mataBaixa.push(o); else if(o.tipo === "turfeira") A.turfeira.push(o); A.todas.push(o); }); }
     if(antigoCfg.lista) antigoCfg.lista.forEach(pts => { const o = { nome: "mata antiga", tipo: "mata", pts, bb: caixa(pts), denso: true }; A.mata.push(o); A.todas.push(o); });
     (M.cenaEstrada ? M.cenaEstrada.capoes() : []).forEach(o => A.mata.push(o));                                         // capões gerados ao longo da estrada
-    if(!antigoCfg.lista){const bordas=capoesBorda(cen);A.mata.push(...bordas);A.todas.push(...bordas);}
-    { const L = capoesPlanalto(cen, (x, z, r) => !M.estrada || M.estrada.dist(x, z) > r + 45); A.mata.push(...L); A.todas.push(...L); }              // campos em volta do vértice do Fortaleza
+    /* dentro do Fortaleza quem manda é a máscara: saem os polígonos de mata que ficam inteiros na área (os que cruzam o limite valem só do lado de fora) */
+    for(const k of ["mata", "mataBaixa", "todas"]) A[k] = A[k].filter(o => o.denso || o.tipo === "turfeira" || !o.pts.every(p => fortaleza(p[0], p[1])));
     A.vindoDoKML = A.mata.length + A.mataBaixa.length + A.turfeira.length > 0;
   }
   const noPoli = (L, x, z) => { for(let i = 0; i < L.length; i++){ const o = L[i], b = o.bb; if(x < b[0] || x > b[1] || z < b[2] || z > b[3]) continue; if(dentroPoli(o.pts, x, z)) return o; } return null; };
   /* tipo do ponto: "turfeira" | "mata" | "mataBaixa" | "campo" */
-  function tipoEm(x, z){ if(noPoli(A.turfeira, x, z)) return "turfeira"; if(semArvores(x, z)) return "campo"; if(noPoli(A.mata, x, z)) return "mata"; if(noPoli(A.mataBaixa, x, z)) return "mataBaixa"; return "campo"; }
+  function tipoEm(x, z){ if(noPoli(A.turfeira, x, z)) return "turfeira"; if(semArvores(x, z)) return "campo"; if(fortaleza(x, z) && !antigoCfg.lista) return classeEm(x, z) === MATA ? "mata" : "campo"; if(noPoli(A.mata, x, z)) return "mata"; if(noPoli(A.mataBaixa, x, z)) return "mataBaixa"; return "campo"; }
   const fatorMata = (x, z) => { const t = tipoEm(x, z); return t === "mata" ? 1 : t === "mataBaixa" ? .55 : 0; };
   /* construído (cercado, estacionamento, casinha), água corrente e fora do platô: sem vegetação */
   const E0 = cen.estac;
@@ -54,6 +54,7 @@ export function criarBase(M){
   function raioInterno(o){ if(o.rin) return o.rin; let m = 0; const [x0, x1, z0, z1] = o.bb; for(let k = 0; k < 600; k++){ const x = x0 + Math.random() * (x1 - x0), z = z0 + Math.random() * (z1 - z0); if(dentroPoli(o.pts, x, z)) m = Math.max(m, distPoli(o.pts, x, z)); } return (o.rin = Math.max(60, m * .85)); }
   const excluir = [];                                                              // funções (x,z)→bool registradas por outros sistemas (poças, passarelas...)
   carrega();
-  const fortaleza = (x, z) => !!cen.campo.janela?.(x, z);                          // área do Cânion Fortaleza
-  return { fortaleza, semArvores, excluir, A, antigoCfg, carrega, tipoEm, fatorMata, distTrilha, addSeg, livreBase, naAgua, alturaNo, noPoli, raioInterno, U };
+  /* mata pela máscara, na área do Fortaleza (o passado, com a mata densa das vilas, soma os seus polígonos) */
+  const mataFortaleza = (x, z) => fortaleza(x, z) && classeEm(x, z) === MATA && !semArvores(x, z);
+  return { mataFortaleza, fortaleza, semArvores, excluir, A, antigoCfg, carrega, tipoEm, fatorMata, distTrilha, addSeg, livreBase, naAgua, alturaNo, noPoli, raioInterno, U };
 }
