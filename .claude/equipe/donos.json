@@ -218,6 +218,8 @@
    "tools/pit-modelo/gera.mjs"
   ],
   "23-corretor": [
+   "t3d/src/mundo/nano/observacao.js",
+   "t3d/src/editor.js",
    "t3d/src/mundo/lendas/chefoes.js",
    "t3d/src/andar.js",
    "t3d/src/mundo/portal/viagem.js",
