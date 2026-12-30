@@ -242,7 +242,7 @@ export function criarAndar(c){
       ".cf-b:active,.cf-b.on{transform:scale(.93);border-color:#ffd166;background:radial-gradient(circle at 50% 35%,rgba(224,136,58,.95),rgba(80,40,10,.9))}" +
       ".cf-b .k{position:absolute;top:-6px;right:-4px;font:800 10px ui-monospace,monospace;background:#ffd166;color:#1b1f12;border-radius:6px;padding:1px 5px}" +
       ".cf-b .cd{position:absolute;inset:0;border-radius:50%;pointer-events:none}" +
-      "@media(max-width:1400px){:not([data-cf-mobile]):not([data-cf-limpo])>[data-cf-ajustes]{top:58px!important}}";   // teclado em tela estreita: com a barra aberta, "Configurações" desce para não cobrir os botões
+      "@media(max-width:1400px){:not([data-cf-mobile]):not([data-cf-limpo])>[data-cf-ajustes]{top:58px!important}:not([data-cf-mobile]):not([data-cf-limpo])>.cf-aviso-movimento{top:108px!important;z-index:44;background:#12130e!important}}";   // teclado em tela estreita: com a barra aberta, "Configurações" desce para não cobrir os botões, e o aviso desce para baixo dela
     s.textContent += `[data-cf-mobile] [data-hud=extra]{display:none!important}
 [data-cf-mobile] [data-mobile-ajuda]{display:block!important;inset:70px 16px auto!important;max-height:60dvh;overflow:auto;pointer-events:auto!important;font-size:11px;z-index:80}
 [data-cf-mobile] [aria-label^="Menu:"]{min-width:44px;min-height:44px}
@@ -646,7 +646,7 @@ export function criarAndar(c){
     const nova = e.type === "keydown" && !e.repeat && !apertadas.has(e.code);
     if(e.type === "keydown") apertadas.add(e.code); else if(e.type === "keyup") apertadas.delete(e.code);
     if(!suspenso){
-      if(teclaDaVolta === null) return;
+      if(teclaDaVolta === null){ teclaDaMusica(e, nova); return; }
       if(e.type !== "keypress" && e.code !== teclaDaVolta) return;
       if(nova){ teclaDaVolta = null; return; }                                                      // a soltura se perdeu (troca de janela): já é outro toque
       if(e.type === "keyup") teclaDaVolta = null;
@@ -660,6 +660,14 @@ export function criarAndar(c){
     }
     e.preventDefault();                                                                            // o botão focado não pode ser clicado pela mesma tecla
     if(nova){ teclaDaVolta = e.code; voltaAoJogo(); }
+  }
+  /* A janela de Música fica por cima de tudo, até de uma fala de missão, que também escuta o teclado: com ela aberta nenhuma tecla passa daqui.
+     Os botões e o volume dela seguem com o navegador; o Esc a fecha (como o clique no fundo) e fica retido até ser solto. */
+  function teclaDaMusica(e, nova){
+    const musica = e.type !== "keyup" && document.querySelector("[data-music-dialog]"); if(!musica) return;
+    e.stopImmediatePropagation();
+    if(e.code === "Escape"){ e.preventDefault(); if(nova){ teclaDaVolta = e.code; musica.click(); } }
+    else if((e.code === "Enter" || e.code === "Space") && !musica.contains(e.target)) e.preventDefault();   // com o foco fora dela, não clica no botão que ficou atrás
   }
   for(const t of ["keydown", "keypress", "keyup"]) window.addEventListener(t, seguraTeclado, true);
   window.addEventListener("blur", () => apertadas.clear());

@@ -104,3 +104,22 @@ test('No modo construir o E pega e solta a peça, e a dica diz isso',t=>{
  X.D.tecla('KeyE');X.A.tick(.016);assert.equal(dica(),'[E ou Enter] Soltar Cone');X.D.tecla('KeyE');X.A.tick(.3);X.A.tick(.016);assert.equal(dica(),'[E ou Enter] Pegar Cone');
  X.mundo.poderes.liberado=()=>true;X.mundo.lendas={chefes:{atual:{}}};X.A.tick(.016);assert.equal(dica(),'[Enter] Pegar Cone','no chefão o E é do poder');
 });
+test('com fala e Música abertas juntas, as teclas são da Música: o Esc fecha só ela e o Enter não avança a fala',t=>{
+ const X=jogo(t),{D,mundo}=X,visto=[];mundo.missoes={S:{painel:{}}};
+ // a fala de missão escuta em captura na janela; a Música, no documento, e só fecha quem clica no fundo dela
+ for(const tipo of ['keydown','keypress'])D.win.addEventListener(tipo,e=>visto.push(e.code),true);
+ const fala=new El('button'),fundo=new El(),fechar=new El('button');fala.onclick=()=>visto.push('clique na fala');
+ fundo.dataset.musicDialog='';fundo.append(fechar);fundo.click=()=>envia(fundo,'click');fundo.addEventListener('click',e=>{if(e.target===fundo)fundo.remove();});fundo.contains=n=>n===fundo||n===fechar;
+ D.raiz.append(fala);D.raiz.append(fundo);
+ D.doc.activeElement=fechar;for(const c of ['Enter','Space','KeyE','Digit1'])D.aperta(c);assert.deepEqual(visto,[]);assert.ok(fundo.parentNode);
+ D.doc.activeElement=fala;D.aperta('Enter');assert.deepEqual(visto,[],'com o foco fora da Música o Enter não clica na fala');
+ const e=D.aperta('Escape');assert.equal(fundo.parentNode,null,'o Esc fechou a Música');assert.equal(e.defaultPrevented,true);assert.deepEqual(visto,[]);assert.ok(D.raiz.children[0].hasAttribute('data-cf-limpo'),'e não abriu o ☰');
+ D.aperta('Escape',{repeat:true});assert.deepEqual(visto,[],'segurar o Esc não chega à fala');D.solta('Escape');
+ D.aperta('Escape');D.aperta('Enter');assert.deepEqual(visto.slice(0,2),['Escape','Enter'],'sem a Música, a fala responde de novo');
+});
+test('em telas de até 1400 px, com a barra aberta, o aviso fica abaixo de "Configurações" e por cima da ajuda',async()=>{
+ const {readFile}=await import('node:fs/promises'),fonte=await readFile(new URL('../src/andar.js',import.meta.url),'utf8'),css=fonte.match(/"(@media\(max-width:1400px\)\{.*?\}\})"/)[1];
+ const regra=alvo=>css.match(new RegExp(':not\\(\\[data-cf-mobile\\]\\):not\\(\\[data-cf-limpo\\]\\)>'+alvo+'\\{([^}]*)\\}'))?.[1]||'',topo=r=>+/top:(\d+)px!important/.exec(r)?.[1];
+ const conf=topo(regra('\\[data-cf-ajustes\\]')),aviso=regra('\\.cf-aviso-movimento');
+ assert.ok(topo(aviso)>=conf+40,'"Configurações" tem 39 px de altura (medido no navegador)');assert.match(aviso,/z-index:44\b/);
+});
