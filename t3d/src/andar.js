@@ -666,7 +666,18 @@ export function criarAndar(c){
     try{ H.mundo?.autosave?.salva("vista da plataforma"); }catch(_){ /* sem armazenamento */ }
     if(B.on) alternaConstruir(); fechaComputador(); H.mundo?.viagem?.fechaMenu(); soltaControles();
     W.on = false; escuta(false); if(H.mundo) H.mundo.preparando = true;                            // `preparando` para o mundo, mas mantém a câmera da plataforma e o editor vivos
-    ui.style.display = "none"; restaura(AV); saiTelaCheia(); vistaPlataforma(); montaVolta();
+    ui.style.display = "none"; restaura(AV); saiTelaCheia(); vistaPlataforma(); montaVolta(); calaMundo(true);
+  }
+  /* Sons em repetição: com o mundo parado ninguém os atualiza nem encerra. As vozes do Pit (voo, tempo parado, enxame) param e o primeiro quadro da volta as refaz
+     a partir do estado do jogo; vento, cascata, motores e aviões têm contextos próprios, que ficam suspensos. A música continua. */
+  const calaContextos = () => { if(suspenso) for(const l of H.mundo?.audioPit?.engine?.legados || []) l.ctx.suspend?.()?.catch?.(() => {}); };
+  const calaDepois = () => setTimeout(calaContextos, 0);                                           // qualquer toque, ou voltar para a aba, religa os contextos: cala de novo em seguida
+  function calaMundo(on){
+    const f = on ? "addEventListener" : "removeEventListener", som = H.mundo?.audioPit;
+    window[f]("pointerdown", calaDepois, true); window[f]("touchstart", calaDepois, true); document[f]("visibilitychange", calaDepois);
+    if(!som) return;
+    if(on){ som.desliga(); calaContextos(); return; }
+    som.liga(); for(const l of som.engine.legados) l.ctx.resume?.()?.catch?.(() => {});
   }
   function montaVolta(){
     const b = document.createElement("button"); b.type = "button"; b.dataset.cfVoltar = ""; b.textContent = "▶ Voltar ao jogo" + (toque ? "" : " (Esc)");
@@ -674,7 +685,7 @@ export function criarAndar(c){
     b.addEventListener("pointerdown", e => e.stopPropagation()); b.addEventListener("click", e => { e.stopPropagation(); voltaAoJogo(); });
     el.appendChild(b); suspenso = { b }; b.focus({ preventScroll: true });
   }
-  function tiraVolta(){ if(!suspenso) return; suspenso.b.remove(); suspenso = null; }
+  function tiraVolta(){ if(!suspenso) return; suspenso.b.remove(); suspenso = null; calaMundo(false); }
   function voltaAoJogo(){
     if(!suspenso) return; tiraVolta(); if(H.editor?.ativo()) H.editor.editar(false);
     W.on = true; ctl.enabled = false; prepara(AV); AV.av.position.set(W.x, W.y + (cen.extraChao?.alturaExtra?.()||0), W.z); AV.av.rotation.y = W.yaw; AV.av.visible = !W.fp && !W.cinema;

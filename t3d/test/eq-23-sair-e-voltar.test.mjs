@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,Vector3,PerspectiveCamera} from 'three';
 import {instalaDom,El,envia,toca} from './helpers/dom-minimo.mjs';
 import {criarAndar} from '../src/andar.js';
+import {criarEstadoAudioPit} from '../src/audio/pit-estado.js';
 
 /* E2 (29/12/2026): Esc sem menu e "✕ Sair" levavam à vista da plataforma, sem nenhum jeito de voltar. */
 const braco=()=>({pv:new Group(),co:new Group(),mao:Object.assign(new Group(),{}).add(new Group())});
@@ -69,4 +70,15 @@ test('com o jogo pausado nenhuma tecla chega aos painéis, e a que volta para no
  X.sai();for(const c of ['KeyE','Space','Digit1','KeyM','ArrowUp']){D.doc.activeElement=null;D.aperta(c);D.solta(c);}assert.deepEqual(visto,[]);assert.equal(A.ativo(),false);
  for(const c of ['Enter','Escape']){if(A.ativo())X.sai();D.aperta(c);assert.equal(A.ativo(),true);D.aperta(c,{repeat:true});D.solta(c);assert.deepEqual(visto,[],c+' só volta');}
  D.aperta('KeyE');assert.deepEqual(visto,['fala:keydown:KeyE','musica:keydown:KeyE'],'de volta ao jogo, os painéis respondem');
+});
+test('pausar em voo cala o voo e os sons do mundo em repetição; voltar os retoma',t=>{
+ const X=jogo(t),{A,mundo}=X,loops=new Map(),ctx={state:'running',suspend(){this.state='suspended';},resume(){this.state='running';}};
+ const engine={legados:new Set([{ctx}]),toca(){},para:k=>loops.delete(k),altera(){},loop:(k,id)=>id==null?loops.delete(k):loops.set(k,id),congela(){},paraJogo:()=>loops.clear()},estado=criarEstadoAudioPit(engine);
+ let assinado=true;mundo.audioPit={engine,liga(){assinado=true;},desliga(){assinado=false;estado.reset();}};
+ const quadro=()=>{if(!mundo.preparando)estado.tick(.05,{posicao:{x:0,y:90,z:0},yaw:0,voando:true,fase:'voo',decolando:false,potencia:.6});};
+ quadro();assert.ok(loops.has('voo'));X.sai();
+ quadro();assert.equal(loops.size,0,'nada em repetição na pausa');assert.equal(ctx.state,'suspended');
+ ctx.resume();envia(X.D.raiz,'pointerdown');X.D.win.dispara({type:'pointerdown'});t.mock.timers.tick(1);assert.equal(ctx.state,'suspended','um toque na plataforma não religa');
+ X.D.tecla('Escape');assert.equal(A.ativo(),true);quadro();assert.ok(loops.has('voo'),'o voo volta com som');assert.equal(ctx.state,'running');assert.equal(assinado,true);
+ X.D.win.dispara({type:'pointerdown'});t.mock.timers.tick(1);assert.equal(ctx.state,'running');
 });
