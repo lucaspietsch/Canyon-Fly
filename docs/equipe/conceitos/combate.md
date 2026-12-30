@@ -186,7 +186,7 @@ export const CHEFOES = {
 > | Enxame | roda | 1,2 s | **1,4 s** |
 > | | grude | 1,0 s | **1,2 s** |
 >
-> Mira, cerco e a 2ª garra da dupla (0,9 s depois da primeira) ficam como aprovados. Nada em `robos-grandes.md` muda aqui.
+> Mira, cerco e a 2ª garra da dupla (0,9 s depois da primeira) ficam como aprovados. Em `robos-grandes.md`, só três pisos mudam: mordida, coice e vai e vem passam de 1,45 para 1,5 s (tabela da seção 5).
 
 ### Ligação com os chefões
 **Ativação por chefão.** `lendas/index.js` entrega as regras novas a `criarChefoes`. Sem elas, ou com o chefão fora de `CHEFOES_NOVOS`, roda o caminho de hoje, linha por linha.
