@@ -117,8 +117,8 @@ export function criarChefoes(M, dados, L){
       const pontos=L.encruzilhadas();const dest=pontos[a.rota%pontos.length];
       if(dest){move(a,dest,f.velMS,dt);if(dist(p,dest)<3){a.rota++;msg('O lobo passou por '+a.rota+' de 7 encruzilhadas.');if(a.rota>=7){termina('fugiu');return;}}}
     }
-    if(f.cura&&!a.curou.has(i)&&a.hp<a.vidaMax*.5&&!a.ataque){a.curou.add(i);a.curaPendente=3;msg('Ele se espoja na poeira. Use fogo para interromper!');}
-    if(a.curaPendente>0){a.curaPendente-=dt;if(a.curaPendente<=0)a.hp=Math.min(a.vidaMax,a.hp+a.vidaMax*f.cura);return;}
+    if(f.cura&&!a.curou.has(i)&&a.hp<a.vidaMax*.5&&!a.ataque){a.curou.add(i);a.curaPendente=3;a.curaValor=a.vidaMax*f.cura;msg('Ele se espoja na poeira. Use fogo para interromper!');}
+    if(a.curaPendente>0){a.curaPendente-=dt;if(a.curaPendente<=0)a.hp=Math.min(a.vidaMax,a.hp+a.curaValor);return;}   // valor da fase em que a cura começou: a fase pode mudar durante a espera
     const seguro=L.seguro(J,a.dados.id),d=dist(p,J);
     if(a.ataque){
       const k=a.ataque;k.t+=dt;

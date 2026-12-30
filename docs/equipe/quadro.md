@@ -114,3 +114,4 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 30/12: 23 Enter e dica (`66b50bf`): **APROVADO** (9/9/9/9) e integrado; 349 de 350 testes (só o pit.glb, resolvido na branch do rosto) e jogo aberto sem erros. Resta citar o Enter em "Apague os focos com [E]" e "use E para se soltar" (23).
 - 30/12: 17 robôs grandes, ajustes (`466dd1f`): **CONFIRMADO** e integrado.
 - 30/12: 18 combate (`36060fe`): **devolvido** por um ponto: com o escudo, o Pit parado vence o Lobisomem pela saída de 45 s. A trava só deve soltar com 45 s e 3 golpes esquivados na fase.
+- 30/12: 23 erros graves, Sair e Voltar (`e8cdb6b`): **APROVADO** na 2ª avaliação (9/9/9/8) e integrado; 369 de 370 testes (só o pit.glb) e jogo aberto sem erros. Resta (23): "Configurações" cobre o aviso de como fechar o menu em telas de até 1400 px; Esc com fala e Música juntas.
