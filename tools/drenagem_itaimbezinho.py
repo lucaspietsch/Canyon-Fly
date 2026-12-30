@@ -92,3 +92,5 @@ export const DRENAGEM_RIO = '''+json.dumps(R,separators=(',',':'))+''';
 export const DRENAGEM_QUEDAS = '''+json.dumps([[round(float(f[3]),5),round(float(f[2]),5),round(float(f[0]),2)] for f in F],separators=(',',':'))+''';
 '''
 open(RAIZ+'/t3d/src/mundo/dados/drenagem-itaimbezinho.js','w').write(out);print(len(R),'pontos')
+# o tronco acima começa onde o DEM volta a mostrar a fenda (km 1): a cabeceira, o eixo e o arroio Perdizes vêm das bordas do KML
+import subprocess;subprocess.run([sys.executable,RAIZ+'/tools/itaimbezinho_piloto.py'],check=True)

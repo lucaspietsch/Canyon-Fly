@@ -3,7 +3,7 @@ import { BufferGeometry, Float32BufferAttribute, Uint32BufferAttribute, Mesh, Gr
 import { ruido1, ruido2, fbm1, ridged1 } from "../../paredoes.js";
 import { texRuido } from "../ruido.js";
 import { qualidade, U } from "../config.js";
-import { PAREDOES } from "../../visual-config.js";
+import { PAREDOES, ITAIM } from "../../visual-config.js";
 
 /* ============================================================================================================
    PAREDÕES DE BASALTO (Etapa 1 do plano "paredões, rio e personagens")
@@ -49,9 +49,10 @@ export function criaGeologia(seed = 1, cfg = PAREDOES){
 export const empena = (s) => 5 * fbm1(s / 420, 21, 3) + 1.6 * fbm1(s / 80, 22, 2);
 
 /* tálus no pé da parede: altura e comprimento (m) em função da posição e da altura da queda */
-export function talusM(s, quedaM, cfg = PAREDOES){
+export function talusM(s, quedaM, cfg = PAREDOES, local = null){
   const T = cfg.talus, base = Math.min(T.maxM, quedaM * T.fracaoQueda), v = .3 + .7 * (fbm1(s / 290, 31, 3) * .5 + .5);
   const H = quedaM < 25 ? 0 : Math.max(quedaM > 60 ? T.minM : 0, base * v);
+  if(local?.vert || local?.cone){ const v2 = local.vert || 0, H2 = Math.max(mix(H, H * ITAIM.talus.fracao, v2), ITAIM.andorinhas.coneM * (local.cone || 0)); return { H: H2, L: H2 * mix(T.comprimento, ITAIM.talus.comprimento, v2) + 6 }; }   // Itaimbezinho: tálus curto, cone de blocos no pé das Andorinhas
   return { H, L: H * T.comprimento + 6 };
 }
 
@@ -89,6 +90,13 @@ export function deslocamentoRapido(G, C, Lr, yM, w, hRel, H, op, cfg = PAREDOES)
   const oxido = c.oxido ? c.oxido * sst(.35, .75, ruido2(s / 90, w / 22, 70) * .5 + .5) : 0;
   return { o, umido, cic, oxido, col: tal > 0 ? 0 : col, tom: c.tom, fr, tal };
 }
+/* parede quase vertical do Itaimbezinho: os mesmos derrames, fraturas e cicatrizes com pouco avanço e leve negativo */
+const CFG_VERTICAL = { ...PAREDOES, ...ITAIM.parede };
+export function deslocamentoVertical(G, s, quedas, LR, yM, w, hRel, H, op, vert, PC, PV){
+  const v = deslocamentoRapido(G, PV, LR, yM, w, hRel, H, op, CFG_VERTICAL); v.o += ITAIM.parede.negativoM * sst(3, H * .16, hRel) * (1 - sst(H * .2, H * .62, hRel)) * (.6 + .4 * ruido1(s / 60, 64));
+  if(vert > .999) return v; const a = deslocamentoRapido(G, PC, LR, yM, w, hRel, H, op); for(const k of ["o", "umido", "cic", "oxido"]) v[k] = mix(a[k], v[k], vert); return v;
+}
+export const colunaVertical = (s, quedas) => perfilColuna(s, CFG_VERTICAL, quedas);
 /* versão direta (testes e ferramentas) */
 export function deslocamento(G, s, yM, hRel, H, op = {}, cfg = PAREDOES){ return deslocamentoRapido(G, perfilColuna(s, cfg), perfilLinha(yM), yM, yM + empena(s), hRel, H, op, cfg); }
 
@@ -119,11 +127,12 @@ export function texNormalMicro(N = 256){
 }
 
 /* ---------- material: basalto triplanar no espaço da parede, umidade, líquen, musgo, óxido e juntas colunares ---------- */
-export function materialBasalto(cfg = PAREDOES){
+export function materialBasalto(cfg = PAREDOES, liquen = 0){
   const m = new MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, normalMap: texNormalMicro(), normalScale: new Vector2(.5, .5), side: DoubleSide });
   m.userData.semDetalhe = true;   // o detalhe PBR genérico (luz-cinema) somava outro relevo fino por cima: aqui as microfissuras são próprias
   const UNI = { pbRuido: { value: texRuido() }, pbCor: { value: cfg.corBasalto.slice() }, pbU: { value: U } };
   m.userData.paredaoBasalto = true;
+  if(liquen){ UNI.pbLiq = { value: new Vector2(limiarLiquen(liquen), ITAIM.liquenForca) }; m.customProgramCacheKey = () => "basalto-liquen-v1"; }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, UNI);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 cfRocha; attribute float cfVeg; varying vec4 vPbR; varying float vPbV; varying vec3 vPbW; varying vec3 vPbN; varying float vPbS;")
@@ -161,8 +170,35 @@ export function materialBasalto(cfg = PAREDOES){
         pbMolhado = esc * (1.0 - vPbV);
       }`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, pbMolhado * 0.85);");
+    if(liquen) aplicaLiquen(sh);
   };
   return m;
+}
+/* LÍQUEN DO ITAIMBEZINHO: manchas grandes na rocha seca, presas à umidade, à orientação e às fraturas (peso cfLiq.x por vértice;
+   cfLiq.y = água da queda). O campo tem distribuição conhecida: `limiarLiquen` acha o corte que dá a cobertura pedida. */
+export const campoLiquen = (nA, nB, nC) => nA[0] * .5 + nA[2] * .16 + nB[2] * .24 + nC[1] * .1;
+export function limiarLiquen(cob){
+  const d = texRuido().image.data, N = texRuido().image.width, V = [], px = (u, v) => { const i = ((Math.floor(((u % 1) + 1) % 1 * N)) + N * Math.floor(((v % 1) + 1) % 1 * N)) * 4; return [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]; };
+  for(let i = 0; i < 6000; i++){ const h = (i * 137.31) % 5200, y = 600 + (i * 71.7) % 330; V.push(campoLiquen(px(h / 170, y / 95), px(h / 33 + .31, y / 19), px(h / 7.3 + .57, y / 5.1 + .57))); }
+  V.sort((a, b) => a - b); return V[Math.max(0, Math.min(V.length - 1, Math.floor((1 - cob) * V.length)))];
+}
+function aplicaLiquen(sh){
+  sh.vertexShader = sh.vertexShader.replace("attribute float cfVeg;", "attribute float cfVeg; attribute vec2 cfLiq; varying vec2 vPbL;").replace("vPbV = cfVeg;", "vPbV = cfVeg; vPbL = cfLiq;");
+  sh.fragmentShader = sh.fragmentShader.replace("varying vec4 vPbR;", "varying vec4 vPbR; varying vec2 vPbL; uniform vec2 pbLiq;")
+    .replace("float musgo = smoothstep(0.5", `{
+          float campo = nA.r * 0.5 + nA.b * 0.16 + nB.b * 0.24 + nC.g * 0.1;
+          campo += 0.03 * N.z - 0.16 * smoothstep(0.15, 0.7, vPbR.x) - 0.06 * junta - 0.05 * vPbR.y;           // face mais clara e úmida de ar; some no escorrido, na junta e na cicatriz nova
+          float lq = smoothstep(pbLiq.x - 0.02, pbLiq.x + 0.035, campo) * (1.0 - esc) * (1.0 - vPbL.y) * vPbL.x;
+          float crosta = 0.72 + 0.28 * smoothstep(0.3, 0.6, nC.a * 0.6 + nB.g * 0.4);
+          vec3 corL = mix(vec3(0.43, 0.435, 0.405), vec3(0.33, 0.385, 0.265), smoothstep(0.42, 0.6, nB.r * 0.5 + nA.g * 0.5)) * (0.72 + 0.5 * nC.r);
+          bas = mix(bas, corL * (0.8 + 0.2 * diffuseColor.r), lq * crosta * pbLiq.y);
+          bas *= 1.0 - 0.35 * esc * vPbL.x;                                                                   // escorrimento preto
+          float oc = smoothstep(0.58, 0.72, nB.a * 0.55 + nA.g * 0.45) * (1.0 - lq) * vPbL.x;
+          bas = mix(bas, vec3(0.30, 0.19, 0.095) * (0.7 + 0.5 * nC.b), oc * 0.45);                             // ocre e ferrugem
+        }
+        float musgo = smoothstep(0.5`)
+    .replace("musgo * 0.62);", `musgo * mix(0.62, 0.3, vPbL.x));
+        bas = mix(bas, vec3(0.075, 0.17, 0.035) * (0.7 + 0.6 * nC.r), vPbL.y * vPbL.x * smoothstep(0.42, 0.62, nB.g * 0.5 + nC.a * 0.5) * 0.8);   // musgo vivo só onde a queda molha`)
 }
 
 /* ---------- uma linha de borda: colunas interpoladas ---------- */
@@ -179,7 +215,7 @@ function preparaLinha(pts, op){
     const su = Math.max(0, Math.min(sU[n - 1], sM * U)); let lo = 0, hi = n - 1; while(hi - lo > 1){ const m = (lo + hi) >> 1; if(sU[m] <= su) lo = m; else hi = m; }
     const L = sU[hi] - sU[lo] || 1, t = (su - sU[lo]) / L, a = pts[lo], b = pts[hi];
     let x = mix(nx[lo], nx[hi], t), z = mix(nz[lo], nz[hi], t); const l = Math.hypot(x, z) || 1;
-    return { x: mix(a.x, b.x, t), z: mix(a.z, b.z, t), nx: x / l, nz: z / l, topo: mix(a.topo, b.topo, t), base: mix(a.base, b.base, t), k: mix(kur[lo], kur[hi], t), tx: (b.x - a.x) / L, tz: (b.z - a.z) / L };
+    return { x: mix(a.x, b.x, t), z: mix(a.z, b.z, t), nx: x / l, nz: z / l, topo: mix(a.topo, b.topo, t), base: mix(a.base, b.base, t), k: mix(kur[lo], kur[hi], t), vert: mix(a.vert || 0, b.vert || 0, t), cone: mix(a.cone || 0, b.cone || 0, t), sg: op.sPontos ? mix(a.s, b.s, t) : undefined, tx: (b.x - a.x) / L, tz: (b.z - a.z) / L };
   }
   return { pts, comp, amostra, op, s0: op.s0 || 0 };
 }
@@ -189,7 +225,7 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
   const op = linha.op, ext = op.extensaoM ?? 22, neutro = op.neutroM || 0, cols = [];
   const n = Math.max(1, Math.ceil((sB - sA) / ds)), s0 = Math.max(0, sA - ds), s1 = Math.min(linha.comp, sB + ds);  // uma coluna de sobra em cada ponta (sem fresta entre trechos)
   for(let i = 0; ; i++){ const s = Math.min(s1, s0 + i * (s1 - s0) / (n + 2)); cols.push(s); if(s >= s1) break; }
-  const C = cols.map(s => { const a = linha.amostra(s), sg = s + linha.s0, topoM = a.topo / U, baseM = a.base / U, queda = topoM - baseM, tal = talusM(sg, queda, cfg);
+  const C = cols.map(s => { const a = linha.amostra(s), sg = a.sg ?? s + linha.s0, topoM = a.topo / U, baseM = a.base / U, queda = topoM - baseM, tal = talusM(sg, queda, cfg, a);
     return { s, sg, a, topoM, baseM, queda, tal, w0: topoM + empena(sg), w1: baseM - ext - (op.talusGeo ? tal.H : 0) + empena(sg) }; }).filter(c => c.queda > 4);
   if(C.length < 2) return null;
   /* linhas no espaço "altitude corrigida" w: espaçamento dv + contatos dos derrames (degraus nítidos) */
@@ -197,20 +233,20 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
   const W = []; for(let w = wTop; w > wBot; w -= dv) W.push(w); W.push(wBot);
   if(contatos) for(const y of G.contatos) if(y < wTop && y > wBot){ W.push(y + .45, y - .45); }
   W.sort((a, b) => b - a); const R = [W[0]]; for(const w of W) if(R[R.length - 1] - w > Math.min(.35, dv * .2)) R.push(w);
-  const nc = C.length, nr = R.length, pos = new Float32Array(nc * nr * 3), uv = new Float32Array(nc * nr * 2), cor = new Float32Array(nc * nr * 3), roc = new Float32Array(nc * nr * 4), veg = new Float32Array(nc * nr), frs = new Float32Array(nc * nr), tals = new Float32Array(nc * nr);
+  const nc = C.length, nr = R.length, pos = new Float32Array(nc * nr * 3), uv = new Float32Array(nc * nr * 2), cor = new Float32Array(nc * nr * 3), roc = new Float32Array(nc * nr * 4), veg = new Float32Array(nc * nr), frs = new Float32Array(nc * nr), tals = new Float32Array(nc * nr), liq = op.liquen ? new Float32Array(nc * nr * 2) : null;
   const LR = R.map(w => perfilLinha(w)), dop = { escala: op.escala, talusGeo: op.talusGeo };
-  for(let i = 0; i < nc; i++){ const c = C[i], e = empena(c.sg), prot = op.protege ? op.protege(c.a.x, c.a.z) : 0, PC = perfilColuna(c.sg, cfg, G.quedas), fundo = c.baseM - ext - (op.talusGeo ? c.tal.H : 0);
+  for(let i = 0; i < nc; i++){ const c = C[i], e = empena(c.sg), prot = op.protege ? op.protege(c.a.x, c.a.z) : 0, PC = perfilColuna(c.sg, cfg, G.quedas), vert = c.a.vert || 0, PV = vert > 0 ? colunaVertical(c.sg, G.quedas) : null, fundo = c.baseM - ext - (op.talusGeo ? c.tal.H : 0);
     dop.talusH = c.tal.H; dop.talusL = c.tal.L; dop.baseM = c.baseM; dop.protecao = prot;
     const limP = c.a.k < -1e-4 ? .65 / -c.a.k : 1e9, limN = c.a.k > 1e-4 ? .65 / c.a.k : 1e9;
     for(let j = 0; j < nr; j++){
       let yM = R[j] - e; if(yM > c.topoM) yM = c.topoM; if(yM < fundo) yM = fundo;
-      const hRel = c.topoM - yM, d = deslocamentoRapido(G, PC, LR[j], yM, yM + e, hRel, c.queda, dop, cfg);
+      const hRel = c.topoM - yM, d = vert > 0 ? deslocamentoVertical(G, c.sg, G.quedas, LR[j], yM, yM + e, hRel, c.queda, dop, vert, PC, PV) : deslocamentoRapido(G, PC, LR[j], yM, yM + e, hRel, c.queda, dop, cfg);
       let lado = neutro * Math.min(1, hRel / Math.max(1, c.queda)) + d.o; if(lado > 0){ if(limP < 200) lado = limP * Math.tanh(lado / limP); } else if(limN < 200) lado = -limN * Math.tanh(-lado / limN);
       const k = i * nr + j;
       pos[k * 3] = c.a.x + c.a.nx * lado * U; pos[k * 3 + 1] = yM * U; pos[k * 3 + 2] = c.a.z + c.a.nz * lado * U;
       uv[k * 2] = c.sg / 7; uv[k * 2 + 1] = yM / 7;
       cor[k * 3] = cor[k * 3 + 1] = cor[k * 3 + 2] = d.tom;
-      roc[k * 4] = d.umido; roc[k * 4 + 1] = d.cic; roc[k * 4 + 2] = d.oxido; roc[k * 4 + 3] = d.col; frs[k] = d.fr; tals[k] = d.tal;
+      roc[k * 4] = d.umido; roc[k * 4 + 1] = d.cic; roc[k * 4 + 2] = d.oxido; roc[k * 4 + 3] = d.col; frs[k] = d.fr; tals[k] = d.tal; if(liq){ liq[k * 2] = vert; liq[k * 2 + 1] = Math.min(1, PC.agua * 1.1); }
     } }
   /* triângulos: orientação para fora do vão */
   const t0 = C[1].a, f = (C[1].a.x - C[0].a.x) * C[0].a.nz - (C[1].a.z - C[0].a.z) * C[0].a.nx, inv = f < 0;
@@ -225,6 +261,7 @@ export function geraTrecho(G, linha, sA, sB, ds, dv, contatos, cfg = PAREDOES){
     const plat = sst(.5, .85, ny), umid = roc[k * 4], ruido = ruido2(sg / 6, y / 4, 90) * .5 + .5, mancha = sst(.35, .7, ruido2(sg / 38, y / 16, 91) * .5 + .5);   // moitas em manchas, não um fio verde contínuo
     veg[k] = Math.min(.95, plat * mancha * (.45 + .55 * ruido) + frs[k] * umid * .5 * ruido + sst(.75, 1, umid) * .25 * ruido + sst(.12, .6, tals[k]) * (.25 + .75 * ruido)); }
   g.setAttribute("cfVeg", new Float32BufferAttribute(veg, 1));
+  if(liq) g.setAttribute("cfLiq", new Float32BufferAttribute(liq, 2));
   if(op.talusGeo) g.userData.talus = tals;
   g.computeBoundingSphere(); g.computeBoundingBox();
   return g;
@@ -281,6 +318,7 @@ export function criarParedoesBasalto(M){
   const S = { linhas: [], nos: [], fila: [], cache: new Map(), alvoSet: new Set(), relogio: 0, montados: 0, msUltimo: 0, ativo: !!cfg.ligado, tris: 0 };
   if(S.ativo && M.cen?.grupo) M.cen.grupo.add(grupo);
 
+  let materialLiquen = null;
   function adicionaLinha(pts, op = {}){
     if(!S.ativo || pts.length < 2) return null;
     const L = preparaLinha(pts, op); L.id = S.linhas.length; L.s0 = (op.s0 ?? L.id * 7919); S.linhas.push(L);
@@ -311,7 +349,7 @@ export function criarParedoesBasalto(M){
     const geo = geraTrecho(G, no.L, no.sA, no.sB, ds, dv, no.nivel <= 1, cfg);
     S.msUltimo = performance.now() - t0; S.montados++;
     if(!geo){ no.vazio = true; return; }
-    const m = new Mesh(geo, material); m.name = "fortaleza-paredao-basalto-" + no.nivel; m.frustumCulled = true; m.receiveShadow = true; m.castShadow = cfg.sombras && no.nivel <= 1; m.matrixAutoUpdate = false; m.updateMatrix();
+    const m = new Mesh(geo, no.L.op.liquen ? (materialLiquen ??= materialBasalto(cfg, ITAIM.liquen)) : material); m.name = "fortaleza-paredao-basalto-" + no.nivel; m.frustumCulled = true; m.receiveShadow = true; m.castShadow = cfg.sombras && no.nivel <= 1; m.matrixAutoUpdate = false; m.updateMatrix();
     const nt = no.nivel === 0 ? cfg.tufos[Q.nome] || 0 : 0; if(nt){ const I = plantaTufos(geo, nt, no.L.id * 31 + Math.round(no.sA)); if(I) m.add(I); }
     if(no.nivel <= 1 && no.L.op.talusGeo && cfg.talus.blocos){ const B = plantaBlocos(geo, material, no.L.id * 17 + Math.round(no.sA)); if(B) m.add(B); }
     no.mesh = m; S.cache.set(no.chave, no);
