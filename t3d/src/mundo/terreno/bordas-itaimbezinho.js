@@ -49,7 +49,7 @@ export function criarBordasItaimbezinho(M){
   // Etapa 2: o eixo vem da drenagem do DEM, centrado no fundo do vale e com curvas irregulares
   const P=tracaRio(DRENAGEM_RIO.map(([lo,la])=>latLonParaMundo(la,lo)),S.indice,undefined,(x,z)=>{const e=eixoPerto(x,z);return e.s<1300?e.meia*.92:Infinity;});nasceNaQueda(P);
   S.rio=criarPerfilRio(P,(x,z)=>{const e=eixoPerto(x,z);if(e.s<FIM_M)return yM(fundoM(e.s));let h=y(x,z);for(const d of [30,60])for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])h=Math.min(h,y(x+i*d*U,z+j*d*U));return h;});
-  if(S.quedas?.lista[0]?.nome){const q=S.quedas.lista[0];S.poco=criarPoco(q,q.base+ITAIM.andorinhas.pocoM*U,S.rio.L[0]);}
+  if(S.quedas?.lista[0]?.nome){const q=S.quedas.lista[0];S.poco=criarPoco(q,q.base+ITAIM.andorinhas.pocoM*U,{...S.rio.L[0],largura:S.rio.secao(0).largura/U});}
   S.cartografia=[];S.cartografiaFila=[];const IT=S.linhas.flat().filter(p=>p.itaim),passo=160*U,x0=Math.floor(Math.min(...IT.map(p=>p.x))/passo)*passo,z0=Math.floor(Math.min(...IT.map(p=>p.z))/passo)*passo,x1=Math.max(...IT.map(p=>p.x))+RAIO,z1=Math.max(...IT.map(p=>p.z))+RAIO;for(let x=x0-RAIO;x<x1;x+=passo)for(let z=z0-RAIO;z<z1;z+=passo){const q=S.indice.proximo(x,z);if(q?.itaim)S.cartografiaFila.push({x,z});}
   // vértices do terreno acompanhando leito, praias e barrancos (a grade de 45 m não desenharia o rio)
   S.ancorasRio=[];S.rio.L.forEach((p,i)=>{const w=S.rio.secao(p.s/U).largura/2,pr=m=>S.rio.amostra(p.x+p.rx*m*(w+U),p.z+p.rz*m*(w+U))?.praia||4*U,e=pr(-1),d=pr(1);for(const o of [-w-e-16*U,-w-e-5*U,-w-e,-w-e*.4,-w,-w*.66,-w*.33,0,w*.33,w*.66,w,w+d*.4,w+d,w+d+5*U,w+d+16*U])if(Math.abs(o)<=w*1.01||i%2===0||Math.abs(o)<=w+Math.max(e,d))S.ancorasRio.push([p.x+p.rx*o,p.z+p.rz*o]);});

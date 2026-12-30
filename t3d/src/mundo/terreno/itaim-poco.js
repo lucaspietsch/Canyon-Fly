@@ -5,6 +5,7 @@ import {indicePiso} from '../superficie.js';
 import {suave} from './bordas-perfil.js';
 /* POÇO DAS ANDORINHAS: a queda cai num poço entre matacões molhados; dele sai o Rio do Boi, em três degraus. */
 const hash=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+const mix=(a,b,t)=>a+(b-a)*t;
 const V0=15,RAIO=10.5,FUNDO=2.3,MEIA=2.4,BICA=24.5;                              // m: centro do poço até a parede, raio, profundidade, meia largura e início da saída
 const raioEm=a=>RAIO*(1+.12*Math.sin(2*a+1)+.08*Math.sin(3*a+2));
 const geoMat={};
@@ -33,7 +34,8 @@ export function criarPoco(q,nivel,saida){
   const ponto=(u,v,y,s,t,rap)=>{const[x,z]=mundo(u,v);pos.push(x,y,z);flu.push(s,t);lei.push(Math.max(0,(y-altura(x,z))/U)/1.5,rap);};
   for(let r=0;r<=NR;r++)for(let i=0;i<=NA;i++){const a=i/NA*Math.PI*2,R=raioEm(a)*1.05*r/NR,u=Math.sin(a)*R*1.12,v=V0+Math.cos(a)*R;ponto(u,v,nivel,v*.35,.5+u/30,1-suave(2,9,Math.hypot(u,v-7)));}
   for(let r=0;r<NR;r++)for(let i=0;i<NA;i++){const a=r*(NA+1)+i,b=a+NA+1;idx.push(a,b,a+1,a+1,b,b+1);}
-  const n0=pos.length/3,NS=24;for(let i=0;i<=NS;i++)for(let k=0;k<=4;k++){const t=i/NS,o=(k/2-1)*(MEIA+.5);ponto(lx*t+lv/comp*o,BICA+lv*t-lx/comp*o,rio(t)+.03*U,t*comp,k/4,.85);}
+  const[pu,pv]=local(saida.x+(saida.rx||0)*U,saida.z+(saida.rz||0)*U),sg=((pu-su)*lv-(pv-sv)*lx)<0?-1:1,ru=(pu-su)*sg,rv=(pv-sv)*sg,larg=(saida.largura||2*MEIA)/2+1.2;
+  const n0=pos.length/3,NS=24;for(let i=0;i<=NS;i++)for(let k=0;k<=4;k++){const t=i/NS,o=(k/2-1)*(MEIA+.5);const f=suave(.72,1,t),l=(k/2-1)*larg;ponto(lx*t+mix(lv/comp*o,ru*l,f),BICA+lv*t+mix(-lx/comp*o,rv*l,f),rio(t)+.025*U,t*comp,k/4,.85);}   // no fim, a mesma seção do rio: sem corte reto
   for(let i=0;i<NS;i++)for(let k=0;k<4;k++){const a=n0+i*5+k,b=a+5;idx.push(a,a+1,b,a+1,b+1,b);}
   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('cfFluxo',new Float32BufferAttribute(flu,2));g.setAttribute('cfLeito',new Float32BufferAttribute(lei,2));g.setIndex(idx);g.computeVertexNormals();if(g.attributes.normal.getY(NA+2)<0){for(let i=0;i<idx.length;i+=3)[idx[i],idx[i+1]]=[idx[i+1],idx[i]];g.setIndex(idx);g.computeVertexNormals();}
   const agua=new Mesh(g,matAgua);agua.name='agua-poco';G.add(agua);
