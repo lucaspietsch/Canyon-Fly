@@ -55,6 +55,6 @@ export function criarBase(M){
   const excluir = [];                                                              // funções (x,z)→bool registradas por outros sistemas (poças, passarelas...)
   carrega();
   /* mata pela máscara, na área do Fortaleza (o passado, com a mata densa das vilas, soma os seus polígonos) */
-  const mataFortaleza = (x, z) => fortaleza(x, z) && classeEm(x, z) === MATA && !semArvores(x, z);
+  const mataFortaleza = (x, z) => fortaleza(x, z) && classeEm(x, z) === MATA && !semArvores(x, z) && !cen.noRio?.(x, z);
   return { mataFortaleza, fortaleza, semArvores, excluir, A, antigoCfg, carrega, tipoEm, fatorMata, distTrilha, addSeg, livreBase, naAgua, alturaNo, noPoli, raioInterno, U };
 }

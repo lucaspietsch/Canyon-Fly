@@ -26,11 +26,14 @@ function dados(){
  * relevo = o devolvido por criarRelevoFortaleza; dem(x, z) em metros.
  */
 export function ajustaBorda(relevo, dem, quedaM = 5, alcanceU = 520, decliveMax = .32){
-  const m = dados(), { nx, nz } = G, R = relevo.G, falso = new Uint8Array(m.length), fila = []; TOPO = m.slice(); dist = null; let n = 0;
+  const m = dados(), { nx, nz } = G, R = relevo.G, falso = new Uint8Array(m.length), fila = [], feitos = []; TOPO = m.slice(); dist = null; let n = 0;
   for(let j = 0, k = 0; j < nz; j++) for(let i = 0; i < nx; i++, k++){ const [x, z] = paraMundo(i, j), a = Math.round((x - R.x0) / R.passo), b = Math.round((z - R.z0) / R.passo); if(a < 0 || b < 0 || a >= R.nx || b >= R.nz) continue;
     const q = b * R.nx + a; if(relevo.dist[q] > alcanceU + 150) continue; if(relevo.dist[q] > alcanceU){ if(relevo.tipo[q]){ falso[k] = 2; fila.push(k); } continue; }
     if(!relevo.tipo[q] && relevo.dist[q] > 90) continue; const e = 45, vao = !relevo.tipo[q] || m[k] === ROCHA || relevo.altM(relevo.planalto(x, z)) - dem(x, z) > quedaM || Math.hypot(dem(x + e, z) - dem(x - e, z), dem(x, z + e) - dem(x, z - e)) * 2.94 / (2 * e) > decliveMax; if(vao) falso[k] = 1; else { falso[k] = 2; fila.push(k); } }
-  for(let q = 0; q < fila.length; q++){ const k = fila[q], i = k % nx; for(const v of [i ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, k - nx, k + nx]) if(v >= 0 && v < m.length && falso[v] === 1){ falso[v] = 2; n += TOPO[v] !== TOPO[k]; TOPO[v] = TOPO[k]; fila.push(v); } }
+  for(let q = 0; q < fila.length; q++){ const k = fila[q], i = k % nx; for(const v of [i ? k - 1 : -1, i < nx - 1 ? k + 1 : -1, k - nx, k + nx]) if(v >= 0 && v < m.length && falso[v] === 1){ falso[v] = 2; TOPO[v] = TOPO[k]; feitos.push(v); fila.push(v); } }
+  /* o mais próximo desenha faixas retas até a borda: a maioria da vizinhança (~45 m), três vezes, devolve um contorno natural */
+  for(let it = 0; it < 3; it++){ const L = TOPO.slice(); for(const k of feitos){ let mata = 0, t = 0; for(let b = -5; b <= 5; b++) for(let a = -5; a <= 5; a++){ const v = k + b * nx + a; if(a * a + b * b > 27 || v < 0 || v >= L.length || falso[v] !== 2) continue; t++; mata += L[v] === MATA; } TOPO[k] = mata * 2 > t ? MATA : CAMPO; } }
+  for(const k of feitos) n += TOPO[k] !== m[k];
   return n;
 }
 /** classe no ponto do jogo (vale = true: leitura direta da fonte, para o fundo e as encostas), ou -1 fora da grade */

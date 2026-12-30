@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {curvaRio,rioComQueda,encontro,indicePerto,sempreDesce,leitoPlanalto} from '../src/mundo/terreno/rio-fortaleza.js';
+import {criarRelevoFortaleza} from '../src/mundo/terreno/relevo-fortaleza.js';
+import {PARQUE_REAL as P} from '../src/mundo/dados/parque-real.js';
+import {latLonParaMundo} from '../src/mundo/resgate/kml.js';
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),fonte=f=>fs.readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
+const T=rioComQueda(P.tigrePreto,3,(x,z)=>z>-1297),F=rioComQueda([...P.arroioFortaleza,encontro(T.pts,P.tigrePreto[8])],2,x=>x<-10960);
+test('uma linha por rio: contínua, sem dobra seca e passando pelos pontos do KML',()=>{for(const [R,K]of [[T,P.tigrePreto],[F,P.arroioFortaleza]]){for(let i=1;i<R.pts.length;i++)assert.ok(dist(R.pts[i],R.pts[i-1])<45,'falha');for(let i=1;i<R.pts.length-1;i++){const a=R.pts[i-1],b=R.pts[i],c=R.pts[i+1],g=Math.abs(Math.atan2((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]),(b[0]-a[0])*(c[0]-b[0])+(b[1]-a[1])*(c[1]-b[1])));assert.ok(g<.85,'dobra de '+(g*57|0)+' graus');}for(const k of K)assert.ok(dist(R.pts[indicePerto(R.pts,k)],k)<16);}});
+test('a falha de 34 m fechou: o arroio Fortaleza termina dentro do Tigre Preto, abaixo do ponto antigo',()=>{const f=F.pts.at(-1),i=indicePerto(T.pts,f);assert.ok(dist(f,T.pts[i])<.01);assert.ok(i>=indicePerto(T.pts,P.tigrePreto[8]));assert.ok(dist(P.arroioFortaleza.at(-1),P.tigrePreto[8])/2.94>33);});
+test('a queda do Tigre Preto continua onde a drenagem do DEM cruza a borda',()=>{assert.ok(dist(T.pts[T.iq],T.queda)===0);assert.ok(dist(T.queda,latLonParaMundo(-29.07152,-49.98893))/2.94<30);});
+test('cota da água: nunca sobe no sentido da corrente, nem entra no chão',()=>{const y=[9,7,8,3,3,4,1],d=sempreDesce(y);for(let i=1;i<d.length;i++)assert.ok(d[i]<d[i-1]&&d[i]>=y[i]);const h=Array.from({length:60},(_,i)=>30-i*.2+Math.sin(i)*2),l=leitoPlanalto(h);for(let i=1;i<60;i++)assert.ok(l[i]<l[i-1]);assert.equal(l.at(-1),h.at(-1));});
+test('relevo: leito do planalto e do vale descem ao longo da linha, e a borda guarda a cota da queda',()=>{const o={sul:()=>false,norte:(x,z)=>z>-1297,distBorda:(x,z)=>Math.abs(z+1297),rios:[{pts:T.pts.slice(T.iq+2)}],peso:()=>1},A=criarRelevoFortaleza(o),B=criarRelevoFortaleza({...o,riosTopo:[T.pts.slice(0,T.iq+1)]});let a=1e9;for(const p of T.pts.slice(0,T.iq)){const h=B.planalto(...p);assert.ok(h<a+.35);a=Math.min(a,h);}assert.ok(Math.abs(A.planalto(...T.queda)-B.planalto(...T.queda))<1.5);a=1e9;for(const p of T.pts.slice(T.iq+8)){const h=B.vale(...p);assert.ok(h<a+.6);a=Math.min(a,h);}});
+test('mapa e 3D leem as mesmas linhas',()=>{const m=fonte('mundo/minimapa.js'),c=fonte('cenario.js');assert.match(m,/cen\.rios\.TIGRE, cen\.rios\.FORT, cen\.rios\.GRAV/);assert.match(c,/TIGRE = RIO_T\.pts/);assert.match(c,/rio\(RIO_T,/);assert.match(c,/rio\(RIO_F,/);assert.ok(curvaRio([[0,0],[100,0]]).length>2);});

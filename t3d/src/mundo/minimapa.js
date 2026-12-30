@@ -23,7 +23,7 @@ export function criarMinimapa(M){
   const ROTA = criarRota(M);                                              // caminho a pé até o destino (trilhas, estrada, ruas)
   const PX = [.1, .17, .28, .45, .75];                                    // px por unidade (zoom)
   const FONTE = "font:700 11px ui-monospace,Consolas,'Courier New',monospace;";
-  const { terraPoli, BORDA_PTS } = cen.campo, TR = cen.trilhas, A = cen.rios.ARROIO, AREA = cen.area, E = cen.estac;
+  const { terraPoli, BORDA_PTS } = cen.campo, TR = cen.trilhas, A = cen.terreno.caminho, AREA = cen.area, E = cen.estac;
   const PK = E.PKW(0, 0), launch = cen.lancamento, deckC = [0, 34];
   const locais = () => [
     { id: "rec", nome: "Recebimento (chegada da tirolesa)", x: 30, z: 18, cor: "#e0883a", ic: "R" }, { id: "est", nome: "Estacionamento", x: PK[0], z: PK[1], cor: "#5aa0e0", ic: "P" },
@@ -68,7 +68,7 @@ export function criarMinimapa(M){
     if(M.bordasItaimbezinho?.S.pronto){const T=M.bordasItaimbezinho;for(const a of T.S.cartografia||[]){const q=proj(a.x,a.z,cx,cy,esc,ox,oz,B),tam=160*U*esc;if(q[0]<-tam||q[0]>W+tam||q[1]<-tam||q[1]>Hh+tam)continue;c.fillStyle=a.cor;caminho(c,[[a.x,a.z],[a.x+160*U,a.z],[a.x+160*U,a.z+160*U],[a.x,a.z+160*U]],cx,cy,esc,ox,oz,B,true);c.fill();}if(T.S.rio){c.strokeStyle='#3eabc9';c.lineWidth=grande?2.5:1.8;caminho(c,T.S.rio.L.map(p=>[p.x,p.z]),cx,cy,esc,ox,oz,B,false);c.stroke();}c.strokeStyle='#c9b98a';c.lineWidth=grande?2:1.3;for(const P of M.bordasItaimbezinho.S.mapa){caminho(c,P,cx,cy,esc,ox,oz,B,false);c.stroke();}}
     /* rios */
     c.strokeStyle = "#5aa9e0"; c.lineWidth = grande ? 3 : 2; c.lineJoin = "round"; caminho(c, A, cx, cy, esc, ox, oz, B, false); c.stroke();
-    c.strokeStyle = "#3b86c2"; c.lineWidth = grande ? 4 : 2.4; [cen.rios.TIGRE, cen.rios.FORT].forEach(L => { if(L) { caminho(c, L, cx, cy, esc, ox, oz, B, false); c.stroke(); } });
+    c.strokeStyle = "#3b86c2"; c.lineWidth = grande ? 4 : 2.4; [cen.rios.TIGRE, cen.rios.FORT, cen.rios.GRAV].forEach(L => { if(L) { caminho(c, L, cx, cy, esc, ox, oz, B, false); c.stroke(); } });
     /* trilhas */
     c.lineWidth = grande ? 3 : 1.8; c.strokeStyle = "#d7b57a"; caminho(c, TR.TM, cx, cy, esc, ox, oz, B, false); c.stroke(); c.strokeStyle = "#c89a5a"; caminho(c, TR.TB, cx, cy, esc, ox, oz, B, false); c.stroke(); c.strokeStyle = "#b8894e"; caminho(c, TR.TREC, cx, cy, esc, ox, oz, B, false); c.stroke();
     /* estrada completa: parque → Cambará do Sul → Vila Ouro Verde */
