@@ -16,6 +16,7 @@ import {criarPoco,geoMatacao} from './itaim-poco.js';
 import {criarDetalhe} from './itaim-detalhe.js';
 import {ITAIM} from '../../visual-config.js';
 import {criarParedeSolida} from './parede-solida.js';
+import {aplicaVazao} from './itaim-vazao.js';
 import {suavizaBorda,juntaBordas,indiceBordas,perfilBorda,suave,triangulaCelula} from './bordas-perfil.js';
 const TAM=450*U,RAIO=750*U;
 const hash=(x,z,s=0)=>{let h=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(s,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
@@ -50,7 +51,7 @@ export function criarBordasItaimbezinho(M){
   // Etapa 2: o eixo vem da drenagem do DEM, centrado no fundo do vale e com curvas irregulares
   const P=tracaRio(DRENAGEM_RIO.map(([lo,la])=>latLonParaMundo(la,lo)),S.indice,undefined,(x,z)=>{const e=eixoPerto(x,z);return e.s<1300?e.meia*.92:Infinity;});nasceNaQueda(P);
   S.rio=criarPerfilRio(P,(x,z)=>{const e=eixoPerto(x,z);if(e.s<FIM_M)return yM(fundoM(e.s));let h=y(x,z);for(const d of [30,60])for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])h=Math.min(h,y(x+i*d*U,z+j*d*U));return h;});
-  if(S.quedas?.lista[0]?.nome){const q=S.quedas.lista[0];S.poco=criarPoco(q,q.base+ITAIM.andorinhas.pocoM*U,{...S.rio.L[0],largura:S.rio.secao(0).largura/U});}
+  S.rio.nascenteVazaoM=260;if(S.quedas?.lista[0]?.nome){const q=S.quedas.lista[0];S.poco=criarPoco(q,q.base+ITAIM.andorinhas.pocoM*U,{...S.rio.L[0],largura:S.rio.secao(0).largura/U});}
   S.cartografia=[];S.cartografiaFila=[];const IT=S.linhas.flat().filter(p=>p.itaim),passo=160*U,x0=Math.floor(Math.min(...IT.map(p=>p.x))/passo)*passo,z0=Math.floor(Math.min(...IT.map(p=>p.z))/passo)*passo,x1=Math.max(...IT.map(p=>p.x))+RAIO,z1=Math.max(...IT.map(p=>p.z))+RAIO;for(let x=x0-RAIO;x<x1;x+=passo)for(let z=z0-RAIO;z<z1;z+=passo){const q=S.indice.proximo(x,z);if(q?.itaim)S.cartografiaFila.push({x,z});}
   // vértices do terreno acompanhando leito, praias e barrancos (a grade de 45 m não desenharia o rio)
   S.ancorasRio=[];S.rio.L.forEach((p,i)=>{const w=S.rio.secao(p.s/U).largura/2,pr=m=>S.rio.amostra(p.x+p.rx*m*(w+U),p.z+p.rz*m*(w+U))?.praia||4*U,e=pr(-1),d=pr(1);for(const o of [-w-e-16*U,-w-e-5*U,-w-e,-w-e*.4,-w,-w*.66,-w*.33,0,w*.33,w*.66,w,w+d*.4,w+d,w+d+5*U,w+d+16*U])if(Math.abs(o)<=w*1.01||i%2===0||Math.abs(o)<=w+Math.max(e,d))S.ancorasRio.push([p.x+p.rx*o,p.z+p.rz*o]);});
@@ -121,7 +122,7 @@ if(vSeixo>.01){vec2 P=cfBordaP.xz/${U.toFixed(2)};float dc=length(cameraPosition
  }
  function atualizaGrupo(c){const id=Math.floor(c.ix/3)+','+Math.floor(c.iz/3),old=S.gruposLonge.get(id);if(old){g.remove(old);old.geometry.dispose();S.gruposLonge.delete(id);}const A=[];for(const[k,a]of S.distantes){const t=a.userData.c;if(!S.vivos.has(k)&&Math.floor(t.ix/3)+','+Math.floor(t.iz/3)===id)A.push(a.children[0].geometry);}if(A.length){const mesh=new Mesh(mergeGeometries(A),materiais.terreno);mesh.name='borda-distante-'+id;g.add(mesh);S.gruposLonge.set(id,mesh);}}
  function remove(k,a){a.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh){if(!/rocha-itaim/.test(o.name))o.geometry.dispose();}if(o.isInstancedMesh)o.dispose();});g.remove(a);detalhe.solta(k);S.vivos.delete(k);if(a.userData.c)atualizaGrupo(a.userData.c);}
- function tick(dt,J){rioVisual.tick(dt);S.quedas?.tick(dt,J);S.nevoa?.tick(dt,J);S.arroioVisual?.tick(dt);prepara();if(!S.pronto||!J)return;detalhe.tick(J);for(let n=0;n<10&&S.cartografiaFila?.length;n++){const p=S.cartografiaFila.pop(),q=S.indice.proximo(p.x,p.z);if(q?.itaim){const h=analitica(p.x,p.z),dx=analitica(p.x+U,p.z)??h,dz=analitica(p.x,p.z+U)??h;S.cartografia.push({...p,h,cor:corTopografia(q,S.rio.amostra(p.x,p.z),h,Math.hypot(dx-h,dz-h)/U)});}}
+ function tick(dt,J){rioVisual.tick(dt);S.quedas?.tick(dt,J);S.nevoa?.tick(dt,J);S.arroioVisual?.tick(dt);prepara();if(!S.pronto||!J)return;detalhe.tick(J);if(S.poco&&(S.tVazao=(S.tVazao||0)-dt)<=0){S.tVazao=.4;aplicaVazao(S.vivos.values(),S.quedas.vazao.v);}for(let n=0;n<10&&S.cartografiaFila?.length;n++){const p=S.cartografiaFila.pop(),q=S.indice.proximo(p.x,p.z);if(q?.itaim){const h=analitica(p.x,p.z),dx=analitica(p.x+U,p.z)??h,dz=analitica(p.x,p.z+U)??h;S.cartografia.push({...p,h,cor:corTopografia(q,S.rio.amostra(p.x,p.z),h,Math.hypot(dx-h,dz-h)/U)});}}
   const ar=S.rio?.amostra(J.x,J.z);S.audioAmbiente=ar?{tipo:ar.corredeira?'corredeira':'correnteza',posicao:{x:ar.x,y:ar.y,z:ar.z},distanciaM:Math.hypot(ar.d,J.y-ar.y)/U,atenuacaoM:80,reverberacao:'canion'}:null;const qAmb=S.indice.proximo(J.x,J.z),nomeAmb=S.audioAmbiente&&S.audioAmbiente.distanciaM<80?'ambiente:'+S.audioAmbiente.tipo:qAmb?.itaim?(qAmb.lado>0?'ambiente:floresta-fundo':'ambiente:vento-paredoes'):'ambiente:fora-itaim';M.poderes?.pit.mobilidade.eventos.estado('itaim-ambiente',nomeAmb,S.audioAmbiente||{posicao:{x:J.x,y:J.y,z:J.z},reverberacao:qAmb?.itaim?'canion':'campo',atenuacaoM:80});
   S.tempo-=dt;const raio=(M.H.desempenho?.leve?700:1050)*U,raioLonge=(M.H.desempenho?.leve?2200:3100)*U;
   if(S.tempo<=0){S.tempo=.35;for(const[k,a]of S.vivos)if(Math.hypot((a.userData.cx||0)-J.x,(a.userData.cz||0)-J.z)>raio+TAM*1.4)remove(k,a);
