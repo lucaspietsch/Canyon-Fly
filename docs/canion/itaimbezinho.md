@@ -25,3 +25,16 @@ Decisões do dono (30/12/2026): 300 m de profundidade nas Andorinhas, contra o D
 - **Não é levantamento topográfico:** as cotas do fundo são a medida pedida, não a do DEM.
 
 Testes: `t3d/test/eq-03-itaimbezinho-piloto.test.mjs`.
+
+## Relevo: regra do gerador de paredões (todas as bordas do KML)
+
+Código: `t3d/src/mundo/terreno/borda-dem.js` (linha), `bordas-perfil.js` (altura do chão), `bordas-itaimbezinho.js` (malha e parede). Teste: `t3d/test/eq-25-paredoes.test.mjs`.
+
+1. **O KML diz por onde a borda passa; o DEM diz onde a escarpa está.** Em cada ponto procura-se, a até 270 m para cada lado, a quebra mais íngreme do DEM, contínua ao longo da borda. Onde os dois discordam, vale o DEM.
+2. **Só há parede com escarpa no DEM:** 35° ou mais em 60 m, 25 m ou mais de queda, planalto atrás e o vão do lado baixo, por 120 m ou mais. Fora disso `par` = 0 e o chão é a encosta do DEM. Nas pontas a parede some em 55 m.
+3. **Topo e pé saem só da faixa íngreme.** A rocha vertical fica em cima e o tálus (30° a 38°) desce até o pé; a proporção muda com a largura da faixa no DEM.
+4. **Vértice sem dono usa o DEM**, nunca a altura do planalto. Era a causa das paredes retas de 450 m a leste.
+5. **Parede e terreno andam juntos:** mesmo alcance (`ALCANCE_BORDAS`: 2.200 m na baixa, 3.100 m nas outras), e a parede só é desenhada sobre célula montada.
+6. **Cor clara só na rocha.** A rocha do terreno usa os eixos fixos do mundo: com a direção da normal, saía com veios de madeira.
+
+**Exceção:** o piloto do Itaimbezinho até o km 1,3 (`ITAIM.protegidoM`) mantém a borda e o fundo aprovados; em 300 m passa para a regra acima. O Fortaleza tem terreno e paredes próprios (`mundo/index.js`, `relevo-fortaleza.js`) e não segue esta regra.

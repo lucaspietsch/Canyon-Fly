@@ -325,10 +325,12 @@ export function criarParedoesBasalto(M){
     /* raízes de 4^(NIV-1) × noM */
     const tam = (n) => cfg.noM * Math.pow(4, n);
     const cria = (nivel, sA, sB, raiz) => { const no = { L, nivel, sA, sB, filhos: null, mesh: null, raiz: null, chave: L.id + ":" + nivel + ":" + sA.toFixed(1) };
-      const pp = [sA, (sA + sB) / 2, sB].map(s => L.amostra(s)); no.amostras = pp; no.yMin = Math.min(...pp.map(p => p.base)) - 40 * U; no.yMax = Math.max(...pp.map(p => p.topo)); no.raiz = raiz || no;
+      const pp = [sA, (sA + sB) / 2, sB].map(s => L.amostra(s)); no.amostras = pp; no.yMin = Math.min(...pp.map(p => p.base)) - 40 * U; no.yMax = Math.max(...pp.map(p => p.topo)); no.raiz = raiz || no; if(op.temChao){ const n = Math.max(1, Math.ceil((sB - sA) / 10)), V = new Map(); for(let i = 0; i <= n; i++){ const p = L.amostra(sA + (sB - sA) * i / n); for(const d of [-4, 8]){ const x = p.x + p.nx * d * U, z = p.z + p.nz * d * U; V.set(Math.floor(x / (150 * U)) + "," + Math.floor(z / (150 * U)), [x, z]); } } no.chao = [...V.values()]; }
       if(nivel > 0){ no.filhos = []; const t = tam(nivel - 1); for(let s = sA; s < sB - 1e-6; s += t) no.filhos.push(cria(nivel - 1, s, Math.min(sB, s + t), no.raiz)); }
       return no; };
-    const T = tam(NIV - 1); for(let s = 0; s < L.comp - 1e-6; s += T) S.nos.push(cria(NIV - 1, s, Math.min(L.comp, s + T)));
+    /* linha curta: a raiz tem o tamanho dela (com a raiz de sempre, uma parede de 300 m ficava no nível mais grosso até bem perto) */
+    let nr = NIV - 1; if(op.raizCurta){ nr = Math.min(nr, 2); while(nr > 0 && tam(nr - 1) >= L.comp) nr--; }
+    const T = tam(nr); for(let s = 0; s < L.comp - 1e-6; s += T) S.nos.push(cria(nr, s, Math.min(L.comp, s + T)));
     S.relogio = 0; return L;
   }
 
@@ -337,10 +339,12 @@ export function criarParedoesBasalto(M){
     const s2 = (no.sB - no.sA) * U * .5, dh = Math.max(0, Math.sqrt(d) - s2), dy = J.y > no.yMax ? J.y - no.yMax : J.y < no.yMin ? no.yMin - J.y : 0;
     return Math.hypot(dh, dy) / U;
   }
+  const temChao = (no) => !no.chao || no.chao.every(([x, z]) => no.L.op.temChao(x, z));
   /* escolhe os trechos a desenhar (raiz → filhos enquanto perto) */
   function seleciona(no, J, out){
     const maxM = no.L.op.maxDistM, d = distancia(no, J);
     if(maxM && d > maxM) return;
+    if(no.chao && !temChao(no)){ if(no.filhos && no.nivel > 1) for(const f of no.filhos) seleciona(f, J, out); return; }   // sem terreno montado embaixo a parede não é desenhada
     if(no.filhos && d < (no.L.op.refina || cfg.refina) * (no.sB - no.sA)){ for(const f of no.filhos) seleciona(f, J, out); return; }
     out.push(no);
   }
@@ -365,7 +369,7 @@ export function criarParedoesBasalto(M){
     S.relogio -= dt;
     if(S.relogio <= 0){ S.relogio = .3; const alvo = []; for(const r of S.nos) seleciona(r, J, alvo); S.alvo = alvo; S.alvoSet = new Set(alvo);
       /* raiz sem nada desenhado: primeiro a versão grossa dela inteira (aparece logo, sem buraco), depois o detalhe */
-      const raizes = [...new Set(alvo.map(n => n.raiz))].filter(r => !desenhados.has(r) && !r.mesh && !r.vazio);
+      const raizes = [...new Set(alvo.map(n => n.raiz))].filter(r => !desenhados.has(r) && !r.mesh && !r.vazio && temChao(r));
       S.fila = raizes.concat(alvo.filter(n => !n.mesh && !n.vazio && n !== n.raiz).map(n => ({ n, d: distancia(n, J) })).sort((a, b) => a.d - b.d).map(x => x.n)); }
     const t0 = performance.now(); while(S.fila.length && (performance.now() - t0 < cfg.orcamentoMs)){ const n = S.fila.shift(); if(!n.mesh && !n.vazio) monta(n); }
     if(!S.alvo) return;
@@ -373,7 +377,7 @@ export function criarParedoesBasalto(M){
     const porRaiz = new Map(); for(const n of S.alvo){ if(!porRaiz.has(n.raiz)) porRaiz.set(n.raiz, []); porRaiz.get(n.raiz).push(n); }
     for(const [r, ant] of desenhados) if(!porRaiz.has(r)){ for(const n of ant) if(n.mesh) grupo.remove(n.mesh); desenhados.delete(r); }
     for(const [r, lista] of porRaiz){ const ant = desenhados.get(r);
-      if(!lista.every(n => n.mesh || n.vazio)){ if(!ant && r.mesh){ grupo.add(r.mesh); desenhados.set(r, new Set([r])); } continue; }
+      if(!lista.every(n => n.mesh || n.vazio)){ if(ant) for(const n of ant) if(n.mesh && !temChao(n)){ grupo.remove(n.mesh); ant.delete(n); } if(!ant && r.mesh && temChao(r)){ grupo.add(r.mesh); desenhados.set(r, new Set([r])); } continue; }
       const novo = new Set(lista.filter(n => n.mesh)); if(ant) for(const n of ant) if(!novo.has(n) && n.mesh) grupo.remove(n.mesh);
       for(const n of novo) if(!n.mesh.parent) grupo.add(n.mesh); desenhados.set(r, novo); }
     for(const n of S.alvo) if(n.mesh && n.L.op.tufosM) for(const c of n.mesh.children) if(c.name === "tufos-paredao") c.visible = distancia(n, J) < n.L.op.tufosM;   // moitas de menos de ~3 pixels não são desenhadas

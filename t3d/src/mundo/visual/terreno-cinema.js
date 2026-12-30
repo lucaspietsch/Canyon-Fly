@@ -74,10 +74,16 @@ export function criarTerrenoCinema(M, luzes){
     float cfParK = smoothstep(0.42, 0.82, cfIncl);
     /* estratos dos derrames: espessura irregular (ruído esticado na horizontal), não listras regulares */
     float cfYb = cfP.y + (cfNA.a - 0.5) * 14.0;
-    vec4 cfS1 = texture2D(cfRuido, vec2(cfHz / 700.0, cfYb / 34.0)), cfS2 = texture2D(cfRuido, vec2(cfHz / 210.0 + 0.37, cfYb / 8.5));
+    /* no chão a normal muda dentro do triângulo: a distância ao longo da parede (cfHz) girava com ela e a rocha saía com veios de madeira.
+       Ali valem os dois eixos fixos do mundo, misturados pela direção da encosta. */
+    ${parede ? `vec4 cfS1 = texture2D(cfRuido, vec2(cfHz / 700.0, cfYb / 34.0)), cfS2 = texture2D(cfRuido, vec2(cfHz / 210.0 + 0.37, cfYb / 8.5));`
+      : `float cfEixo = smoothstep(0.3, 0.7, cfDH.x * cfDH.x);
+    vec4 cfS1 = mix(texture2D(cfRuido, vec2(cfP.x / 700.0, cfYb / 34.0)), texture2D(cfRuido, vec2(cfP.z / 700.0, cfYb / 34.0)), cfEixo);
+    vec4 cfS2 = mix(texture2D(cfRuido, vec2(cfP.x / 210.0 + 0.37, cfYb / 8.5)), texture2D(cfRuido, vec2(cfP.z / 210.0 + 0.37, cfYb / 8.5)), cfEixo);
+    cfHz = (cfP.x + cfP.z) * 0.707;`}
     float cfEstrV = cfS1.b * 0.6 + cfS2.a * 0.4;                         // 0–1
     float cfPlat = smoothstep(0.66, 0.8, cfS2.b) * smoothstep(0.35, 0.6, cfS1.a);   // plataformas/cornijas onde cresce mato
-    float cfSulco = smoothstep(0.5, 0.8, texture2D(cfRuido, vec2(cfHz / 19.0, cfP.y / 240.0)).b) * cfEstr.z;   // escorridos verticais
+    float cfSulco = smoothstep(0.5, 0.8, texture2D(cfRuido, vec2(cfHz / 19.0, cfP.y / ${parede ? "240.0" : "38.0"})).b) * cfEstr.z${parede ? "" : " * 0.5"};   // escorridos verticais
     float cfRisco = smoothstep(0.86, 0.97, texture2D(cfRuido, vec2(cfHz / 3.1, cfP.y / 41.0)).g) * cfPerto;     // riscos/fraturas finas
     vec3 cfBas = cfCorRocha * (0.72 + 0.5 * cfEstrV * cfEstr.x + 0.2 * (1.0 - cfEstr.x)) * (0.9 + 0.2 * cfNB.b);
     cfBas = mix(cfBas, cfBas * vec3(1.3, 1.05, 0.66), smoothstep(0.62, 0.84, cfS2.g) * 0.5);                // liquens ocre/ferrugem

@@ -71,6 +71,8 @@ export function criarCampos(M){
   g.add(a);S.vivos.set(key,a);anexado=true;return a;
   } finally { if(!anexado)descarta(a); }
  }
+ /* a malha distante é larga e parava antes da divisa com as células dos cânions, deixando um rasgo; agora a última fileira passa por baixo do terreno delas */
+ function porBaixo(x,z,p){let h=Infinity;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)h=Math.min(h,orig.relevo(x+i*p/2,z+j*p/2));return h;}
  function* preparaDistante(x,z){
   const n=leves?32:48, passo=8192*U/n, pos=new Float32Array((n+1)**2*3);
   const cores=new Float32Array(pos.length),valido=new Uint8Array((n+1)**2);
@@ -78,7 +80,7 @@ export function criarCampos(M){
     const k=j*(n+1)+i,px=x-4096*U+i*passo,pz=z-4096*U+j*passo,key=px+','+pz;
     let amostra=cacheDistante.get(key);
     if(!amostra){
-      const valido=!parqueReservado(px,pz),h=valido?analitica(px,pz):0;
+      let valido=!parqueReservado(px,pz),h=valido?analitica(px,pz):0;if(!valido&&M.bordasItaimbezinho?.S.celulas.has(Math.floor(px/(450*U))+','+Math.floor(pz/(450*U)))&&distParque(px,pz)>passo){h=porBaixo(px,pz,passo);valido=2;}
       amostra={h,c:CORES[biomaCampo(px,pz)],valido};
       if(cacheDistante.size>=3500)cacheDistante.delete(cacheDistante.keys().next().value);
       cacheDistante.set(key,amostra);
@@ -87,12 +89,12 @@ export function criarCampos(M){
     cores.set(corAltitude(amostra.c,amostra.h),k*3);valido[k]=amostra.valido;
     if((k+1)%8===0)yield;
   }
-  const idx=[];
+  const idx=[],liga=(a,b,c)=>valido[a]&&valido[b]&&valido[c]&&Math.min(valido[a],valido[b],valido[c])===1;   // 1 = campo; 2 = célula de borda (o triângulo da divisa entra por baixo dela)
   for(let j=0;j<n;j++){
     for(let i=0;i<n;i++){
       const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;
-      if(valido[a]&&valido[b]&&valido[c])idx.push(a,c,b);
-      if(valido[b]&&valido[c]&&valido[d])idx.push(b,c,d);
+      if(liga(a,b,c))idx.push(a,c,b);
+      if(liga(b,c,d))idx.push(b,c,d);
     }
     yield;
   }

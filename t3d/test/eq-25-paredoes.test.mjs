@@ -45,3 +45,24 @@ test("pontos protegidos iguais aos de antes: piloto do Itaimbezinho até o km 1,
   const antes = JSON.parse(fs.readFileSync(new URL("./eq-25-protegidos.json", import.meta.url))), agora = await protegidos(); assert.equal(agora.length, antes.length);
   antes.forEach((a, i) => { const b = agora[i]; assert.equal(b[0], a[0]); for(let k = 1; k < a.length; k++) assert.ok(Math.abs(a[k] - b[k]) <= (a[0] === "rio" && k < 3 ? .5 * U : .1), a + " → " + b); });
 });
+
+/* ---------- etapa 3: parede e terreno juntos, cor clara só na rocha ---------- */
+test("nenhuma parede desenhada sem o terreno montado embaixo, voando pelas bordas", (t) => {
+  const W = M.paredoesBasalto, L = B.S.linhas.flat(); let n = 0, soltas = 0, vistas = 0;
+  for(let k = 0; k < 14; k++){ const p = L[Math.floor((k + .5) / 14 * L.length)], J = { x: p.x, z: p.z, y: p.topo + 60 * U };
+    for(let v = 0; v < 260; v++){ B.tick(.4, J); if(v % 10 === 9 || v % 65 === 64) W.tick(.4, J); if(v % 65 === 64){ vistas++; for(const o of W.S.cache.values()) if(o.mesh?.parent) for(let i = 0, q = Math.ceil((o.sB - o.sA) / 60); i <= q; i++){ const m = o.L.amostra(o.sA + (o.sB - o.sA) * i / q); if(C.janela(m.x, m.z)) continue; n++; const c = Math.floor((m.x + m.nx * 8 * U) / T) + "," + Math.floor((m.z + m.nz * 8 * U) / T); if(!B.S.vivos.has(c) && !B.S.distantes.has(c)) soltas++; } } } }
+  t.diagnostic(`${n} pontos de parede desenhada em ${vistas} momentos, ${soltas} sem terreno`); assert.ok(n > 3000); assert.equal(soltas, 0);
+});
+test("cor clara só na rocha: nenhum triângulo do terreno leva a cor da parede para o campo", (t) => {
+  let tri = 0, pontas = 0; montaCelulas((c, g) => { const p = g.attributes.position.array, cor = g.attributes.color.array, I = g.index.array;
+    for(let i = 0; i < I.length; i += 3){ const v = [I[i], I[i + 1], I[i + 2]]; tri++; if(!v.some(k => cor[k * 3] >= cor[k * 3 + 1] * .98 && cor[k * 3] > .3)) continue; if(piloto(p[v[0] * 3], p[v[0] * 3 + 2])) continue; if(v.some(k => { const q = B.S.indice.proximo(p[k * 3], p[k * 3 + 2]); return !q || q.lado < -6 * U; })) pontas++; } });
+  t.diagnostic(`${tri} triângulos, ${pontas} pontas claras no campo`); assert.ok(tri > 100000); assert.equal(pontas, 0);
+});
+
+test("Fortaleza (paredes de mundo/index.js, não alteradas): topo colado e nenhuma base no ar; o que discorda do DEM fica só registrado", (t) => {
+  let n = 0, topo = 0, escarpa = 0; const ar = [];
+  for(const L of M.fortaleza){ let u = 99; L.forEach((p, i) => { if(i) u += Math.hypot(p.x - L[i - 1].x, p.z - L[i - 1].z) / U; if(u < 12 || p.topo - p.base < 8 * U) return; u = 0; n++;
+    const at = d => [p.x + p.nx * d * U, p.z + p.nz * d * U], h = d => A.alt(M.cen.relevo(...at(d))), D = d => dem(...at(d)); if(Math.abs(A.alt(p.topo) - h(-1)) < 2) topo++; if(A.alt(p.base) > Math.max(h(16), h(30)) + 2) ar.push(em(p));
+    let m = -9; for(let d = -120; d <= 60; d += 15) m = Math.max(m, (D(d) - D(d + 60)) / 60); if(m >= Math.tan(35 * Math.PI / 180)) escarpa++; }); }
+  t.diagnostic(`${n} pontos: topo a menos de 2 m ${pct(topo, n)}; base no ar ${ar.length}; com escarpa no DEM ${pct(escarpa, n)}`); assert.ok(topo / n > .99); assert.ok(ar.length / n < .01, ar.length + " " + ar.slice(0, 5).join(" | "));
+});
