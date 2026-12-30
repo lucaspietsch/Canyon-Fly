@@ -291,15 +291,15 @@ function plantaTufos(geo, max, semente){
 }
 
 /* ---------- bloco angular de basalto (tálus) e blocos sobre o tálus geométrico da Fortaleza ---------- */
-let geoBlocoC = null;
-export function geoBloco(){
-  if(geoBlocoC) return geoBlocoC;
-  const g = new IcosahedronGeometry(1, 1), p = g.attributes.position, n = p.count;
+const geoBlocoC = {};
+export function geoBloco(detalhe = 1){                                                          // 0 = versão de longe (20 triângulos)
+  if(geoBlocoC[detalhe]) return geoBlocoC[detalhe];
+  const g = new IcosahedronGeometry(1, detalhe), p = g.attributes.position, n = p.count;
   for(let i = 0; i < n; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .74 + .42 * hash(Math.round(x * 97), Math.round(y * 89), Math.round(z * 83)); p.setXYZ(i, x * k * 1.15, y * k * .8, z * k); }
   g.computeVertexNormals(); const r = new Float32Array(n * 4); for(let i = 0; i < n; i++){ r[i * 4] = .12; r[i * 4 + 1] = .3; }
   const veg = new Float32Array(n), N = g.attributes.normal; for(let i = 0; i < n; i++) veg[i] = .7 * sst(.6, .95, N.getY(i));
   g.setAttribute("color", new Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute("cfRocha", new Float32BufferAttribute(r, 4)); g.setAttribute("cfVeg", new Float32BufferAttribute(veg, 1));
-  return (geoBlocoC = g);
+  return (geoBlocoC[detalhe] = g);
 }
 function plantaBlocos(geo, material, semente, max = 260){
   const T = geo.userData.talus; if(!T) return null; const P = geo.attributes.position.array, L = [];
@@ -341,7 +341,7 @@ export function criarParedoesBasalto(M){
   function seleciona(no, J, out){
     const maxM = no.L.op.maxDistM, d = distancia(no, J);
     if(maxM && d > maxM) return;
-    if(no.filhos && d < cfg.refina * (no.sB - no.sA)){ for(const f of no.filhos) seleciona(f, J, out); return; }
+    if(no.filhos && d < (no.L.op.refina || cfg.refina) * (no.sB - no.sA)){ for(const f of no.filhos) seleciona(f, J, out); return; }
     out.push(no);
   }
   function monta(no){
@@ -376,6 +376,7 @@ export function criarParedoesBasalto(M){
       if(!lista.every(n => n.mesh || n.vazio)){ if(!ant && r.mesh){ grupo.add(r.mesh); desenhados.set(r, new Set([r])); } continue; }
       const novo = new Set(lista.filter(n => n.mesh)); if(ant) for(const n of ant) if(!novo.has(n) && n.mesh) grupo.remove(n.mesh);
       for(const n of novo) if(!n.mesh.parent) grupo.add(n.mesh); desenhados.set(r, novo); }
+    for(const n of S.alvo) if(n.mesh && n.L.op.tufosM) for(const c of n.mesh.children) if(c.name === "tufos-paredao") c.visible = distancia(n, J) < n.L.op.tufosM;   // moitas de menos de ~3 pixels não são desenhadas
     S.tris = 0; for(const m of grupo.children) S.tris += m.geometry.index.count / 3;
   }
 

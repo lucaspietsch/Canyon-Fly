@@ -180,7 +180,9 @@ export const ITAIM = {
   solta: [1000, 2300], folgaMaxM: 60,   // depois do piloto o vale volta ao terreno atual, acima do rio rebaixado
   parede: { contrafortesM: 5, ravinasM: 7, recuoDerrameM: 3.6, fraturasM: 3.2, cicatrizesM: 3, recuoMedioM: 2.5, negativoM: 3.5 },
   talus: { fracao: .4, comprimento: 1.1 },   // tálus curto e íngreme
-  andorinhas: { recorteM: 58, meiaLarguraM: 30, coneM: 30, larguraM: 15 }
+  andorinhas: { recorteM: 58, meiaLarguraM: 30, coneM: 0, larguraM: 15, pocoM: 5 },   // pocoM: água do poço acima do pé da parede
+  vazao: { cheiaH: 6, secaH: 48, inicioH: 12 },        // horas de jogo desde a última chuva: até cheiaH = após chuva; depois de secaH = seca
+  refina: .85, tufosM: 230                             // detalhe do paredão: distância de troca e alcance das moitas (m)
 };
 
 /* ---------------- VÉRTICE DO FORTALEZA: campo de altitude em volta do cânion e faixa da estrada ---------------- */

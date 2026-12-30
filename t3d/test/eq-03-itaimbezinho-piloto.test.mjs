@@ -47,3 +47,23 @@ test('líquen tem um parâmetro só, entre 35 e 50%, e o Fortaleza não muda', (
   const L = { comp: 1200, s0: 50000, op: { talusGeo: true, extensaoM: 30 }, amostra: s => ({ x: Math.min(1200, s) * U, z: 0, nx: 0, nz: 1, topo: 1000 * U, base: 400 * U, k: 0 }) }, g = geraTrecho(criaGeologia(7), L, 120, 360, 6, 7, true), h = createHash('sha1'); for(const n of ['position', 'cfRocha', 'cfVeg']) h.update(Buffer.from(g.attributes[n].array.buffer));
   assert.equal(h.digest('hex'), '45dc9ee3093e904c6ed7a29f11442a0ba42058bb'); assert.ok(!g.attributes.cfLiq);
 });
+/* ---------- acabamento ---------- */
+test('pé da queda: poço entre matacões, com o rio saindo dele e nada flutuando', () => {
+  const O = B.S.poco, q = B.S.quedas.lista[0], c = O.centro, fita = q.mesh.geometry.attributes.position; assert.ok(B.analitica(...c) < O.nivel - 1.5 * U, 'há poço'); assert.ok(Math.abs(fita.getY(fita.count - 1) - O.nivel) < U, 'a queda chega à água');
+  for(let d = 0; d < 60; d++) for(let u = -40; u <= 40; u += 5){ const x = q.x + (q.nx * (d + 6) - q.nz * u) * U, z = q.z + (q.nz * (d + 6) + q.nx * u) * U; if(B.S.indice.proximo(x, z).lado > 6 * U) assert.ok(B.analitica(x, z) < O.nivel + 6 * U, 'sem cone pontudo'); }
+  let ant = 1e9; for(let t = 0; t <= 1; t += .02){ const y = O.rio(t); assert.ok(y <= ant); ant = y; } assert.ok(Math.abs(ant - B.S.rio.L[0].y) < .01, 'a saída encontra o rio');
+  for(let k = 0; k < 40; k++) B.tick(.4, { x: c[0], z: c[1], y: O.nivel }); const G = [...B.S.vivos.values()].flatMap(a => a.children).find(o => o.name === 'poco-andorinhas'); assert.ok(G.userData.rochas.length > 45);
+  for(const r of G.userData.rochas) assert.ok(r.y - B.analitica(r.x, r.z) < .8 * r.r + .5 * U && r.y < O.nivel + 3 * U, 'matacão solto');
+});
+test('vazão em 3 níveis pela chuva do jogo; som some com a distância e cresce com a água', async () => {
+  const { nivelVazao, volumeQueda } = await import('../src/mundo/terreno/quedas-itaimbezinho.js'); assert.deepEqual([0, 5, 12, 60].map(nivelVazao), ['cheia', 'cheia', 'normal', 'seca']);
+  assert.ok(volumeQueda(50, 2) > volumeQueda(50, 1) && volumeQueda(50, 1) > volumeQueda(50, 0) && volumeQueda(50, 0) > volumeQueda(500, 0)); assert.equal(volumeQueda(900, 2), 0);
+  M.lendas = { tempestade: 5 }; M.ciclo = { segJogoPorSeg: () => 3600 }; const J = { x: LABIO[0], z: LABIO[1], y: 0 }, V = B.S.quedas.vazao; B.S.quedas.tick(1, J); assert.equal(V.nivel, 'cheia'); M.lendas.tempestade = 0; for(let k = 0; k < 10; k++) B.S.quedas.tick(1, J); assert.equal(V.nivel, 'normal'); for(let k = 0; k < 50; k++) B.S.quedas.tick(1, J); assert.equal(V.nivel, 'seca'); delete M.lendas; delete M.ciclo;
+});
+test('Mirante das Andorinhas: a queda fica de frente, com o acesso e a maior parte do piso no campo', () => {
+  const m = B.S.trilha.mirantes[1], a = Math.atan2(LABIO[0] - m.x, LABIO[1] - m.z) - Math.atan2(m.nx, m.nz); assert.ok(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 20 * Math.PI / 180);
+  assert.ok(B.S.indice.proximo(m.x - m.nx * 2.4 * U, m.z - m.nz * 2.4 * U).lado < -1.5 * U); let n = 0; for(let u = -2; u <= 2; u++) for(let v = -2; v <= 2; v++) if(B.S.indice.proximo(m.x + (-m.nz * u * 1.7 + m.nx * v * 1.2) * U, m.z + (m.nx * u * 1.7 + m.nz * v * 1.2) * U).lado < 0) n++; assert.ok(n >= 13, n + '/25');
+});
+test('detalhe por distância: nenhum bloco some nem se repete entre a malha de perto e a de longe', () => {
+  const g = M.cen.grupo.getObjectByName('perto-blocos-talus-itaim'); assert.ok(g && g.count > 0); assert.ok(g.geometry.attributes.position.count > 200); const pos = I => Array.from({ length: I.count }, (_, i) => [12, 13, 14].map(e => I.instanceMatrix.array[i * 16 + e].toFixed(2)).join()), V = pos(g); M.cen.grupo.traverse(o => { if(o.name === 'blocos-talus-itaim'){ assert.ok(o.geometry.attributes.position.count <= 60); V.push(...pos(o)); } }); assert.equal(new Set(V).size, V.length);
+});
