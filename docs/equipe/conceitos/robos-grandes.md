@@ -137,7 +137,7 @@ Mesma hipótese dos pequenos: quatro golpes de 25 a cada 8 s, um deles na íris,
 - Aproximação do artilheiro: 60 m correndo levam 10 s; com os desvios, contei o dobro.
 - Caminhada do colosso: 3 trechos de 4 passos, a 4 s por passo.
 - Sem nenhum acerto na íris, o dano cai para 12,5 por segundo: o bípede leva 71 s e o colosso, 172 s.
-- **O simulador do agente 18 dá outros tempos**, com habilidades reais; bípede 71 s, escavadeira 81, artilheiro 78 e colosso 175, todos dentro do alvo. Esta conta é só a verificação de base.
+- **O simulador do agente 18 dá outros tempos**, com habilidades reais; bípede 71 s, escavadeira 81, artilheiro 77 e colosso 175, todos dentro do alvo. Esta conta é só a verificação de base.
 - O colosso passa dos chefões (90 a 150 s) de propósito, por ser um evento raro. Com vida 1.300, cairia para cerca de 145 s.
 
 ---
