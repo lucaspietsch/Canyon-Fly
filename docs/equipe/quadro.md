@@ -106,3 +106,4 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - No celular, os botões do mapa cobrem o texto de ajuda (21).
 - "isReady" ao sair de 1950 para a cidade (23). E ataca na tela de viagem da missão 1 (23).
 - 30/12: pedido novo, **Cânion Itaimbezinho** (`docs/equipe/tarefas/itaimbezinho.md`). Fase 0 (diagnóstico, sem alterar o jogo) com o 03 terreno. Nada é construído antes do OK do Lucas.
+- 30/12: 18 combate (`174a200`): **APROVADO com ressalvas** (9/8/8/8) e integrado. Só documento. Antes de construir o Lobisomem: como o Pit a pé acerta o peito, a tecla H e o enxame atual na tabela, números do Pit por nível com meta de queda, ordem dos poderes novos. **OK do Lucas pendente:** limite de 6 de dano por segundo dos poderes antigos contra robôs e Lobisomem.
