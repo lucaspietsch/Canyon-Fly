@@ -15,6 +15,7 @@ import {criarTrilhaVertice} from './itaim-trilha.js';
 import {criarPoco,geoMatacao} from './itaim-poco.js';
 import {criarDetalhe} from './itaim-detalhe.js';
 import {ITAIM} from '../../visual-config.js';
+import {criarParedeSolida} from './parede-solida.js';
 import {suavizaBorda,juntaBordas,indiceBordas,perfilBorda,suave,triangulaCelula} from './bordas-perfil.js';
 const TAM=450*U,RAIO=750*U;
 const hash=(x,z,s=0)=>{let h=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(s,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
@@ -44,7 +45,7 @@ export function criarBordasItaimbezinho(M){
   S.linhas.forEach((L,li)=>{let acc=0;L.forEach((p,i)=>{if(i)acc+=Math.hypot(p.x-L[i-1].x,p.z-L[i-1].z)/U;p.s=li*7919+acc;});emendaArco(L);});   // metros ao longo da borda (tálus e paredão usam a mesma coordenada)
   S.mapa=S.linhas.map(L=>L.filter((p,i)=>i%10===0||i===L.length-1).map(p=>[p.x,p.z]));S.indice=indiceBordas(S.linhas,RAIO);S.pronto=true;
   // Etapa 1 (paredões): malha própria de basalto onde a queda passa de 8 m; a cortina do terreno sai do desenho (o chão/colisão continua igual)
-  if(M.paredoesBasalto?.ativo){S.paredes=0;for(const L of S.linhas){let run=[];const fecha=()=>{if(run.length>1){M.paredoesBasalto.adicionaLinha(run,{neutroM:5,s0:run[0].s,maxDistM:3400,sPontos:true,liquen:run.some(p=>p.vert>0),...(run.some(p=>p.vert>0)?{refina:ITAIM.refina,tufosM:ITAIM.tufosM}:{})});S.paredes++;}run=[];};for(const p of L){if(p.topo-p.base>8*U)run.push(p);else fecha();}fecha();}}
+  if(M.paredoesBasalto?.ativo){S.paredes=0;const solidas=[];for(const L of S.linhas){let run=[];const fecha=()=>{if(run.length>1){solidas.push(M.paredoesBasalto.adicionaLinha(run,{neutroM:5,s0:run[0].s,maxDistM:3400,sPontos:true,liquen:run.some(p=>p.vert>0),...(run.some(p=>p.vert>0)?{refina:ITAIM.refina,tufosM:ITAIM.tufosM}:{})}));S.paredes++;}run=[];};for(const p of L){if(p.topo-p.base>8*U)run.push(p);else fecha();}fecha();}S.solida=criarParedeSolida(M.paredoesBasalto,solidas.filter(Boolean));}
   if(M.paredoesBasalto?.ativo)S.quedas=criarQuedas(M,S,[{x:LABIO[0],z:LABIO[1],km2:44,largM:ITAIM.andorinhas.larguraM,peM:ITAIM.andorinhas.pocoM-.6,nome:'Cachoeira das Andorinhas'}].concat(DRENAGEM_QUEDAS.map(([lo,la,km2])=>{const [x,z]=latLonParaMundo(la,lo);return{x,z,km2};})));
   // Etapa 2: o eixo vem da drenagem do DEM, centrado no fundo do vale e com curvas irregulares
   const P=tracaRio(DRENAGEM_RIO.map(([lo,la])=>latLonParaMundo(la,lo)),S.indice,undefined,(x,z)=>{const e=eixoPerto(x,z);return e.s<1300?e.meia*.92:Infinity;});nasceNaQueda(P);
@@ -74,7 +75,11 @@ export function criarBordasItaimbezinho(M){
 
  M.cen.relevo=(x,z)=>altura(x,z)??original.relevo(x,z);
  M.cen.chao=(x,z,y=1e9)=>{const h=altura(x,z);return h===null?original.chao(x,z,y):h;};
- const limite=(x,z)=>analitica(x,z)!==null?[x,z]:original.limite?original.limite(x,z):[x,z];M.cen.extraChao.limite=limite;
+ /* a pé, o corpo para antes da rocha desenhada; em voo quem cuida disso é a colisão do voo, e o pouso procura chão fora da parede */
+ function foraDaRocha(x,z){if(!S.solida||S.trilha?.piso(x,z)!=null)return[x,z];const J=M.jogador?.(),perto=J&&Number.isFinite(J.y)&&Math.hypot(J.x-x,J.z-z)<4*U,voa=!!M.poderes?.pit?.voando?.(),h=altura(x,z);if(h===null)return[x,z];const q=S.indice.proximo(x,z);if(!q||q.lado<0)return[x,z];
+  if(perto&&!voa){const cai=q.lado<5*U||J.y>h+6*U;return S.solida.afasta(x,z,J.y,cai?.5:Infinity)||S.solida.afasta(J.x,J.z,J.y)||[x,z];}
+  return q.lado<5*U?[x,z]:S.solida.afasta(x,z,h)||[x,z];}
+ const limite=(x,z)=>analitica(x,z)!==null?foraDaRocha(x,z):original.limite?original.limite(x,z):[x,z];M.cen.extraChao.limite=limite;
  function materiaisCompartilhados(){if(materiais)return;const mt=new MeshStandardMaterial({vertexColors:true,roughness:1,side:DoubleSide});mt.onBeforeCompile=s=>{s.vertexShader='varying vec3 cfBordaP;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncfBordaP=position;');s.fragmentShader='varying vec3 cfBordaP;\n'+s.fragmentShader;s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  float faixa=.92+.08*sin(cfBordaP.y*.028+sin(cfBordaP.x*.003)*2.0);float fenda=pow(1.0-abs(sin((cfBordaP.x+cfBordaP.z)*.056+sin(cfBordaP.y*.001)*.25)),18.0);float rocha=step(diffuseColor.g*.98,diffuseColor.r);float mancha=sin(cfBordaP.x*.012+sin(cfBordaP.z*.008))*sin(cfBordaP.y*.005)+sin(cfBordaP.z*.017+cfBordaP.y*.003);float estrato=sin(cfBordaP.y*.16+sin(cfBordaP.z*.005)*3.);float umidade=pow(max(0.,sin(cfBordaP.x*.044+cfBordaP.z*.027)),14.);float musgo=smoothstep(.35,1.1,mancha)*rocha*.58;diffuseColor.rgb*=1.-rocha*(.13*umidade+.055*estrato);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.18,.075),musgo)*mix(1.0,faixa*(1.0-.24*fenda),rocha);`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nfloat cfFalha=pow(abs(sin(cfBordaP.x*.031+cfBordaP.z*.024)),18.);normal=normalize(normal+vec3(.035*sin(cfBordaP.y*.18+sin(cfBordaP.x*.02)*2.),cfFalha*.16,.03*sin(cfBordaP.y*.07+cfBordaP.x*.011))*(1.-abs(normal.y)));');;
   // praias e ilhas do rio: seixos rolados (células arredondadas em dois tamanhos), só onde o terreno marcou cfSeixo
