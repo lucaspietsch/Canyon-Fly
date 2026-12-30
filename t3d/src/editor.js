@@ -234,13 +234,17 @@ export function criarEditor({ cam, ctl, renderer, el, cena, H, render }){
     rayDe(e); const h = ray.intersectObjects(alvos(), true)[0];
     if(h){ const r = porObj(h.object); if(r) seleciona(r); } else seleciona(null);
   }
+  /* Com o editor aberto a tecla é só dele: sem isto ela ainda avança uma fala de missão que ficou escondida atrás. Escuta desde a criação do editor, antes dos
+     painéis que nascem depois. A soltura (keyup) passa, para ninguém ficar com uma tecla presa. */
   function aoTecla(e){
-    if(!ativo || modal || e.target.tagName === "TEXTAREA") return;
+    if(!ativo) return; e.stopImmediatePropagation();
+    if(e.type !== "keydown" || modal || e.target.tagName === "TEXTAREA") return;
     const k = e.key;
     if(k === "ArrowLeft"){ mover(-1, 0); e.preventDefault(); } else if(k === "ArrowRight"){ mover(1, 0); e.preventDefault(); } else if(k === "ArrowUp"){ mover(0, 1); e.preventDefault(); } else if(k === "ArrowDown"){ mover(0, -1); e.preventDefault(); }
     else if(k === "PageUp") mover(0, 0, 1); else if(k === "PageDown") mover(0, 0, -1); else if(k === "q" || k === "Q") girar(15); else if(k === "e" || k === "E") girar(-15);
     else if(k === "+" || k === "=") tamanho(1.1); else if(k === "-") tamanho(1 / 1.1); else if(k === "Delete" || k === "Backspace") apaga(); else if(k === "z" && (e.ctrlKey || e.metaKey)) desfaz(); else if(k === "Escape") API.editar(false);
   }
+  for(const t of ["keydown", "keypress"]) window.addEventListener(t, aoTecla, true);
   const salvoCtl = {};
   const API = {
     editar(on){
@@ -249,11 +253,11 @@ export function criarEditor({ cam, ctl, renderer, el, cena, H, render }){
         ativo = true; salvoCtl.h = el.style.height; salvoCtl.mh = el.style.minHeight; el.style.height = "min(94vh, 1200px)"; el.style.minHeight = "560px"; try{ el.scrollIntoView({ block: "start" }); }catch(_){ /* sem rolagem */ } window.dispatchEvent(new Event("resize")); salvoCtl.max = ctl.maxDistance; salvoCtl.fov = cam.fov; ctl.maxDistance = 600; cam.far = 6000; cam.updateProjectionMatrix();
         if(H.trolleyModo) H.trolleyModo(true); sincSeguidores();
         montaUI(); cam.position.set(14, 2, 40); ctl.target.set(0, -3, 5); ctl.update(); hist = [];
-        renderer.domElement.addEventListener("pointerdown", aoDown, true); window.addEventListener("pointermove", aoMove); window.addEventListener("pointerup", aoUp, true); window.addEventListener("keydown", aoTecla, true);
+        renderer.domElement.addEventListener("pointerdown", aoDown, true); window.addEventListener("pointermove", aoMove); window.addEventListener("pointerup", aoUp, true);
         if(H.vistaFrente){ /* mantém a câmera atual */ }
       } else {
         saiFs(); el.style.height = salvoCtl.h || ""; el.style.minHeight = salvoCtl.mh || ""; window.dispatchEvent(new Event("resize")); ativo = false; seleciona(null); ctl.maxDistance = salvoCtl.max || 70; ctl.enabled = true;
-        renderer.domElement.removeEventListener("pointerdown", aoDown, true); window.removeEventListener("pointermove", aoMove); window.removeEventListener("pointerup", aoUp, true); window.removeEventListener("keydown", aoTecla, true);
+        renderer.domElement.removeEventListener("pointerdown", aoDown, true); window.removeEventListener("pointermove", aoMove); window.removeEventListener("pointerup", aoUp, true);
         if(ui){ ui.remove(); ui = null; } if(modal){ modal = null; }
         if(H.trolleyModo) H.trolleyModo(false);
         if(H.vistaFrente) H.vistaFrente();
