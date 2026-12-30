@@ -177,6 +177,7 @@ export const ITAIM = {
   liquenForca: .8,           // quanto o líquen cobre a cor da rocha
   pilotoM: 840,              // fim do trecho vertical (m desde o vértice); some em 350 m
   fundo: [[0, 684], [340, 622], [900, 619.5], [3400, 616], [3760, 612]],   // cota do fundo (m): sempre desce até a cota atual
+  protegidoM: 1300,          // até aqui a borda, a parede e o fundo são os aprovados; em 300 m a parede passa a seguir o DEM
   solta: [1000, 2300], folgaMaxM: 60,   // depois do piloto o vale volta ao terreno atual, acima do rio rebaixado
   parede: { contrafortesM: 5, ravinasM: 7, recuoDerrameM: 3.6, fraturasM: 3.2, cicatrizesM: 3, recuoMedioM: 2.5, negativoM: 3.5 },
   talus: { fracao: .4, comprimento: 1.1 },   // tálus curto e íngreme

@@ -58,3 +58,13 @@ export function montaCelulas(visita){ const feito = new Set();
     for(const S of [B.S.vivos, B.S.distantes]) for(const [k, a] of S) if(!feito.has(k)){ feito.add(k); visita(a.userData.c, a.children.find(m => m.name === "paredao-e-piso-itaimbezinho").geometry, a); }
     if(i > 6 && !B.S.fila.length && !B.S.filaLonge.length) break; } }
   return feito.size; }
+/** pontos protegidos (dono): piloto do Itaimbezinho até o km 1,3 e a área inteira do Fortaleza (mirante, tirolesa, lançamento, recebimento, Pico da Jararaca, Tigre Preto) */
+export async function protegidos(){ const { eixoPerto, LABIO } = await import(S + "terreno/itaim-piloto.js"), r = (v) => +v.toFixed(2), P = [];
+  const linha = B.S.linhas.flat().filter(p => { const e = eixoPerto(p.x, p.z); return e.s < 1290 && e.d <= 400; });
+  for(const p of linha.filter((_, i) => i % 6 === 0)){ P.push(["borda", r(p.x), r(p.z), r(A.alt(p.topo)), r(A.alt(p.base)), r(p.nx), r(p.nz), r(p.s)]); for(const d of [-160, -40, -4, 2, 12, 60]){ const x = p.x + p.nx * d * U, z = p.z + p.nz * d * U; if(eixoPerto(x, z).s < 1290) P.push(["terreno", r(x), r(z), r(A.alt(B.analitica(x, z) ?? M.cen.relevo(x, z)))]); } }
+  for(const m of B.S.trilha.mirantes) P.push(["mirante", r(m.x), r(m.z), r(A.alt(m.y))]);
+  for(const L of B.S.trilha.linhas) L.forEach(([x, z], i) => i % 5 || P.push(["trilha", r(x), r(z), r(A.alt(M.cen.relevo(x, z)))]));
+  const q = B.S.quedas.lista[0]; P.push(["queda", r(q.x), r(q.z), r(A.alt(q.topo)), r(A.alt(q.base))]); for(const p of B.S.rio.L) if(eixoPerto(p.x, p.z).s < 1290) P.push(["rio", r(p.x), r(p.z), r(A.alt(p.y))]);
+  for(const [x0, x1, z0, z1] of C.janelas) for(let i = 0; i <= 24; i++) for(let j = 0; j <= 16; j++){ const x = x0 + (x1 - x0) * (i + .5) / 25, z = z0 + (z1 - z0) * (j + .5) / 17; P.push(["fortaleza", r(x), r(z), r(A.alt(M.cen.relevo(x, z)))]); }
+  const K = M.kml.S, J = M.cen.campo; for(const k of K.poligonos) for(const [x, z] of k.pts || []) if(J.janela(x, z)) P.push(["kml", r(x), r(z), r(A.alt(M.cen.relevo(x, z)))]);
+  return P; }

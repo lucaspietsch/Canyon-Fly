@@ -10,11 +10,12 @@ import {latLonParaMundo,mundoParaLatLon} from '../resgate/kml.js';
 import {U} from '../config.js';
 import {talusM,geoBloco} from './paredao-basalto.js';
 import {PAREDOES,RIO} from '../../visual-config.js';
-import {eixoPerto,fundoM,folgaM,pesoVertical,recorteM,coneQueda,detalhaQueda,ARROIO,LABIO,PILOTO_ITAIM,FIM_M} from './itaim-piloto.js';
+import {eixoPerto,eixoCaixa,fundoM,folgaM,pesoVertical,recorteM,coneQueda,detalhaQueda,ARROIO,LABIO,PILOTO_ITAIM,FIM_M} from './itaim-piloto.js';
 import {criarTrilhaVertice} from './itaim-trilha.js';
 import {criarPoco,geoMatacao} from './itaim-poco.js';
 import {criarDetalhe} from './itaim-detalhe.js';
 import {ITAIM} from '../../visual-config.js';
+import {ajustaBorda} from './borda-dem.js';
 import {suavizaBorda,juntaBordas,indiceBordas,perfilBorda,suave,triangulaCelula} from './bordas-perfil.js';
 const TAM=450*U,RAIO=750*U;
 const hash=(x,z,s=0)=>{let h=Math.imul(x|0,374761393)^Math.imul(z|0,668265263)^Math.imul(s,1274126177);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
@@ -41,7 +42,7 @@ export function criarBordasItaimbezinho(M){
   if(PAREDOES.ligado)S.linhas.forEach(L=>suavizaAltitudes(L));   // o máximo das 4 amostras do DEM saltava nas curvas e serrilhava o lábio
   /* piloto do Itaimbezinho: fundo na cota pedida, parede vertical e recorte do arroio; depois da emenda nada muda além do pé */
   for(const L of S.linhas)for(const p of L)if(p.itaim){const e=eixoPerto(p.x,p.z);if(e.s>=ITAIM.solta[1]||e.d>400)continue;p.solta=1;p.base=Math.min(p.base,yM(fundoM(e.s)+folgaM(e.s)));p.vert=pesoVertical(e.s);p.cone=coneQueda(p.x,p.z);p.topo-=recorteM(p.x,p.z)*U;}
-  S.linhas.forEach((L,li)=>{let acc=0;L.forEach((p,i)=>{if(i)acc+=Math.hypot(p.x-L[i-1].x,p.z-L[i-1].z)/U;p.s=li*7919+acc;});emendaArco(L);});   // metros ao longo da borda (tálus e paredão usam a mesma coordenada)
+  S.linhas.forEach((L,li)=>{let acc=0;L.forEach((p,i)=>{if(i)acc+=Math.hypot(p.x-L[i-1].x,p.z-L[i-1].z)/U;p.s=li*7919+acc;});emendaArco(L);});seguePeloDem(dem,yM);   // metros ao longo da borda (tálus e paredão usam a mesma coordenada)
   S.mapa=S.linhas.map(L=>L.filter((p,i)=>i%10===0||i===L.length-1).map(p=>[p.x,p.z]));S.indice=indiceBordas(S.linhas,RAIO);S.pronto=true;
   // Etapa 1 (paredões): malha própria de basalto onde a queda passa de 8 m; a cortina do terreno sai do desenho (o chão/colisão continua igual)
   if(M.paredoesBasalto?.ativo){S.paredes=0;for(const L of S.linhas){let run=[];const fecha=()=>{if(run.length>1){M.paredoesBasalto.adicionaLinha(run,{neutroM:5,s0:run[0].s,maxDistM:3400,sPontos:true,liquen:run.some(p=>p.vert>0),...(run.some(p=>p.vert>0)?{refina:ITAIM.refina,tufosM:ITAIM.tufosM}:{})});S.paredes++;}run=[];};for(const p of L){if(p.topo-p.base>8*U)run.push(p);else fecha();}fecha();}}
@@ -63,6 +64,10 @@ export function criarBordasItaimbezinho(M){
  }
  /* dentro das células do cânion, longe da borda (mais de 750 m) o chão é o próprio DEM; antes ficava sem dono e virava uma laje a 1.032 m */
  const naCelula=(x,z)=>S.celulas.has(Math.floor(x/TAM)+','+Math.floor(z/TAM));
+/* fora do piloto do Itaimbezinho a parede é a do DEM (borda-dem.js): linha na quebra, topo e pé da faixa íngreme, e nada onde não há escarpa */
+ function seguePeloDem(dem,yM){const mx=(a,b,t)=>a+(b-a)*t,fenda=eixoCaixa(ITAIM.solta[1]),alt=(x,z)=>{const h=dem(x,z);if(!fenda(x,z))return h;const e=eixoPerto(x,z);return e.s<ITAIM.solta[1]&&e.d<e.meia?Math.min(h,fundoM(e.s)+folgaM(e.s)):h;};
+  S.linhas=S.linhas.map(L=>{for(const p of L)p.fixo=p.solta?1-suave(ITAIM.protegidoM,ITAIM.protegidoM+300,eixoPerto(p.x,p.z).s):0;
+   return ajustaBorda(L,alt,U).map(p=>{const v=p.velho=p.fixo;for(const k of['topoR','baseR','peR','D0','D5'])p[k]=yM(p[k]);p.topo=mx(mx(p.D0,p.topoR,p.par),p.topo,v);p.base=!p.par&&!v?p.topo:Math.min(p.topo,mx(mx(p.D5,p.baseR,p.par),p.base,v));return p;});});}
 /* o resto do cânion conserva a mesma rocha: o arco do trecho trocado é esticado para o comprimento que a linha antiga tinha */
  function emendaArco(L){const P=BORDAS_ITAIMBEZINHO[PILOTO_ITAIM.borda].coordenadas,acha=([lo,la])=>{const[x,z]=latLonParaMundo(la,lo);let k=-1,m=(60*U)**2;L.forEach((p,i)=>{const d=(p.x-x)**2+(p.z-z)**2;if(d<m){m=d;k=i;}});return k;},a=acha(P[PILOTO_ITAIM.de]),b=acha(P[PILOTO_ITAIM.ate]);if(a<0||b<=a)return;
   const sa=L[a].s,novo=L[b].s-sa,k=PILOTO_ITAIM.comprimentoAntigoM/novo;for(let i=a+1;i<L.length;i++)L[i].s=i<=b?sa+(L[i].s-sa)*k:L[i].s-novo+PILOTO_ITAIM.comprimentoAntigoM;}

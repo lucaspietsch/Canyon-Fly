@@ -14,6 +14,8 @@ export const FIM_M=EIXO.at(-1).s;
 export function eixoPerto(x,z){let m=1e18,k=0;for(let i=0;i<EIXO.length;i++){const p=EIXO[i],d=(p.x-x)**2+(p.z-z)**2;if(d<m){m=d;k=i;}}
  const p=EIXO[k],viz=[k-1,k+1].filter(i=>EIXO[i]);let s=p.s,d=Math.sqrt(m),meia=p.meia;for(const i of viz){const q=EIXO[i],dx=q.x-p.x,dz=q.z-p.z,t=Math.max(0,Math.min(1,((x-p.x)*dx+(z-p.z)*dz)/(dx*dx+dz*dz))),e=Math.hypot(x-p.x-dx*t,z-p.z-dz*t);if(e<d){d=e;s=p.s+(q.s-p.s)*t;meia=p.meia+(q.meia-p.meia)*t;}}
  return{s:k===EIXO.length-1&&d>200*U?Infinity:s,d:d/U,meia};}
+/** teste rápido: o ponto está na caixa do eixo até `ate` metros? (evita procurar o eixo longe dele) */
+export function eixoCaixa(ate,f=300*U){let a=1e18,b=-1e18,c=1e18,d=-1e18;for(const p of EIXO)if(p.s<=ate){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z);}return(x,z)=>x>a-f&&x<b+f&&z>c-f&&z<d+f;}
 /** cota do fundo (m) ao longo do eixo: sempre desce; termina na cota que o rio já tinha */
 export function fundoM(s){const P=ITAIM.fundo;if(s<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(s<=P[i][0]){const[a,ya]=P[i-1],[b,yb]=P[i];return ya+(yb-ya)*(s-a)/(b-a);}return Infinity;}
 /** quanto o chão da fenda pode ficar acima do rio: no piloto o fundo é estreito; depois devolve o vale atual aos poucos */
