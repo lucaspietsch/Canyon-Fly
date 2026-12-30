@@ -1,6 +1,6 @@
 # Combate, inteligência e equilíbrio: conceito
 
-Agente 18 · só conceito, nenhum código de jogo ou dado foi alterado. Completa [`chefoes.md`](chefoes.md) e [`robos-pequenos.md`](robos-pequenos.md); dos robôs grandes, usa `robos-grandes.md`, que está na branch `equipe/17-robos-grandes` (commit `71e0c43`).
+Agente 18 · só conceito, nenhum código de jogo ou dado foi alterado. Completa [`chefoes.md`](chefoes.md) e [`robos-pequenos.md`](robos-pequenos.md); dos robôs grandes, usa `robos-grandes.md`, que está na branch `equipe/17-robos-grandes` (commit `466dd1f`).
 
 **Pilotos escolhidos pelo dono:** Rastreador (robô pequeno), Bípede blindado (robô grande) e Lobisomem (chefão).
 
@@ -121,12 +121,12 @@ export const CHEFOES_NOVOS = ['lobisomem'];
 // Metas, conferidas no simulador (teste 20) e depois jogando. chefaoS: duração com o jogador mediano no normal.
 export const METAS = { chefaoS: [90, 150], batedorS: [8, 12],
   quedaMax: { normal: { iniciante: .15 }, dificil: { iniciante: .5, mediano: .2 } } };
-// janelasFinal: janelas da última fase. travaMaxS: com a vida parada no limite por esse tempo e o jogador
-// no chão da arena, a trava solta e o próximo golpe de qualquer tipo passa.
+// janelasFinal: janelas da última fase. travaMaxS: com a vida parada no limite por esse tempo, o jogador no
+// chão da arena e esquivasMin golpes esquivados na fase, a trava solta e o próximo golpe de qualquer tipo passa.
 export const CHEFOES = {
-  passeio: { dano: .5, reacao: 1.4, recarga: 1.5, janela: 2.0, janelasPorFase: 3, janelasFinal: 2, tetoJanela: .18, travaMaxS: 30 },
-  normal: { dano: 1, reacao: 1, recarga: 1, janela: 1.4, janelasPorFase: 4, janelasFinal: 3, tetoJanela: .125, travaMaxS: 45 },
-  dificil: { dano: 1.4, reacao: .85, recarga: .8, janela: 1.2, janelasPorFase: 4, janelasFinal: 3, tetoJanela: .125, travaMaxS: 45 },
+  passeio: { dano: .5, reacao: 1.4, recarga: 1.5, janela: 2.0, janelasPorFase: 3, janelasFinal: 2, tetoJanela: .18, travaMaxS: 30, esquivasMin: 1 },
+  normal: { dano: 1, reacao: 1, recarga: 1, janela: 1.4, janelasPorFase: 4, janelasFinal: 3, tetoJanela: .125, travaMaxS: 45, esquivasMin: 3 },
+  dificil: { dano: 1.4, reacao: .85, recarga: .8, janela: 1.2, janelasPorFase: 4, janelasFinal: 3, tetoJanela: .125, travaMaxS: 45, esquivasMin: 3 },
 };
 ```
 
@@ -138,7 +138,7 @@ export const CHEFOES = {
 - **Rastreador no passeio** usa 0,65: o estágio vale 78 e a flecha de 80 o fecha.
 - **Enxame no difícil** mantém 150 no nó. Com 195, cada estágio passaria de 37,5 (um golpe na íris) e a luta subiria de 32 para 50 s.
 - **Aranha no difícil** usa 1,25 de vida, para o estágio valer 125, cinco golpes exatos.
-- **Grandes:** entram em `BASE` com o mesmo formato e os valores do bloco do agente 17 (com as mudanças pedidas na seção 5), `grupo` fixo em 1 e `raioDesiste`: 80 m, ou 120 m no artilheiro, cujo alcance é de 110 m. Não os copio aqui para não haver duas fontes.
+- **Grandes:** entram em `BASE` com o mesmo formato e os valores do bloco do agente 17, `grupo` fixo em 1 e `raioDesiste`: 80 m, ou 120 m no artilheiro, cujo alcance é de 110 m. Não os copio aqui para não haver duas fontes.
 
 ### Avisos: conta de fuga e valores
 **Tempo necessário = 1,2 s + distância até a saída ÷ 5,8 m/s** (conta do agente 17). O aviso vai do primeiro sinal **até o dano**. A distância é a do pior lugar possível:
@@ -186,7 +186,7 @@ export const CHEFOES = {
 > | Enxame | roda | 1,2 s | **1,4 s** |
 > | | grude | 1,0 s | **1,2 s** |
 >
-> Mira, cerco e a 2ª garra da dupla (0,9 s depois da primeira) ficam como aprovados. Em `robos-grandes.md`, só três pisos mudam: mordida, coice e vai e vem passam de 1,45 para 1,5 s (tabela da seção 5).
+> Mira, cerco e a 2ª garra da dupla (0,9 s depois da primeira) ficam como aprovados. Em `robos-grandes.md`, mordida, coice e vai e vem já estão com 1,5 s.
 
 ### Ligação com os chefões
 **Ativação por chefão.** `lendas/index.js` entrega as regras novas a `criarChefoes`. Sem elas, ou com o chefão fora de `CHEFOES_NOVOS`, roda o caminho de hoje, linha por linha.
@@ -270,7 +270,8 @@ O enxame atual só sai com o Pit voando e explode em até 4 pontos por quadro, 2
 **Travas**
 - **Estágio (robôs):** a vida para em 75, 50 e 25%. A peça cai e nada fere durante o cambaleio. Ninguém cai com menos de quatro golpes. Um uso cruza **um** limite só, mesmo que dure: os 20 drones ferem por até 8 s, mas param 1 ponto antes do segundo limite.
 - **Fase (só migrados):** a vida para 1 ponto acima do limite até o jogador acertar o peito em `janelasPorFase` janelas. Cada janela tira no máximo 12,5% da vida (18% no passeio). Na última fase são `janelasFinal`.
-- **Saída garantida (só migrados):** com a vida parada no limite por `travaMaxS` (45 s; 30 no passeio), a trava solta e o próximo golpe de **qualquer** tipo passa a fase, ou encerra a luta na última. O tempo só conta com o jogador no chão da arena: quem só voa continua sem passar.
+- **Saída garantida (só migrados):** a trava solta com **as duas** condições: vida parada no limite por `travaMaxS` (45 s; 30 no passeio) **e** `esquivasMin` golpes esquivados na fase (3; 1 no passeio). Aí o próximo golpe de **qualquer** tipo passa a fase, ou encerra a luta na última. O tempo só conta com o jogador no chão da arena: quem só voa continua sem passar.
+- **O que é esquiva:** o jogador estava na área quando o aviso começou, saiu a tempo e o peito abriu. Vale mesmo sem acertar o peito. Não valem golpe absorvido pelo Nano Shield nem o peito que abre sozinho na parada dos marcos. A conta zera a cada fase. Passado o tempo sem as esquivas, a dica na tela é "desvie do golpe".
 - **Fase nunca volta (migrados):** fase = maior entre a atual e a calculada.
 - **Cura:** valor e teto são os da fase **em que ela começou**, igual à correção `386a09d`. Iniciada na fase 2, soma 60 (de 600) e para em 70% da vida, mesmo que a fase mude na espera. Exemplo do teste dela: 170 + 60 = 230. A barra pode passar de 35%, mas a fase continua a 3.
 - **Cura no marco:** campo próprio, `curaNoMarco`, uma vez, com teto de 35%. Não usa `cura`, que dispara sozinha abaixo de metade da vida.
@@ -280,7 +281,7 @@ O enxame atual só sai com o Pit voando e explode em até 4 pontos por quadro, 2
 **Como o Pit a pé vence o Lobisomem.** Hoje, no chão, ele só tem hologramas e a tecla H; enxame, avião, drones e cães exigem voo (`pit.js`, em `projeta`).
 1. **Abrir:** o Lobisomem ataca o Pit, não os hologramas. O Pit sai da área do aviso correndo (9,9 m/s) ou pulando; o golpe erra e o peito abre por 1,4 s. Golpe absorvido pelo Nano Shield não fere, mas também não abre.
 2. **Acertar:** a **tecla H** é um feixe automático, sem ponto de impacto. Com o peito aberto, até 60 m e sem parede no meio, ela conta como acerto no peito: × 1,5 e uma janela. Com o peito fechado, conta como corpo. Vale para todos os personagens. Os hologramas só gastam a vida até o limite.
-3. **Se não usar o H:** a saída garantida resolve.
+3. **Se não usar o H:** a saída garantida resolve, desde que ele desvie. Parado, com ou sem escudo, não vence.
 Com o tempo parado (T), a janela, os 45 s e o Lobisomem param juntos; os tetos continuam valendo.
 
 **Investida.** O dano é conferido a cada quadro, no segmento entre a posição anterior e a atual, com a largura desenhada. Fere uma vez por investida. Vale para investida, bote e arrancada; o **salto** só fere no círculo da queda. A janela só abre no fim, se não acertou ninguém. Mesmo resultado a 20 e a 60 quadros por segundo.
@@ -337,7 +338,7 @@ A carga parcial da flecha não está no pedido. Suposição: cresce em linha ret
 - **Isca é um bônus à parte:** o inimigo correr para o estalo ou a luz acontece uma vez a cada 30 s por inimigo, para não ser puxado sem fim. Isso não muda o 1,5 s.
 - **Quem tem mira automática:** mira e lascas do batedor; bola e bola solta do artilheiro. Rastreador e enxame perdem o som ou a luz que seguiam. Lobisomem só tem golpes de corpo e retos: por 1,5 s deixa de girar para o Pit.
 - Investida contra um flare não abre a janela: ela só abre com o jogador ao alcance (seção 1).
-- **O teleguiado do jogo é a bola solta do artilheiro:** 5 m/s, aviso de 1,8 s, 45 de dano. Com ela a até 30 m, o flare a atrai e ela cai. Quem não é o Pit foge correndo de lado, usa abrigo ou a derruba com um golpe.
+- **O teleguiado do jogo é a bola solta do artilheiro:** 5 m/s, aviso de 1,8 s, 45 de dano. Com ela a até 30 m, o flare a atrai e ela cai. Sem trava, ou com o sensor apagado (25% da vida), ele lança só a bola comum. Quem não é o Pit foge correndo de lado, usa abrigo ou a derruba com um golpe.
 
 ---
 
@@ -367,17 +368,17 @@ Exemplo do Rastreador: 480 ÷ 4 = 120; 120 ÷ 25 = 4,8, ou 5 golpes; 5 × 4 = **
 | Enxame (24) | **150** no nó (era 120) | 4 na íris | **26 s** (12 a 42) | 32 s (22 a 42) | 13 | 20 a 30 s |
 | Bípede | 840 | 36 | **71 s** (62 a 83) | 27 s (27 a 37) | 12 | 55 a 75 s |
 | Escavadeira | **900** (era 1.000) | 36 | **81 s** (69 a 94) | 29 s (27 a 37) | 12 | 65 a 85 s |
-| Artilheiro, com a bola solta | **600** (era 640) | 24 | **78 s** (69 a 90) | 42 s (39 a 47) | 10 | 60 a 80 s |
+| Artilheiro, com a bola solta | **600** (era 640) | 24 | **77 s** (67 a 88) | 42 s (39 a 47) | 10 | 60 a 80 s |
 | Colosso | **1.500** (era 1.600) | 60 | **175 s** (162 a 191) | 95 s (90 a 101) | 18 | 150 a 180 s |
-| Lobisomem com prata | 600 | ver abaixo | **100 s** (87 a 119) | 104 s (88 a 123) hoje; 100 s (87 a 116) com os novos | 11; 29 | 90 a 150 s |
-| Lobisomem com prata | 900 | ver abaixo | **104 s** (88 a 125) | 104 s (88 a 124) hoje; 100 s (87 a 116) com os novos | 11; 29 | 90 a 150 s |
+| Lobisomem com prata | 600 | ver abaixo | **100 s** (85 a 120) | 104 s (88 a 123) hoje; 100 s (87 a 116) com os novos | 11; 29 | 90 a 150 s |
+| Lobisomem com prata | 900 | ver abaixo | **104 s** (89 a 125) | 104 s (88 a 125) hoje; 100 s (87 a 116) com os novos | 11; 29 | 90 a 150 s |
 
 - **Vidas que subiram por causa da flecha:** aranha e nó-mestre. A flecha com carga total e o golpe comum fecham um estágio sem resto, e **o número de golpes de quem não tem armadura não muda**.
 - **Rastreador volta a 480,** o valor aprovado. Com 500, a flecha perfeita na tampa (120) deixava 5 de vida no estágio de 125.
 - **Sobra perdida:** na aranha, a flecha na íris (120) já passa do estágio de 100; com perfuração **e** íris (150 a 234), passa também no Rastreador e, com três, por pouco, no bípede. Pela trava aprovada, cai uma peça e o resto se perde. No batedor isso é sempre: o estágio dele é 25.
 - **O alvo de tempo vale para quem não tem armadura.** O Pit vence a maioria dos robôs entre cerca de 35 e 60% desse tempo. No enxame demora mais (32 contra 26 s), por causa do teto de um quarto das peças por salva.
-- **Linha do Lobisomem:** o tempo "sem armadura" é de **arqueiro**; corpo a corpo leva 99 s, com 600 ou 900 de vida. Sem usar o H, o arqueiro leva 105 s.
-- **Grandes:** a vida nova deixa cada estágio em múltiplo exato de 25 (225, 150 e 375). Com a bola solta, o artilheiro de 640 levaria 82 s.
+- **Linha do Lobisomem:** o tempo "sem armadura" é de **arqueiro**; corpo a corpo leva 100 s com 600 de vida e 99 s com 900. Sem usar o H, o arqueiro leva 105 s.
+- **Grandes:** a vida nova deixa cada estágio em múltiplo exato de 25 (225, 150 e 375). O artilheiro leva 77 s com 600 de vida. Eram 78 s antes de `466dd1f`, que tira a bola solta nos últimos 25%; os 82 s eram com 640.
 - **O Pit de hoje, sem os poderes novos, é lento contra robôs:** só hologramas, a 6 por segundo, dão 480 ÷ 6 = 80 s no Rastreador, fora as pausas (conta, não simulação). Isso faz parte da decisão 2 do dono.
 - **Passeio e difícil, sem armadura:** batedor 13 e 11 s; aranha 28 e 43; rastreador 34 e 54; enxame 26 e 32.
 - **Tiro perfeito** a cada 0,2 s contra o Rastreador: 11,6 s. É o piso teórico.
@@ -387,21 +388,10 @@ Com 120 de vida, cada estágio tem 30: o golpe de 25 deixa 5 e obriga um segundo
 **Solução: vida 100 e pausa de 1,2 s, que dá 11 s.** Cada estágio vale 25, um golpe comum. Os quatro estágios continuam aparecendo.
 Consequência: "2 mísseis bastam" e "a flecha derruba no olho", de `robos-pequenos.md`, deixam de valer. Dois mísseis, ou uma flecha, tiram um estágio.
 
-### O que muda em `robos-grandes.md` (`71e0c43`), sem eu editar
+### `robos-grandes.md`: nada pendente
+Vidas 900, 600 e 1.500, estágios, durações, pisos de 1,5 s, raios de desistência e a altura de 40 m do colosso já estão em `466dd1f`.
 
-| Onde está | Hoje no texto | Passa a ser |
-|---|---|---|
-| Vida, no resumo, em Parâmetros e no bloco `BASE` | escavadeira 1.000; artilheiro 640; colosso 1.600 | **900, 600 e 1.500** |
-| Um estágio vale (passeio, normal, difícil) | 175, 250, 325; 112, 160, 208; 280, 400, 520 | 157, **225**, 292; 105, **150**, 195; 262, **375**, 487 |
-| O que isso significa | os 20 drones empatam com o estágio do artilheiro | os drones (160) passam dele, e a flecha no cubo (150) fecha um estágio exato |
-| Conta de duração (÷ 14) | 71, 46 e 114 s de luta | 64, 43 e 107 s; total 68, 66 e 159 s |
-| "Com vida 1.300, cairia para cerca de 145 s" | parte de 1.600 | parte de 1.500 |
-| Piso de mordida, coice e vai e vem | 1,45 s, com saída de 1,3 a 1,4 m | **1,5 s**: num cone de 4 m com 40° de cada lado, a saída é de 1,57 m e pede 1,47 s |
-| `raioDesiste` e "Desistem a 120 m" | 120 m nos três | 80 m no bípede e na escavadeira; 120 m só no artilheiro |
-| Colosso contra quem voa | sem regra acima do alcance do cascalho | golpe dado de mais de 40 m do chão não o fere (seção 1) |
-| Tabela de divergências | abertas | resolvidas; tirar "não mudam" sobre as vidas |
-
-**Adotei dele, sem mudança:** a bola solta, as alturas do bípede, o colosso sem abrigo e o atordoamento de 1,5 s do colosso. Nenhum ficou injusto com o jogador. O único desequilíbrio é a favor do Pit, no colosso, e está na tabela.
+**Adotei dele, sem mudança:** a bola solta, as alturas do bípede, o colosso sem abrigo e o atordoamento de 1,5 s do colosso. Nenhum ficou injusto com o jogador. O único desequilíbrio era a favor do Pit, no colosso, e a regra dos 40 m o resolve.
 O bípede fica em 840. O mínimo continua em quatro golpes, com uma peça por vez.
 
 Em `robos-pequenos.md` mudam as vidas em negrito, os avisos do quadro, o raio do chamado e os flares. Em `chefoes.md`, os avisos do Lobisomem, o raio do uivo e "flares uma vez por fase", que passa a valer só para a isca.
@@ -412,12 +402,12 @@ As metas ficam em um só lugar, `METAS`, em `dificuldade.js`. São sugestão do 
 
 | Nível | Jogador | Antes | Depois | Depois, só com os poderes de hoje | Meta |
 |---|---|---|---|---|---|
-| Passeio | iniciante | 186 s / 0% | 85 s / 0% | 102 s / 0% | |
+| Passeio | iniciante | 186 s / 0% | 86 s / 0% | 102 s / 0% | |
 | | mediano | 83 s / 0% | 81 s / 0% | 85 s / 0% | |
-| Normal | iniciante | 332 s / 25% | **124 s / menos de 1%** | 141 s / menos de 1% | queda até 15% |
+| Normal | iniciante | 332 s / 25% | **126 s / 1%** | 141 s / 2% | queda até 15% |
 | | mediano | 138 s / menos de 1% | **100 s / 0%** | 104 s / 0% | 90 a 150 s |
 | | bom | 80 s / 0% | 83 s / 0% | 83 s / 0% | |
-| Difícil | iniciante | 225 s / 92,5% | **118 s / 29%** | 122 s / 42% | queda até 50% |
+| Difícil | iniciante | 225 s / 92,5% | **118 s / 29%** | 124 s / 41% | queda até 50% |
 | | mediano | 134 s / 17% | **96 s / 3%** | 102 s / 4% | queda até 20% |
 | | bom | 79 s / menos de 1% | 78 s / menos de 1% | 81 s / 0% | |
 
@@ -429,24 +419,37 @@ As metas ficam em um só lugar, `METAS`, em `dificuldade.js`. São sugestão do 
 | `janelasPorFase` | 2, 3 e 3 | **3, 4 e 4** |
 | `janelasFinal` | 1 | **2, 3 e 3** |
 | `travaMaxS` | não havia | **30, 45 e 45 s** |
+| `esquivasMin` | não havia | **1, 3 e 3** |
 
 - O jogador bom vence um pouco antes dos 90 s, em 83 s. Aceito: a meta é do mediano.
-- Os outros personagens ficam dentro das metas. No difícil, o iniciante cai em 34 a 42% das lutas e o mediano, em 3 a 4%.
+- Os outros personagens ficam dentro das metas. No difícil, o iniciante cai em 36 a 43% das lutas e o mediano, em 3 a 4%.
 
 ### O Pit não fica preso em nenhuma ordem de entrega
 2.000 lutas por linha, a pé, com prata, no normal. "Presa" = não acabou.
 
 | O que já foi entregue | Iniciante | Mediano | Presas |
 |---|---|---|---|
-| Só hologramas, sem usar o H | 192 s | 192 s | 0 |
+| Só hologramas, sem usar o H | 228 s | 217 s | 0 |
 | Hologramas e H (**o Pit de hoje**) | 141 s | 104 s | 0 |
 | Só o H | 168 s | 104 s | 0 |
 | Hologramas, enxame atual e H | 141 s | 104 s | 0 |
-| Poderes novos, sem usar o H | 154 s | 134 s | 0 |
-| Poderes novos e H | 124 s | 100 s | 0 |
+| Poderes novos, sem usar o H | 163 s | 135 s | 0 |
+| Poderes novos e H | 126 s | 100 s | 0 |
 
-- Com 900 de vida o resultado é o mesmo: nenhuma presa, no máximo 221 s. Sem prata e só com hologramas, 244 s.
+- Com 900 de vida o resultado é o mesmo: nenhuma presa; a mediana mais longa é 250 s. Sem prata e só com hologramas, 254 s.
 - **Sem a saída garantida, só com hologramas, 100% das lutas ficavam presas na fase 1.** A dúvida do Gerente tinha razão.
+- **No difícil,** nenhuma fica presa. O iniciante que nunca usa o H cai em 61% das lutas (45% sem a exigência de esquiva); só com o H, sem hologramas, em 53%, igual a antes. A meta de 50% é cumprida pelo Pit de hoje usando o H (41%) e com os poderes novos e o H (29%).
+- **No passeio,** o iniciante de hoje segue em 102 s. Sem o H, passa de 142 para 172 s e, em 3 de 2.000 lutas, o sol nasce antes do fim. Ele nunca cai.
+
+**Parado não vence.** Pit que não desvia nenhuma vez, 1.000 lutas por caso, até 15 minutos. O escudo é usado sempre que recarrega: 5 s de proteção e 20 s de espera.
+
+| Nível | Só hologramas e escudo, antes | Agora |
+|---|---|---|
+| Passeio | vence 100%, em 142 s (também sem escudo) | **0%**; não cai, mas a luta não anda |
+| Normal | vence 100%, em 192 s | **0%**; não cai, mas a luta não anda |
+| Difícil | 0%, cai | **0%**, cai em 153 s |
+
+Deu 0% também com H, enxame ou poderes novos, com e sem escudo, com 600 e 900 de vida: 48 casos.
 - O enxame atual não muda o tempo porque divide o limite de 6 por segundo com os hologramas. Na prática ele exige voo.
 - **Os 7 s do Supervisor:** simulei a regra de hoje, sem travas, com três clones, prata e H. Deu de 3 a 8 s, conforme o tempo que os clones levam para chegar. As travas novas impedem isso.
 
@@ -459,13 +462,13 @@ Simulei com posições: 7 marcos a 28 m, lobo a 9 m/s, parada de 2,5 s, jogador 
 |---|---|---|
 | Arqueiro mediano, do centro | 28 s, 100% vencem | 37 s, 100% |
 | Corpo a corpo mediano | 38 s, 100% | 59 s, 100% |
-| Arqueiro iniciante | 38 s, 100% | 49 s, 100% |
-| Corpo a corpo iniciante | 68 s, quase 100% | 93 s, 98% |
+| Arqueiro iniciante | 38 s, 100% | 49 s, quase 100% |
+| Corpo a corpo iniciante | 68 s, 99% | 96 s, 98% |
 | Gaudério em forma de lobo, mediano | 31 s, 100% | 32 s, 100% |
 | Corpo a corpo que só corre atrás dele | 89 s, 100% | 96 s, 100% |
 
 - **O 7º marco como última resistência é indispensável:** com 900, cerca de 96% das lutas de iniciantes de corpo a corpo chegam até ele.
-- O tempo mínimo até o sol sobe de 120 para **150 s**. Para iniciantes de corpo a corpo com 900, a vitória vai de cerca de 91% para 98%.
+- O tempo mínimo até o sol sobe de 120 para **150 s**. Para iniciantes de corpo a corpo com 900, a vitória vai de cerca de 87% para 98%.
 - Ao terminar, o relógio volta ao valor **anterior**, e não ao padrão: "Sete encruzilhadas" já o altera (`missoes.js:110`) e só o devolve no fim (`missoes.js:145`).
 - **Por que 4 janelas nas fases 1 e 2:** a medalha de prata é entregue antes da luta (`missoes.js`, missão "lobo") e dobra todo golpe. Para o arqueiro mediano, 2 janelas por fase dão 60 s; 3 dão 80 s; 4 dão **100 s**.
 - **Incerteza:** os tempos dependem do ritmo suposto na janela. Por isso o passo 11 pede calibração jogando antes de fechar os números.
@@ -486,7 +489,7 @@ Arquivos `t3d/test/eq-18-*.test.mjs`, sem Three.js nem navegador, com relógio s
 | 6 | 1,5 só com o ponto fraco aberto; 1 fora dele e um quadro depois de fechar |
 | 7 | enxame: 6, 4 e 3 peças por salva com 24, 16 e 12 |
 | 8 | fase não volta depois da cura; valor e teto da fase em que começou (170 + 60 = 230); vale com 600, 900 e nos limiares exatos; o teste `eq-23-chefao-cura` segue passando sem mudança |
-| 9 | migrado não passa a fase sem as janelas nem antes dos `travaMaxS`; só com hologramas a luta acaba; H com o peito aberto vale uma janela, fechado não; voando o tempo não conta; evento de missão passa; **não migrado: mesma luta gravada antes e depois, quadro a quadro, nos três níveis, sem usar os poderes novos** |
+| 9 | migrado não passa a fase sem as janelas nem antes de `travaMaxS` **e** `esquivasMin`; só com hologramas, desviando, a luta acaba; **parado com escudo não vence, em nenhum nível**; golpe absorvido e parada no marco não contam como esquiva; H com o peito aberto vale uma janela, fechado não; voando o tempo não conta; evento de missão passa; **não migrado: mesma luta gravada antes e depois, quadro a quadro, nos três níveis, sem usar os poderes novos** |
 | 10 | investida fere quem está na faixa, uma vez, e poupa quem saiu; a 20 e 60 quadros por segundo |
 | 11 | golpe fora da janela nunca aumenta a vida; o final é no peito |
 | 12 | flares: recarga 3 s, 8 por uso, sem custo, no meio de outra habilidade; dez usos seguidos tiram 1,5 s **cada**; inimigo ainda ataca; tiro reto e corpo passam; aviso começado continua; fogo não repete o atordoamento em 10 s, mas corta a cura; crucifixo dá 4 s sempre |
