@@ -35,10 +35,11 @@ for(const ativo of Object.keys(ATAQUE)){
   G.M.lendas.chefes.atual={};G.npc();await G.aperta('Enter');G.est.alvo='portao';await G.aperta('Enter');assert.deepEqual(G.log,['conversa','alvo:portao']);
  });
 }
-test('Contra chefão, NPC ou porta por perto não rouba o ataque do E; a tocha da luta continua no E e no Enter',async()=>{
+test('Contra chefão, NPC ou porta por perto não rouba o ataque do E; a tocha da luta fica só no E e o Enter fala',async()=>{
  for(const poe of [G=>{G.M.lendas.chefes.atual={};},G=>{G.M.poderes.chefePerto=()=>({});}]){
   const G=jogo();poe(G);G.npc();G.est.alvo='portao';await G.aperta('KeyE');assert.deepEqual(G.log,['ataque:KeyS']);
-  G.log.length=0;G.M.tochaPerto=true;await G.aperta('KeyE');await G.aperta('Enter');assert.deepEqual(G.log,['tocha','tocha']);
+  G.log.length=0;G.M.tochaPerto=true;await G.aperta('KeyE');await G.aperta('Enter');assert.deepEqual(G.log,['tocha','conversa']);
+  await G.aperta('Enter');G.est.alvo=null;await G.aperta('Enter');assert.deepEqual(G.log,['tocha','conversa','alvo:portao'],'sem dica, o Enter não golpeia');
  }
 });
 test('Segurar E ou Enter não repete a conversa nem vira ataque',async()=>{
@@ -66,7 +67,22 @@ test('No celular nada passa pela regra do teclado',async()=>{
  const G=jogo({ativo:'jackao',toque:true});assert.equal(teclado.criarInteracaoComputador?.(G.M)({code:'KeyE'})??null,null);
  G.npc();await G.aperta('KeyE');G.est.alvo='portao';await G.aperta('KeyE');await G.aperta('KeyS');assert.deepEqual(G.log,['conversa','alvo:portao','ataque:KeyS']);
 });
-test('Voando alto sobre um NPC, o E ataca e o Enter interage; perto do chão, e na dica "[E]" das missões, o E interage',async()=>{
+test('Voando alto sobre um NPC, o E ataca e o Enter interage, também nas missões; perto do chão o E interage',async()=>{
  const G=jogo({ativo:'pit'});G.est.alvo='npc';G.M.transformacao={S:{alt:100*U}};await G.aperta('KeyE');await G.aperta('Enter');assert.deepEqual(G.log,['ataque:KeyF','alvo:npc']);
- G.log.length=0;G.M.transformacao.S.alt=1*U;await G.aperta('KeyE');G.M.transformacao.S.alt=100*U;G.npc();await G.aperta('KeyE');assert.deepEqual(G.log,['alvo:npc','conversa']);
+ G.log.length=0;G.M.transformacao.S.alt=1*U;await G.aperta('KeyE');G.M.transformacao.S.alt=100*U;G.est.alvo=null;G.npc();await G.aperta('KeyE');await G.aperta('Enter');assert.deepEqual(G.log,['alvo:npc','ataque:KeyF','conversa']);
+});
+test('Ação da lenda ao alcance (apagar foco, soltar-se) vale no E e no Enter; com dica na tela, o Enter interage',async()=>{
+ for(const poe of [L=>{L.agarrado=3;},L=>{L.usar=()=>{};L.usarPerto=()=>true;}]){
+  const G=jogo(),visto=[];poe(G.M.lendas);G.M.lendas.tecla=e=>{if(e.code!=='KeyE')return false;visto.push(1);return true;};
+  await G.aperta('KeyE');await G.aperta('Enter');assert.equal(visto.length,2);G.est.alvo='npc';await G.aperta('Enter');assert.equal(visto.length,2);assert.deepEqual(G.log,['alvo:npc']);
+ }
+});
+test('A lista de comandos do Pit avisa que o E interage perto de uma interação',()=>{
+ assert.match(teclado.comandosComputador('pit',[]).join('\n'),/^E — Nano Shield \(perto de uma interação, interage\)/m);
+});
+test('A dica das missões diz as teclas que interagem de verdade; no celular não muda',()=>{
+ const dica=(o,poe=()=>{})=>{const G=jogo(o);poe(G.M);G.npc();return G.M.missoes.S.dicaEl.textContent;};
+ const alto=M=>{M.transformacao={S:{alt:100*U}};},chefe=M=>{M.lendas.chefes.atual={};};
+ assert.equal(dica(),'[E ou Enter] Falar');assert.equal(dica({},alto),'[Enter] Falar');assert.equal(dica({},chefe),'[Enter] Falar');
+ assert.equal(dica({liberado:false},chefe),'[E ou Enter] Falar','sem poderes o E interage até perto do chefão');assert.equal(dica({toque:true},chefe),'[E] Falar');
 });

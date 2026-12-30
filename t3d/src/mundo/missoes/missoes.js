@@ -1,6 +1,7 @@
 import {reconciliaCarteira,recompensaMissao,compraItem,valorMissao} from '../economia/regras.js';
 import { Group, Mesh, OctahedronGeometry, RingGeometry, CylinderGeometry, MeshBasicMaterial, DoubleSide, AdditiveBlending } from "three";
 import { U } from "../config.js";
+import { teclasInteracao } from "../../teclado-combate.js";
 import { MISSOES, MISSOES_CFG } from "../../../../data/missoes/index.js";
 
 /* ============================================================================================================
@@ -278,7 +279,7 @@ export function criarMissoes(M){
       S.x += dt; if(S.x > 1 && S.tracker && m.horarioLimite !== undefined){ S.x = 0; desenhaTracker(); }
     }
     for(const [id, h] of hs){ if(Math.hypot(h.p.x - j.x, h.p.z - j.z) <= h.raioM * U){ dica = h.rotulo; h.perto = true; } else h.perto = false; void id; }
-    if(S.dicaEl){ if(dica && !S.painel && !S.aberta){ S.dicaEl.style.display = "block"; S.dicaEl.textContent = "[E] " + dica; } else S.dicaEl.style.display = "none"; }
+    if(S.dicaEl){ if(dica && !S.painel && !S.aberta){ S.dicaEl.style.display = "block"; S.dicaEl.textContent = (M.ctx?.toque ? "[E] " : teclasInteracao(M)) + dica; } else S.dicaEl.style.display = "none"; }
     if(S.sim) S.sim(dt);
   }
   const ciclaLimite = (m) => dia() > S.diaInicio || (hora() >= m.horarioLimite && S.horaInicio < m.horarioLimite);
