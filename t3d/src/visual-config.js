@@ -187,7 +187,8 @@ export const PICO_JARARACA = {
   rumo: .27,                           // direção do dorso (rad, no plano do jogo): acompanha a borda
   meioComprimentoM: 95, meiaLarguraM: 72, irregularidadeM: 1.5,     // alcance da transição e ondulação dos ombros
   semArvoresM: 30,                     // o cume é rocha e campo; o capão real começa logo a leste
-  rochaM: 62, pedras: 130               // raio da rocha exposta e número de afloramentos
+  rochaM: 62, pedras: 130,              // raio da rocha exposta e número de afloramentos
+  cumeLivreM: 6, pedraPisavelM: .35    // no cume só lajes baixas; pedra mais alta que isso bloqueia o passo
 };
 
 /* ---------------- RECEBIMENTO DA TIROLESA: campo aberto, sem árvores ---------------- */

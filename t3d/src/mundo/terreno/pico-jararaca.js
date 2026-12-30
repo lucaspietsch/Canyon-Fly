@@ -1,4 +1,4 @@
-import { InstancedMesh, IcosahedronGeometry, MeshStandardMaterial, Object3D, Color } from "three";
+import { InstancedMesh, IcosahedronGeometry, MeshStandardMaterial, Object3D, Color, Vector3 } from "three";
 import { latLonParaMundo } from "../resgate/kml.js";
 import { ALT_CHAO_M } from "./relevo-fortaleza.js";
 import { ruidoCampo, hashCampo } from "./campos-perfil.js";
@@ -39,13 +39,17 @@ export function geoPedra(){
   return geo;
 }
 
-/** afloramentos de basalto no cume e ao longo da beira: uma malha instanciada só */
+/** afloramentos de basalto no cume e ao longo da beira: uma malha instanciada só; userData.colisores traz a caixa de cada pedra que não dá para pisar por cima */
 export function pedrasDoPico({ altura, naTerra, distBorda, chao }){
   const geo = geoPedra();
   const L = [], R = K.rochaM * U; for(let i = 0; L.length < K.pedras && i < K.pedras * 40; i++){
     const a = hashCampo(i, 1, 221) * 6.283, r = Math.sqrt(hashCampo(i, 2, 221)) * R, x = PICO_XZ[0] + Math.cos(a) * r, z = PICO_XZ[1] + Math.sin(a) * r; if(!naTerra(x, z)) continue;
     const d = distBorda(x, z); if(d < 5 || hashCampo(i, 3, 221) > (d < 16 * U ? 1 : r < 16 * U ? .8 : .12)) continue; L.push([x, z, d]); }
-  const m = new InstancedMesh(geo, new MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true }), L.length), o = new Object3D(), c = new Color();
-  L.forEach(([x, z], i) => { const e = (.45 + 1.7 * hashCampo(i, 5, 222) ** 2.2) * U; o.position.set(x, chao + altura(x, z) + e * .08, z); o.rotation.set((hashCampo(i, 6, 222) - .5) * .5, hashCampo(i, 7, 222) * 6.283, (hashCampo(i, 8, 222) - .5) * .5); o.scale.set(e * (1 + hashCampo(i, 9, 222) * .8), e * (.55 + hashCampo(i, 10, 222) * .4), e); o.updateMatrix(); m.setMatrixAt(i, o.matrix); const v = .16 + .13 * hashCampo(i, 11, 222); m.setColorAt(i, c.setRGB(v, v * .98, v * .92)); });
-  m.computeBoundingSphere(); m.name = "pico-jararaca-pedras"; m.receiveShadow = true; return m;
+  const m = new InstancedMesh(geo, new MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true }), L.length), o = new Object3D(), c = new Color(), v3 = new Vector3(), G = geo.attributes.position, colisores = [];
+  L.forEach(([x, z], i) => { const e = (.45 + 1.7 * hashCampo(i, 5, 222) ** 2.2) * U; o.position.set(x, chao + altura(x, z) + e * .08, z); o.rotation.set((hashCampo(i, 6, 222) - .5) * .5, hashCampo(i, 7, 222) * 6.283, (hashCampo(i, 8, 222) - .5) * .5); o.scale.set(e * (1 + hashCampo(i, 9, 222) * .8), e * (.55 + hashCampo(i, 10, 222) * .4), e); o.updateMatrix();
+    const piso = chao + altura(x, z), caixa = () => { const b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: -1e9 }; for(let k = 0; k < G.count; k++){ v3.fromBufferAttribute(G, k).applyMatrix4(o.matrix); b.y1 = Math.max(b.y1, v3.y); if(v3.y > piso + .1 * U){ b.x0 = Math.min(b.x0, v3.x); b.x1 = Math.max(b.x1, v3.x); b.z0 = Math.min(b.z0, v3.z); b.z1 = Math.max(b.z1, v3.z); } } return b; };
+    let b = caixa(); if(Math.hypot(x - PICO_XZ[0], z - PICO_XZ[1]) < K.cumeLivreM * U && b.y1 - piso > K.pedraPisavelM * U){ o.position.y -= b.y1 - piso - K.pedraPisavelM * U; o.updateMatrix(); b = caixa(); }       // no cume só lajes baixas: é onde o Pit pousa
+    if(b.y1 - piso > (K.pedraPisavelM + .01) * U){ const fx = (b.x1 - b.x0) * .1, fz = (b.z1 - b.z0) * .1; colisores.push({ x0: b.x0 + fx, x1: b.x1 - fx, z0: b.z0 + fz, z1: b.z1 - fz, y1: b.y1 }); }
+    m.setMatrixAt(i, o.matrix); const v = .16 + .13 * hashCampo(i, 11, 222); m.setColorAt(i, c.setRGB(v, v * .98, v * .92)); });
+  m.computeBoundingSphere(); m.name = "pico-jararaca-pedras"; m.receiveShadow = true; m.userData.colisores = colisores; return m;
 }

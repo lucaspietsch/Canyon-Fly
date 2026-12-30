@@ -283,7 +283,7 @@ export function criarCenario({ ag, cena, M, luzes }){
     const pista = indicePontos(densa(ROTA_VERTICE, 15)), ge = tiraTriangulos(malhaPlanalto(NORTE_POLI, HplanB, null, { perto: RF.pico.perto, n: 10 }), (x, z) => pista.distancia(x, z) < VERTICE.vaoPistaU), p = ge.attributes.position, cor = new Float32Array(p.count * 3);
     for(let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), q = corPlanalto(x, z, p.getY(i)), r = RF.pico.perto(x, x, z, z) ? rochaNoPico(x, z, indiceRim.distancia(x, z)) : 0; cor.set(r ? q.map((v, k) => v + ([.2, .19, .17][k] - v) * r) : q, i * 3); } ge.setAttribute("color", new Float32BufferAttribute(cor, 3));
     const t2 = new Mesh(ge, pintaCampo(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), "norte")); t2.name = "fortaleza-planalto-norte"; t2.userData.pisoCaminhavel = true; t2.position.y = chao - .02; t2.renderOrder = 1; g.add(t2);
-    g.add(pedrasDoPico({ altura: HplanB, naTerra: (x, z) => emPoli(NORTE_POLI, x, z), distBorda: (x, z) => indiceRim.distancia(x, z), chao })); }
+    const pedras = pedrasDoPico({ altura: HplanB, naTerra: (x, z) => emPoli(NORTE_POLI, x, z), distBorda: (x, z) => indiceRim.distancia(x, z), chao }); g.add(pedras); colisores.push(...pedras.userData.colisores); }
   /* paredões naturais (camadas de basalto, saliências, balanços, tálus, liquens e umidade): malha única gerada no carregamento */
   /* fora da janela do Fortaleza os campos partem da altura que o relevo tem na beirada dela (e não mais do plano do recebimento): sem degrau na emenda */
   /* lê 1 u para dentro da beirada: na linha exata o ponto não pertence a nenhum dos lados */

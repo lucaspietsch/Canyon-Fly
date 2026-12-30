@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {criarRelevoFortaleza,demFortaleza,ALT_CHAO_M} from '../src/mundo/terreno/relevo-fortaleza.js';
-import {criarPico,PICO_XZ} from '../src/mundo/terreno/pico-jararaca.js';
+import {Matrix4,Vector3} from 'three';
+import {criarPico,PICO_XZ,pedrasDoPico} from '../src/mundo/terreno/pico-jararaca.js';
 import {malhaPlanalto} from '../src/mundo/terreno/malha-planalto.js';
 import {latLonParaMundo} from '../src/mundo/resgate/kml.js';
 import {PICO_JARARACA as K} from '../src/visual-config.js';
@@ -16,3 +17,6 @@ test('cume definido: é o ponto mais alto em 150 m e desce para todos os lados, 
 test('o cume só mexe no próprio entorno: Mirante, tirolesa e o resto do planalto iguais',()=>{const R=K.meioComprimentoM*U;for(let x=-9000;x<4000;x+=97)for(let z=-1800;z<2000;z+=89)if(Math.hypot(x-px,z-pz)>R)assert.equal(A.planalto(x,z),B.planalto(x,z));assert.equal(ALT_LANCAMENTO_M,1089);assert.equal(PORT.lanca,2043);assert.ok(Math.abs(cabY(0,0)-3.4)<1e-9);assert.ok(Math.abs(maximo(demFortaleza,...mir)-1104)<3.5);});
 test('malha do cume: detalhada só em volta dele e colada na superfície em que se pisa',()=>{const poli=[[-7000,-1820],[-4000,-1820],[-4000,-500],[-7000,-500]],g=malhaPlanalto(poli,B.planalto,null,{perto:B.pico.perto,n:10}),p=g.attributes.position,q=malhaPlanalto(poli,B.planalto).attributes.position;assert.ok(p.count>q.count*2&&p.count<60000);let area=0,pior=0;for(let i=0;i<p.count;i+=3){area+=Math.abs((p.getX(i+1)-p.getX(i))*(p.getZ(i+2)-p.getZ(i))-(p.getZ(i+1)-p.getZ(i))*(p.getX(i+2)-p.getX(i)))/2;const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;pior=Math.max(pior,Math.abs(y-B.planalto(x,z)));}assert.ok(pior<.35*U,'diferença de '+(pior/U).toFixed(2)+' m');assert.ok(Math.abs(area-3000*1320)<5,'furo ou sobreposição');});
 test('nome no mapa',()=>{assert.equal(K.nome,'Pico da Jararaca');assert.match(fs.readFileSync(new URL('../src/mundo/minimapa.js',import.meta.url),'utf8'),/PICO_JARARACA\.nome/);});
+test('pedras do Pico: toda pedra acima de 0,35 m tem colisor no lugar e na altura dela, e o cume fica livre para pousar',()=>{const m=pedrasDoPico({altura:B.planalto,naTerra:(x,z)=>z>-1820,distBorda:(x,z)=>z+1820,chao:0}),C=m.userData.colisores,M=new Matrix4(),v=new Vector3(),G=m.geometry.attributes.position;let altas=0;assert.ok(m.count>100);
+  for(let i=0;i<m.count;i++){m.getMatrixAt(i,M);let topo=-1e9;for(let k=0;k<G.count;k++)topo=Math.max(topo,v.fromBufferAttribute(G,k).applyMatrix4(M).y);const x=M.elements[12],z=M.elements[14],h=(topo-B.planalto(x,z))/U,tem=C.some(c=>x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1&&Math.abs(c.y1-topo)<.01);if(h>K.pedraPisavelM+.02){altas++;assert.ok(tem,'pedra de '+h.toFixed(2)+' m sem colisor');assert.ok(Math.hypot(x-px,z-pz)>=K.cumeLivreM*U,'pedra alta no cume');}}
+  assert.ok(altas>20);assert.ok(C.length>=altas&&C.length<=altas+4);assert.match(fs.readFileSync(new URL('../src/cenario.js',import.meta.url),'utf8'),/colisores\.push\(\.\.\.pedras\.userData\.colisores\)/);});
