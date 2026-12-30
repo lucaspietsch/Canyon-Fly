@@ -15,7 +15,7 @@ A linguagem visual, os materiais, o desgaste e os quatro estágios vêm de [`rob
 | Artilheiro | nega espaço de longe | 6,1 m de altura, 3,9 m entre os pés | 640 | 60 a 80 s | cubo do mastro | uma boleadeira, espora de trava, sensor do mastro |
 | Colosso | evento do cânion | 24 m de altura, 23 m de largura, viga de 33 m | 1.600 | 150 a 180 s | nuca do pilão | comporta do cocho, trava de um joelho, sensor |
 
-**Piloto recomendado: bípede blindado** (motivos no fim). O magenta `#ff2f9e` segue como **proposta**, ainda sem decisão do dono.
+**Piloto dos grandes: bípede blindado**, escolhido pelo dono (motivos no fim). O colosso fica no papel: não tem vaga de construção nesta etapa. O magenta `#ff2f9e` segue como **proposta**, ainda sem decisão do dono.
 
 ---
 
@@ -38,9 +38,12 @@ Conferi os golpes mais fortes contra o tamanho de um estágio (vida dividida por
 | Forte (35, hoje) | 35 | 52,5 |
 | Especial (50, hoje) | 50 | 75 |
 | Especial na forma de lobisomem (× 2, hoje) | 100 | 150 |
-| Flecha com 3 perfurações (hipótese: base 50) | 87,5 | 131 |
-| Salva de 6 micromísseis (hipótese: 25 cada) | 150 | 225 |
-| Salva de 20 drones (hipótese: 10 cada) | 200 | 300 |
+| Flecha com 3 perfurações (base 80, multiplicando) | 156 | 234 |
+| Flecha no artilheiro (2 perfurações; na íris, 1) | 125 | 150 |
+| Salva de 6 micromísseis (15 cada) | 90 | 135 |
+| Salva de 20 drones (8 cada) | 160 | não mira a íris |
+
+Flecha, mísseis e drones usam os valores de [`combate.md`](combate.md) (`174a200`).
 
 | Um estágio vale | Passeio | Normal | Difícil |
 |---|---|---|---|
@@ -50,15 +53,15 @@ Conferi os golpes mais fortes contra o tamanho de um estágio (vida dividida por
 | Colosso | 280 | 400 | 520 |
 
 O que isso significa:
-- **Algumas salvas passam de um estágio inteiro**, e no modo passeio, até um golpe só: a flecha na íris do artilheiro ou o especial de lobisomem na íris do bípede. Nesses casos a trava corta: cai **uma** peça, nunca duas.
+- **Alguns golpes passam de um estágio inteiro.** No normal, a flecha na íris do bípede (234 contra 210); os 20 drones empatam com o estágio do artilheiro (160). No passeio são mais: por exemplo, a flecha fora da íris e o especial de lobisomem na íris do bípede. Nesses casos a trava corta: cai **uma** peça, nunca duas.
 - Um golpe menor também é cortado quando o estágio já está quase no fim.
 - Nenhum texto deste documento promete derrubar duas peças ou vencer com um golpe. O mínimo para vencer é quatro golpes ou salvas.
 - A trava vale para o robô inteiro. Acertar duas partes ao mesmo tempo não a contorna.
 
 ### Flecha contra blindagem
-- **+25% por perfuração, até 3**, somando: 1,25, 1,5 e 1,75 vez. Se o agente 19 preferir multiplicar, o máximo vira 1,95; no bípede normal isso daria 146 na íris, ainda abaixo de um estágio.
+- **+25% por perfuração, até 3**, multiplicando: 1,25, 1,56 e 1,95 vez. No bípede normal, com a íris, dá 234 contra um estágio de 210: a trava corta a sobra.
 - Conta como perfuração cada camada que a flecha atravessa antes de parar. Peça que já caiu não conta mais.
-- Resultado: **a flecha rende mais contra o robô inteiro; a mira na íris rende mais no fim.** Ela fura e deixa a marca, mas a peça só cai no limite de vida.
+- Resultado: **a flecha rende mais contra o robô inteiro**, porque as placas ainda contam. Ela fura e deixa a marca, mas a peça só cai no limite de vida.
 
 ### Avisos e tempo para escapar
 - Cheio fere, só contorno tracejado não fere. O rumo trava no início do aviso. Um grande dá **um aviso por vez**.
@@ -79,12 +82,13 @@ Quem está andando (2,1 m/s) precisa correr, pular ou usar escudo. Por isso cada
 | Bola | círculo, raio 3 m | 3,0 m | 1,72 s | 2,2 s | 1,75 s |
 | Trinca, cada círculo | círculo, raio 2,2 m | 2,2 m | 1,58 s | 1,9 s | 1,6 s |
 | Coice | cone | 1,3 m | 1,42 s | 1,6 s | 1,45 s |
+| Bola solta | círculo de 1,2 m que anda com ela | 1,2 m | 1,41 s | 1,8 s, mais 3,6 s ou mais de voo | 1,5 s |
 | Passo | círculo, raio 2,6 m | 2,6 m | 1,65 s | 2,2 s | 1,7 s |
 | Pilada | círculo, raio 5 m | 5,0 m | 2,06 s | 2,9 s | 2,1 s |
 | Enxurrada | faixa de 7 m | 3,5 m | 1,80 s | 2,4 s | 1,85 s |
 | Telhas, cuspida e cascalho | leque | entre os riscos | estimado | 1,4 a 1,6 s | 1,2 s |
 
-- **Contra quem voa:** golpes de chão não alcançam acima de 6 m. Cada grande tem um golpe que sobe (telhas, cuspida, bola, cascalho), com o aviso repetido como anel tracejado na altura do alvo. No alto, o anel tracejado só marca o lugar; o que fere são os riscos ou a bola.
+- **Contra quem voa:** golpes de corpo (ombrada, vai e vem, arrasto, mordida, coice) alcançam 3 m de altura; os que caem ou correm no chão (malhada, passo, pilada, enxurrada), 6 m. Cada grande tem um golpe que sobe (telhas, cuspida, bola, cascalho), com o aviso repetido como anel tracejado na altura do alvo. No alto, o anel tracejado só marca o lugar; o que fere são os riscos ou a bola.
 - **Peça caindo não fere.** O ponto de queda aparece só em contorno.
 
 ### Peso real no passo
@@ -114,7 +118,7 @@ Conta do pêndulo (perna como barra uniforme, uma aproximação): tempo = π × 
 | Água rasa | nenhuma | coroa de respingo e onda curta |
 
 - **O relevo nunca muda.** Marcas são decalques; nenhum robô cava, derruba parede ou altera a grade de altura.
-- O pé procura o chão e a perna compensa o desnível: até 0,4 m no bípede e no artilheiro, 1,5 m no colosso. Sem apoio válido, o robô não dá o passo.
+- O pé procura o chão e a perna compensa o desnível: até 0,4 m no bípede e no artilheiro, 2,5 m no colosso (o maior desnível entre os pés dele no trecho é de 2,2 m). Sem apoio válido, o robô não dá o passo.
 - A câmera treme pouco, conforme peso e distância, e fica parada se o jogador reduzir movimento. No celular há vibração curta, desligável.
 - **O som viaja:** na borda, a 500 m, o passo do colosso é visto e só se ouve 1,5 s depois (500 ÷ 343). É barato e vende o tamanho.
 
@@ -133,6 +137,7 @@ Mesma hipótese dos pequenos: quatro golpes de 25 a cada 8 s, um deles na íris,
 - Aproximação do artilheiro: 60 m correndo levam 10 s; com os desvios, contei o dobro.
 - Caminhada do colosso: 3 trechos de 4 passos, a 4 s por passo.
 - Sem nenhum acerto na íris, o dano cai para 12,5 por segundo: o bípede leva 71 s e o colosso, 180 s.
+- **O simulador do agente 18 dá outros tempos**, com habilidades reais; estão na lista de divergências no fim. Esta conta é só a verificação de base.
 - O colosso passa dos chefões (90 a 150 s) de propósito, por ser um evento raro. Com vida 1.300, cairia para cerca de 145 s.
 
 ---
@@ -225,15 +230,26 @@ O arrasto para antes de borda, água funda, árvore ou desnível acima de 1 m. S
 | Bola | as bolas sobem até a horizontal; círculo no alvo | 2,2 s, já com o voo | 75; no ar, estoura na altura marcada |
 | Trinca | giro mais rápido; três círculos, um a cada 0,8 s | 1,9 s cada | 45 por bola |
 | Coice | levanta a espora e baixa o mastro; cone de 4 m | 1,6 s | 40 |
+| Bola solta | as três bolas se juntam num feixe só e giram na vertical; anel tracejado em volta do alvo | 1,8 s, mais o voo | 45; some ao acertar |
 
-Alcance de 18 a 110 m. A menos de 18 m só tem o coice. Pedra não atravessa parede, tronco ou morro: abrigo funciona.
+**Bola solta, o golpe teleguiado.** É a boleadeira inteira: três pedras presas por cabos, girando devagar a 1,5 m do chão, com um zumbido que cresce ao chegar perto. O **círculo cheio de 1,2 m anda embaixo dela**: é só ali que fere.
+
+- **Lenta de propósito:** 5 m/s contra 5,8 do jogador correndo, e vira no máximo 40° por segundo. Vive 8 s, ou 40 m. Alcance de 18 a 40 m; velocidade e giro não mudam com o nível.
+- **Dá para escapar a pé, de quatro jeitos:** correr para longe até ela cair; correr de lado; pôr tronco, pedra ou parede no meio; ou acertá-la, que qualquer golpe a derruba. Simulei a perseguição em terreno plano: quem começa a correr de lado com ela a 4 m ainda passa a 2,0 m do centro, fora do raio de 1,2. Parado ou só andando, leva o golpe.
+- **Flares:** com a bola a até 30 m do Pit, ela troca o Pit pelo flare, vai até ele e cai. Não volta. Se estiver mais longe, perde a trava por 1,5 s e segue reto. É o primeiro golpe, entre os inimigos descritos, que dá função completa aos flares; nenhum personagem precisa deles.
+- **Uma por vez.** Enquanto ela voa, o artilheiro não começa outro aviso. Ela cai antes de chegar a 15 m de borda, estrada, trilha ou construção, e nunca segue bicho ou outra pessoa.
+- **Contra quem voa:** sobe até 40 m de altura, com o anel tracejado na altura do alvo. Só ameaça quem está parado ou lento no ar.
+
+Alcance dos arremessos de 18 a 110 m. A menos de 18 m só tem o coice. Pedra não atravessa parede, tronco ou morro: abrigo funciona.
 
 **Ponto fraco:** cubo do mastro. Fica a 5,7 m, mas **depois de cada arremesso o mastro se dobra para apanhar pedra e o cubo desce a 1,6 m**, aberto por 1,4 s. Quem chegou perto acerta com qualquer personagem; quem tem mira pode tentar de longe.
 
 **Dano por partes**
-- 75%, uma boleadeira cai: acaba a trinca e o mastro gira desequilibrado.
+- 75%, uma boleadeira cai: acaba a trinca, a bola solta passa a ter duas pedras e vira só 30° por segundo.
 - 50%, a espora de trava quebra: cada arremesso o empurra para trás e armar passa a levar 4 s.
-- 25%, o sensor do mastro apaga: arremessa no último lugar em que viu o jogador.
+- 25%, o sensor do mastro apaga: arremessa no último lugar em que viu o jogador, e a bola solta vai reto.
+
+Sem trava (flare ou sensor apagado), o golpe que sobra é a bola comum, no último ponto visto.
 
 **Entrada:** parece um banco com um poste deitado. O mastro sobe em 4 s e as bolas caem uma a uma, com tranco. O primeiro arremesso cai longe, de propósito, para apresentar o golpe.
 **Derrota:** as bolas perdem altura, enrolam no mastro e o puxam para o chão devagar. As três pernas abrem.
@@ -246,33 +262,58 @@ Alcance de 18 a 110 m. A menos de 18 m só tem o coice. Pedra não atravessa par
 
 **Função:** evento. Visto da borda, é paisagem que anda; no fundo, é uma luta sob as pernas dele.
 
-**Silhueta:** **duas porteiras gigantes, uma mais larga que a outra**. Cada passo leva um portal por dentro do outro, com o rio correndo por baixo. Em cima vai um **monjolo**: a viga com um pilão numa ponta e um cocho d'água na outra, que a serra usou para socar grão.
+**Silhueta:** **duas porteiras gigantes, uma mais larga que a outra**. Cada passo leva um portal por dentro do outro, por cima do rio. Em cima vai um **monjolo**: a viga com um pilão numa ponta e um cocho d'água na outra, que a serra usou para socar grão.
 
 **Originalidade:** não é gigante humano, bicho, fera de pedra, torre com cabeça nem castelo que anda. De frente, são dois portais; de lado, um compasso com uma viga em cima. Não tem pescoço, braços ou rosto.
 
 **Peças e desgaste:** o cobre do pilão achatado embaixo, limo **cinza e ocre** no cocho, nunca verde, marcas horizontais de enchente nas pernas, telhas faltando no alto.
 
-### Tamanho conferido no relevo real
-Medi com o DEM do projeto (`data/terrain/elevacao`, 30 m) ao longo da linha do Rio Tigre Preto do KML. "Piso" é a faixa contínua até 10 m acima do rio; "parede", o ponto mais alto até 900 m para cada lado.
+### Tamanho conferido no relevo e na mata do jogo
+Altitude, piso e paredes vêm do DEM do projeto (`data/terrain/elevacao`, 30 m), ao longo da linha do Rio Tigre Preto do KML. **A quilometragem é a distância real sobre essa linha**, que tem 6.279 m pela minha conta. "Piso" é a faixa contínua até 10 m acima do rio; "parede", o ponto mais alto até 900 m para cada lado.
 
 | Km do rio | Altitude do fundo | Piso | Largura a 30 m de altura | Parede de cada lado |
 |---|---|---|---|---|
-| 1,05 | 717 m | 90 m | 170 m | 302 e 300 m |
-| 2,25 | 566 m | 70 m | 140 m | 472 e 478 m |
-| 3,15 | 473 m | 90 m | 150 m | 564 e 613 m |
-| 3,75 | 409 m | 70 m | 140 m | 534 e 662 m |
-| 4,35 | 378 m | 80 m | 150 m | 707 e 721 m |
-| 4,95 | 329 m | 80 m | 160 m | 751 e 472 m |
+| 3,25 | 475 m | 70 m | 130 m | 567 e 590 m |
+| 3,75 | 441 m | 100 m | 170 m | 609 e 620 m |
+| 4,00 | 407 m | 50 m | 120 m | 576 e 670 m |
+| 4,35 | 399 m | 90 m | 160 m | 685 e 652 m |
+| 4,75 | 376 m | 80 m | 150 m | 708 e 723 m |
+| 5,25 | 336 m | 80 m | 160 m | 753 e 772 m |
+| 5,85 | 306 m | 80 m | 150 m | 499 e 516 m |
 
-- **Caminho: km 3,0 a 5,4 do Tigre Preto.** O piso tem de 70 a 100 m e o colosso ocupa 23 m. A 24 m de altura, a largura do vale já passa de 100 m: a viga cabe.
-- **Árvores:** o jogo não planta copas a menos de 62 unidades, 21 m, do eixo do rio (`t3d/src/cenario.js:364`). Sobram 42 m livres e ele usa 23: não derruba mata. A margem é de 9 m por lado, então as curvas fechadas precisam ser testadas.
-- **Proporção:** 24 m contra 470 a 750 m de parede. Ele **nunca** aparece acima da borda. A 500 m, ocupa menos de 3 graus da visão: pequeno e nítido, o que mostra o tamanho do cânion, não o do robô.
-- **Descida:** cerca de 160 m em 2,4 km, 7%. Os portais compensam alongando as pernas de baixo.
-- **Longe de tudo:** o ponto mais próximo das trilhas do KML fica a cerca de 520 m e o do cabo da tirolesa, a cerca de 750 m, na horizontal.
+- **Trecho: km 3,25 a 5,85.** O piso tem de 50 a 100 m e o colosso ocupa 23 m. A 24 m de altura, o vale tem 100 m ou mais.
+- **Água:** a fita do rio no jogo tem 15 m de largura (44 unidades). Os pés de fora apoiam a 9,3 m do centro dele e os de dentro, a 6 m: ele anda **com os pés na água rasa e na beira**, nunca com o rio inteiro livre entre as pernas.
+- **Árvores: ele não cabe seguindo o eixo do rio.** O código afasta o **centro** das copas 62 unidades, 21 m, do eixo (`t3d/src/cenario.js:364`), mas cada copa tem de 6 a 14 m de raio. Quatro delas chegam a menos de 11,4 m: a 7,4 m (km 4,64), 9,7 m (3,79), 10,7 m (4,29) e 10,9 m (4,51).
+- **Solução: a rota desvia, nenhuma árvore sai.** Ela se afasta do eixo 2,9 m em média e 9,2 m no máximo. O desenho e os dois portais não mudam.
+- **Descida:** 169 m em 2,6 km, 6,6%. Os portais compensam alongando as pernas de baixo.
+- **Proporção:** 24 m contra 470 a 800 m de parede. Ele **nunca** aparece acima da borda. A 500 m, ocupa menos de 3 graus da visão: pequeno e nítido, o que mostra o tamanho do cânion, não o do robô.
+- **Distâncias, na horizontal:** 491 m da Trilha da borda (km 3,84), 797 m da Trilha do Mirante (km 4,54), 719 m da trilha do recebimento e 737 m da linha do cabo da tirolesa (km 3,85). Da rota desviada até a Trilha da borda são 490 m.
 - **Por que não o Itaimbezinho:** o piso mede de 50 a 140 m, mas a mata chega perto do rio e seria preciso abrir caminho nela. Fica como segunda opção.
-- **Limite do método:** cada célula tem 30 m, então as larguras têm erro dessa ordem. Medi o DEM, não a malha final do jogo.
 
-**Locomoção:** passo de 9 m em 3,5 s, com 0,5 s de pausa. O portal de trás balança, passa por dentro ou por fora do outro e pousa. O corpo só avança depois que os dois pés assentam. Com a água do rio nos pés, o respingo substitui a poeira. Vai e volta entre os dois limites; nunca sai do rio.
+### Prova da folga em todo o trecho
+Abri o jogo e tirei dele as 5.378 copas desta região, o solo do vale e a fita de água. Cada copa são três esferas; usei as três, no tamanho real, e ignorei a altura: conta como se a copa fosse do chão ao céu. Conferi a rota a cada metro, 2.563 m seguidos.
+
+| Medida | Precisa | Menor valor | Onde |
+|---|---|---|---|
+| Centro da rota até a copa mais próxima | 11,4 m | **14,0 m** | km 3,65 |
+| Sobra de cada lado do corpo | mais de 0 | **2,6 m** | km 3,65 |
+| Pé e canela, no chão ou em balanço | mais de 0 | **2,3 m** | km 3,66, portal de fora |
+| Viga e pilão, em qualquer altura do golpe | mais de 0 | **10,3 m** | km 4,64 |
+| Raio da curva mais fechada | dois passos, 18 m | **33 m** | km 3,82 |
+| Desnível entre os pés | até 2,5 m | 2,2 m | km 3,81 |
+
+- Pés testados com três inícios de passo diferentes, 1.709 posições de apoio, cada balanço em dez pontos.
+- As copas são sorteadas com semente fixa: estão sempre nos mesmos lugares, em qualquer qualidade gráfica. **Se alguém mudar a mata, a semente ou o traçado do rio, a prova precisa ser refeita.**
+- Não conferi pedras soltas, bichos ou vegetação baixa, nem vi o colosso andando no jogo.
+- **Limite do DEM:** cada célula tem 30 m, então as larguras da primeira tabela têm erro dessa ordem. A folga das copas não depende dele.
+
+Rota, em unidades do jogo (x,z), um ponto a cada 20 m, para ligar com a mesma curva da água (Catmull-Rom centrípeta). A folga acima foi medida nesta curva:
+
+```
+-1241,-2548 -1186,-2567 -1129,-2581 -1071,-2593 -1013,-2597 -955,-2586 -904,-2557 -856,-2522 -811,-2486 -766,-2447 -722,-2409 -676,-2371 -629,-2336 -579,-2306 -521,-2297 -463,-2306 -406,-2318 -350,-2336 -294,-2354 -237,-2371 -179,-2373 -124,-2353 -70,-2331 -16,-2308 38,-2284 92,-2261 146,-2238 198,-2210 243,-2173 299,-2158 358,-2165 416,-2174 473,-2186 530,-2202 586,-2220 641,-2241 695,-2265 745,-2295 794,-2327 844,-2359 893,-2390 948,-2411 1007,-2414 1065,-2410 1124,-2403 1182,-2396 1240,-2390 1299,-2386 1358,-2385 1417,-2388 1475,-2394 1533,-2404 1586,-2429 1640,-2452 1697,-2465 1755,-2476 1813,-2487 1871,-2496 1929,-2504 1988,-2510 2046,-2516 2105,-2522 2163,-2526 2221,-2516 2279,-2510 2338,-2513 2397,-2515 2456,-2516 2514,-2515 2573,-2522 2628,-2540 2686,-2551 2744,-2561 2802,-2570 2861,-2577 2919,-2582 2978,-2584 3037,-2583 3095,-2579 3154,-2571 3211,-2559 3268,-2544 3324,-2527 3380,-2507 3435,-2486 3490,-2465 3543,-2441 3598,-2421 3657,-2420 3711,-2443 3761,-2473 3808,-2509 3851,-2549 3895,-2588 3939,-2626 3986,-2663 4034,-2696 4085,-2726 4137,-2752 4191,-2776 4246,-2796 4302,-2815 4358,-2832 4415,-2848 4471,-2864 4528,-2879 4586,-2891 4644,-2898 4703,-2904 4761,-2910 4820,-2916 4878,-2922 4937,-2928 4995,-2934 5053,-2941 5112,-2950 5169,-2960 5227,-2972 5284,-2987 5340,-3004 5396,-3023 5450,-3045 5504,-3070 5556,-3096 5608,-3124 5659,-3153 5709,-3184 5759,-3215 5808,-3247 5857,-3280 5905,-3314
+```
+
+**Locomoção:** passo de 9 m em 3,5 s, com 0,5 s de pausa. O portal de trás balança, passa por dentro ou por fora do outro e pousa. O corpo só avança depois que os dois pés assentam. Com a água do rio nos pés, o respingo substitui a poeira. Vai e volta entre os dois limites, sempre na rota acima. **Volta de ré, sem girar:** os portais andam igual para os dois lados.
 
 | Ataque | Aviso visual | Reação | Efeito |
 |---|---|---|---|
@@ -299,16 +340,17 @@ A pilada segue a mecânica do monjolo: a água pesa, ergue o pilão, escorre, e 
 
 ## Reação às habilidades do Pit
 
-Mísseis, flecha, flares e o enxame de 20 drones ainda não existem. Em todos os casos vale a trava: **uma salva derruba no máximo uma peça**.
+Mísseis, flecha, flares e o enxame de 20 drones ainda não existem. Os flares tiram a trava por 1,5 s, sempre, com recarga fixa de 3 s. Em todos os casos vale a trava: **uma salva derruba no máximo uma peça**.
 
-| Robô | 6 micromísseis | 20 drones | Flecha perfurante | Flares (3 s) |
+| Robô | 6 micromísseis | 20 drones | Flecha perfurante | Flares (trava perdida por 1,5 s) |
 |---|---|---|---|---|
 | Bípede | ergue a porteira; de lado, acertam o pala | enroscam no pala, que se sacode para soltá-los | de frente: porteira, pala e quadril, 3 perfurações; sem as peças, 1 | olha para a luz e gira o corpo: as costas ficam livres |
 | Escavadeira | a roda gira e quebra os que vêm de frente; pelos lados, acertam | entram na caçamba e as pedras caem antes da hora | de frente: roda, eixo e chassi, 3; de lado, 1 | puxa os ganchos para o lado errado |
-| Artilheiro | não desvia, mas o giro das bolas derruba até 2 | atrapalham o giro: o próximo arremesso atrasa 2 s | assento e mastro, 2; no cubo, 1 e a íris | mira o flare: o círculo muda de lugar |
+| Artilheiro | não desvia, mas o giro das bolas derruba até 2 | atrapalham o giro: o próximo arremesso atrasa 2 s | assento e mastro, 2; no cubo, 1 e a íris | a bola solta vai ao flare e cai; a próxima bola cai no último ponto visto |
 | Colosso | acertam placas; não o fazem parar | cercam o sensor: a próxima pilada vai ao último lugar visto | de frente, atravessa duas placas e a canela, 3 | vira a fenda para a luz; o passo já começado não muda |
 
-- **Nunca preso:** atordoamento máximo de 3 s; no colosso, 1,5 s, sempre com os dois pés no chão. Um segundo flare em menos de 12 s vale metade.
+- **Nunca preso:** atordoamento máximo de 3 s; no colosso, 1,5 s, sempre com os dois pés no chão.
+- Todo uso de flare vale igual, sem perda por repetição. Já **correr ou virar o corpo para a luz** (a reação da tabela) acontece no máximo uma vez a cada 30 s por robô.
 - Flares mudam o alvo do **próximo** golpe, nunca de um aviso que já apareceu.
 - Hackear segue o limite de 3 s proposto para os pequenos, com o colosso imune. Parar o tempo funciona se o robô usar o `tick` do alvo (`poderes.js:249-253`).
 - Nenhuma habilidade é obrigatória: todo personagem vence qualquer um deles, desde que consiga chegar ao lugar.
@@ -331,36 +373,70 @@ Valem as regras dos pequenos: 2026 e 2071, só sem missão ativa, longe da opera
 - **Desistem** a 120 m do ponto deles; o colosso nunca deixa o trecho do rio.
 - O ponto de entrada é conferido antes: inclinação, raio livre, água, árvore, construção, estrada e trilha. Se algo falhar, o robô não aparece.
 - **2071 não tem cânion:** hoje são ruínas planas com 140 m de raio (`t3d/src/mundo/futuro/epilogo.js:3`). Bípede, escavadeira e artilheiro cabem; o colosso existe só em 2026.
-- **Chegar ao fundo:** não encontrei, nos documentos e dados que li, um caminho a pé até o km 3,0 do Tigre Preto. Hoje a luta serviria só a quem voa. É a principal dúvida para o dono.
+- **Chegar ao fundo:** não encontrei, nos documentos e dados que li, um caminho a pé até o km 3,25 do Tigre Preto. Hoje a luta serviria só a quem voa.
 
 | Lugar | Grupo sugerido |
 |---|---|
 | Campo aberto | 1 bípede; depois, com 1 batedor |
 | Coxilha | 1 artilheiro e 1 rastreador |
 | Margem de cascalho no fundo | 1 escavadeira |
-| Rio Tigre Preto, km 3,0 a 5,4 | 1 colosso, sozinho |
+| Rio Tigre Preto, km 3,25 a 5,85 | 1 colosso, sozinho (fora desta etapa) |
 | Ruínas de 2071 | 1 grande e até 2 pequenos |
 
 ## Parâmetros em `data/robos/dificuldade.js`
 
-Só especificação; o arquivo é do agente 18 e ainda não existe. É o **mesmo arquivo** dos pequenos, com os mesmos níveis. Os grandes acrescentam campos na parte `base`:
+Só especificação; o arquivo é do agente 18, está proposto em `combate.md` e ainda não existe. É o **mesmo arquivo** dos pequenos, com os mesmos níveis. Os grandes acrescentam campos na parte `base`:
 
 | Campo | O que é | Bípede | Escavadeira | Artilheiro | Colosso |
 |---|---|---|---|---|---|
 | `vida` | nível normal | 840 | 1.000 | 640 | 1.600 |
-| `golpes.*.dano` | por acerto | 80, 60, 45, 15 | 90, 70, 18 | 75, 45, 40 | 100, 150, 60, 20 |
-| `golpes.*.aviso` | segundos | 1,8; 1,7; 1,6; 1,4 | 1,9; 1,6; 1,4 | 2,2; 1,9; 1,6 | 2,2; 2,9; 2,4; 1,6 |
-| `golpes.*.piso` | aviso mínimo | 1,55; 1,5; 1,45; 1,2 | 1,55; 1,45; 1,2 | 1,75; 1,6; 1,45 | 1,7; 2,1; 1,85; 1,2 |
+| `golpes.*.dano` | por acerto | 80, 60, 45, 15 | 90, 70, 18 | 75, 45, 40, 45 | 100, 150, 60, 20 |
+| `golpes.*.aviso` | segundos | 1,8; 1,7; 1,6; 1,4 | 1,9; 1,6; 1,4 | 2,2; 1,9; 1,6; 1,8 | 2,2; 2,9; 2,4; 1,6 |
+| `golpes.*.piso` | aviso mínimo | 1,55; 1,5; 1,45; 1,2 | 1,55; 1,45; 1,2 | 1,75; 1,6; 1,45; 1,5 | 1,7; 2,1; 1,85; 1,2 |
 | `recarga` | entre golpes, segundos | 3 | 3,5 | 4 | 5 |
 | `passo` | metros e segundos | 1,5 e 1,3 | 2 e 2 | 1,6 e 1,6 | 9 e 4 |
 | `alcance` | mínimo e máximo, metros | 0 e 8 | 0 e 12 | 18 e 110 | 0 e 25 |
 | `raioDesiste` | metros | 120 | 120 | 120 | trecho do rio |
 
 - A ordem dos golpes é a das tabelas de cada robô.
+- **No formato de `BASE`**, `[aviso, piso, dano, recarga, mínimo, máximo, medida]`. Visão, som e velocidade são propostas novas, a confirmar com o agente 18:
+
+```js
+bipede: { vida: 840, pausaPeca: 1.2, vel: [1.2, 1.2], visao: [40, 110], somM: 20, raioDesiste: 120, grupo: 1, ataques: {
+  malhada: [1.8, 1.55, 80, 3, 0, 4, 2], ombrada: [1.7, 1.5, 60, 3, 3, 8, 1.5],
+  vaivem: [1.6, 1.45, 45, 3, 0, 4, 4], telhas: [1.4, 1.2, 15, 3, 3, 8, 0] } },
+escavadeira: { vida: 1000, pausaPeca: 1.2, vel: [1, 1], visao: [35, 90], somM: 25, raioDesiste: 120, grupo: 1, ataques: {
+  arrasto: [1.9, 1.55, 90, 3.5, 5, 12, 1.8], mordida: [1.6, 1.45, 70, 3.5, 0, 4, 4], cuspida: [1.4, 1.2, 18, 3.5, 4, 12, 0] } },
+artilheiro: { vida: 640, pausaPeca: 1.2, vel: [1, 1], visao: [110, 180], somM: 15, raioDesiste: 120, grupo: 1, ataques: {
+  bola: [2.2, 1.75, 75, 4, 18, 110, 3], trinca: [1.9, 1.6, 45, 4, 18, 110, 2.2], coice: [1.6, 1.45, 40, 4, 0, 4, 4],
+  solta: [1.8, 1.5, 45, 4, 18, 40, 1.2] }, solta: { velMS: 5, giraGraus: 40, viveS: 8, flareM: 30 } },
+colosso: { vida: 1600, pausaPeca: 1.2, vel: [2.2, 2.2], visao: [60, 110], somM: 40, grupo: 1, ataques: { // raioDesiste: a rota
+  passo: [2.2, 1.7, 100, 5, 0, 12, 2.6], pilada: [2.9, 2.1, 150, 5, 0, 13, 5],
+  enxurrada: [2.4, 1.85, 60, 5, 0, 25, 3.5], cascalho: [1.6, 1.2, 20, 5, 5, 25, 0] } },
+```
 - **Níveis:** os mesmos multiplicadores dos pequenos. O aviso final é o maior entre `aviso × reacao` e `piso`.
 - **Exceções dos grandes:** `quantidade` sempre 1 e `avisosJuntos` sempre 1. Com pequenos no grupo, o limite de 2 avisos vale para todos juntos.
 - **Fixos, fora dos níveis:** trava de estágio, pausa de 1,2 s, limites de 75%, 50% e 25%, atordoamento máximo.
 - **Conferência no difícil (dano × 1,4):** a pilada tira 210 dos 500 de vida do jogador. Nenhum golpe vence com um acerto.
+
+## Divergências com `combate.md` (`174a200`)
+
+Já adotei daqui: flecha, mísseis, drones, flares e os 3 e 6 m de altura. O que ainda não bate, **sem eu decidir nem editar o arquivo do agente 18**:
+
+| Assunto | Aqui | `combate.md` |
+|---|---|---|
+| Luta da escavadeira | alvo de 65 a 85 s | simulou 89 s; sugere alvo até 90 s |
+| Luta do colosso | alvo de 150 a 180 s | simulou 183 s; sugere alvo até 190 s |
+| Bípede e artilheiro | conta simples: 64 e 69 s | simulou 71 e 78 s; dentro do alvo dos dois |
+| Projétil teleguiado | existe agora: bola solta do artilheiro | "nenhum inimigo descrito até agora dispara projétil teleguiado" |
+| Simulação do artilheiro | quatro golpes, um deles com até 8 s de voo sem outro aviso | simulado sem a bola solta: refazer os 78 s |
+| Altura no bípede | malhada 6 m; ombrada e vai e vem 3 m | o passo 14 diz "golpe de chão até 6 m", sem separar |
+| Desistir da luta | 120 m; o colosso só sai pelo fim da rota | território fixo de 80 m; 20 s sem alcançar o alvo e ele se retira |
+| Procurar abrigo após 8 s | o colosso não tem abrigo: precisa de exceção | vale para todo robô |
+| Atordoamento | colosso, 1,5 s | 3 s para todos |
+| Estado de `robos-grandes.md` | refeito | ainda cita `13cc09a` como perdido e os valores antigos |
+
+Vidas, avisos, pisos, trava de estágio e pausa de 1,2 s batem. As vidas dos grandes não mudam.
 
 ## Orçamento para celular
 
@@ -386,7 +462,9 @@ Metas de produção, **não medidas**. As distâncias de troca crescem com o tam
 
 ---
 
-## Piloto recomendado: bípede blindado
+## Piloto dos grandes: bípede blindado
+
+Escolhido pelo dono. Os motivos:
 
 1. **Prova o que é difícil nos grandes, o peso**, com só duas pernas e em chão aberto.
 2. **Cabe no combate de hoje:** 4,4 m de altura e um volume só. Os outros três dependem de mudanças no alvo.
@@ -395,21 +473,19 @@ Metas de produção, **não medidas**. As distâncias de troca crescem com o tam
 5. **Todos os personagens conseguem enfrentá-lo**, no campo, sem voar.
 6. **Aproveita o Rastreador:** apoio do pé, faixa que fere no caminho, íris e queda de peças.
 
-O colosso é o mais marcante, mas depende de vários volumes por alvo, de acesso ao fundo e de visão a longa distância. Fica por último. Ordem: bípede, escavadeira, artilheiro, colosso. Se o dono quiser o colosso cedo, ele pode estrear **só como paisagem**, andando sem lutar.
+O colosso é o mais marcante, mas depende de vários volumes por alvo, de acesso ao fundo e de visão a longa distância. **Continua sem vaga de construção nesta etapa.** Ordem dos outros: bípede, escavadeira, artilheiro.
 
 **Pronto quando:** se reconhece o bípede e cada golpe só pela sombra; nenhum pé escorrega, flutua ou afunda até 15° de inclinação; som, poeira e contato saem no mesmo instante; as três peças caem em 75%, 50% e 25% e mudam o comportamento; uma salva nunca derruba duas; a luta normal dura de 55 a 75 s; todo golpe pode ser evitado correndo, também no difícil; fica em 15 mil triângulos e 24 chamadas no celular; os testes atuais passam.
 
 **Precisa de outros agentes:**
-- 18: `dificuldade.js`, altura e volumes por alvo, altura no dano dos cones, regra de aparição.
-- 19: base da flecha, soma ou multiplicação das perfurações, dano por míssil e por drone.
-- 20: poeira, respingo e decalques. 07: som com atraso por distância. 03: conferir o trecho do rio na malha do jogo.
-- 15: na tabela única de avisos, a coluna dos robôs diz "nenhum" no cone duplo. Acrescentar vai e vem ali; malhada, bola, trinca, passo e pilada em círculo; ombrada, arrasto e enxurrada em faixa; mordida e coice em cone; telhas, cuspida e cascalho em leque.
+- 18: altura e volumes por alvo, altura no dano dos cones, regra de aparição, simulação do artilheiro com a bola solta e a lista de divergências acima.
+- 19: reação da bola solta aos flares, a até 30 m.
+- 20: poeira, respingo e decalques. 07: som com atraso por distância e o zumbido da bola solta. 03: avisar se a mata ou o rio do trecho mudar.
+- 15: na tabela única de avisos, a coluna dos robôs diz "nenhum" no cone duplo. Acrescentar vai e vem ali; malhada, bola, trinca, passo e pilada em círculo; a bola solta também, num **círculo que anda**, que a tabela ainda não prevê; ombrada, arrasto e enxurrada em faixa; mordida e coice em cone; telhas, cuspida e cascalho em leque.
 
 ## Decisões para o dono
 
-1. O bípede é o piloto dos grandes?
-2. O magenta vale também para os grandes?
-3. Colosso: luta só para quem voa, ou o jogo cria um jeito de descer ao fundo?
-4. Colosso primeiro só como paisagem, sem luta?
-5. Monjolo, zorra, pala, boleadeira e porteira combinam com a serra que você quer mostrar? Os termos vêm de conhecimento geral e devem ser conferidos antes de virar texto do jogo.
-6. Ele pode andar no Tigre Preto real, ou prefere um trecho sem nome do rio?
+1. O magenta vale também para os grandes?
+2. Monjolo, zorra, pala, boleadeira e porteira combinam com a serra que você quer mostrar? Os termos vêm de conhecimento geral e devem ser conferidos antes de virar texto do jogo.
+
+Só quando o colosso ganhar vaga: a luta fica para quem voa ou o jogo cria um jeito de descer ao fundo? Ele estreia primeiro como paisagem, sem lutar? Pode andar no Tigre Preto real?
