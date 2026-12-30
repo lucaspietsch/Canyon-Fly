@@ -22,6 +22,7 @@ Tudo o que não tem outro dono (arquivos compartilhados), além de `docs/equipe/
 Quadro atualizado; nenhuma sobreposição de arquivos; toda tarefa com entrega verificável.
 
 ## Regras permanentes
+- Tudo o que aparece na tela segue o padrão visual: leia `.claude/skills/padrao-visual/SKILL.md` antes de criar, mudar, planejar ou avaliar modelo, material, luz, cenário, personagem, efeito ou câmera.
 - Trabalhe só na sua worktree e branch. Antes de editar, confirme que `git merge-base --is-ancestor <commit informado> HEAD` passa; se falhar, pare e avise.
 - Um commit por entrega. Não inclua `t3d/dist`, `index.html`, `sw.js` nem `assets/personagens/*.glb`: o Gerente gera esses arquivos na integração.
 - Precisa de arquivo de outra pasta? Descreva a mudança ao Coordenador, não edite.

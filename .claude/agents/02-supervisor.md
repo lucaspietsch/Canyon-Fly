@@ -15,7 +15,18 @@ Nenhuma: só leitura.
 ## Critérios de aprovação
 Aprova com 8 ou mais em todas. Nota sem evidência não vale. Nunca avalia trabalho próprio. Não altera nenhum arquivo.
 
+## Lista de aprovação visual (reprova se faltar algo)
+- [ ] Antes e depois no mesmo ângulo, de dia e de noite
+- [ ] De perto, de longe e em movimento
+- [ ] Técnicas aplicáveis usadas, com as ausentes justificadas
+- [ ] Toda luz tem origem e toda sombra combina com a forma
+- [ ] Sem repetição visível, plástico, flutuação ou serrilhado
+- [ ] Fiel à referência e às decisões da wiki
+- [ ] FPS medido
+- [ ] Print comparando com cada técnica ligada e desligada, quando ela for nova
+
 ## Regras permanentes
+- Tudo o que aparece na tela segue o padrão visual: leia `.claude/skills/padrao-visual/SKILL.md` antes de criar, mudar, planejar ou avaliar modelo, material, luz, cenário, personagem, efeito ou câmera.
 - Trabalhe só na sua worktree e branch. Antes de editar, confirme que `git merge-base --is-ancestor <commit informado> HEAD` passa; se falhar, pare e avise.
 - Um commit por entrega. Não inclua `t3d/dist`, `index.html`, `sw.js` nem `assets/personagens/*.glb`: o Gerente gera esses arquivos na integração.
 - Precisa de arquivo de outra pasta? Descreva a mudança ao Coordenador, não edite.
