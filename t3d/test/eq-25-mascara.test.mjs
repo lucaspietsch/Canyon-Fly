@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {ajustaBorda,classeEm,dentroDaMataM,paraPixel,paraMundo,MATA,CAMPO,ROCHA,SOLO} from '../src/mundo/terreno/mascara-fortaleza.js';
+import {criarBase,dentroPoli} from '../src/mundo/veg/base.js';
+import {criarArvores} from '../src/mundo/veg/arvores.js';
+import {semArvores} from '../src/mundo/terreno/zona-recebimento.js';
+import {latLonParaMundo} from '../src/mundo/resgate/kml.js';
+import {ROTA_VERTICE} from '../src/mundo/dados/vertice-fortaleza.js';
+import {Group} from 'three';
+const R=new URL('../../',import.meta.url),q=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]],em=(la,lo)=>classeEm(...latLonParaMundo(la,lo));
+test('máscara: quatro classes nos lugares conferidos no satélite',()=>{assert.equal(em(-29.07295,-49.96133),MATA);assert.equal(em(-29.0600,-50.0012),CAMPO);assert.equal(em(-29.068128,-49.984006)===MATA,false);assert.equal(classeEm(0,20),CAMPO);let solo=0,rocha=0;for(const [x,z]of ROTA_VERTICE)solo+=classeEm(x,z)===SOLO;assert.ok(solo>ROTA_VERTICE.length*.9);for(let x=-12000;x<4000;x+=60)for(let z=-5000;z<1500;z+=60)rocha+=classeEm(x,z)===ROCHA;assert.ok(rocha>100);assert.equal(classeEm(9e4,0),-1);});
+test('conversão jogo ↔ pixel e distância até a beira da mancha',()=>{const p=paraMundo(...paraPixel(-5584,-1729));assert.ok(Math.hypot(p[0]+5584,p[1]+1729)<1e-6);const [x,z]=latLonParaMundo(-29.07295,-49.96133);assert.ok(dentroDaMataM(x,z)>30);assert.equal(dentroDaMataM(0,20),0);});
+globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{},set:()=>true})})};
+const janelas=[[-14200,13000,-12500,2100],[-600,13000,2100,4200]],janela=(x,z)=>janelas.some(b=>x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]);
+function mundo(){const cen={grupo:new Group(),colisores:[],lancamento:{x:2049},trilhas:{TM:[],TB:[],TREC:[]},campo:{terraPoli:q(-20000,13000,-12500,9000),emPoli:dentroPoli,janelas,janela},estac:{},chaoNivel:0,relevo:()=>0,agua:()=>({dentro:false})},M={cen,fauna:{zonas:{emCerca:()=>false}},kml:{S:{poligonos:[{nome:'dentro',tipo:'mata',pts:q(-9000,-7000,-9000,-7000)},{nome:'fora',tipo:'mata',pts:q(-18000,-16000,5000,7000)}]}}},base=criarBase(M);return{base,arv:criarArvores(M,base,{U:{}})};}
+const {base,arv}=mundo(),todas=Object.values(arv.T).flatMap(t=>t.x.map((x,i)=>[x,t.z[i]]));
+test('árvore no Fortaleza só nasce em mata, nunca no recebimento nem no corredor dos cabos',()=>{const F=todas.filter(p=>janela(...p));assert.ok(F.length>3000,'poucas: '+F.length);assert.equal(F.filter(p=>classeEm(...p)!==MATA).length,0);assert.equal(todas.filter(p=>semArvores(...p)).length,0);});
+test('fora do Fortaleza a mata desenhada continua; dentro, o polígono antigo sai',()=>{assert.ok(todas.some(p=>p[0]< -16000&&p[1]>5000));assert.equal(base.A.mata.length,1);assert.equal(base.tipoEm(-17000,6000),'mata');});
+test('fonte com licença registrada, recorte pequeno e correção manual com prioridade',()=>{const cred=fs.readFileSync(new URL('CREDITOS.md',R),'utf8');assert.match(cred,/ESA WorldCover project 2021/);assert.match(cred,/CC BY 4\.0/);let kb=0;for(const f of fs.readdirSync(new URL('data/mascaras/',R)))if(/fortaleza/.test(f))kb+=fs.statSync(new URL('data/mascaras/'+f,R)).size/1024;kb+=fs.statSync(new URL('t3d/src/mundo/dados/mascara-fortaleza.js',R)).size/1024;assert.ok(kb<300,kb+' KB');const c=JSON.parse(fs.readFileSync(new URL('data/mascaras/correcao-fortaleza.json',R)));assert.ok(Array.isArray(c.poligonos));for(const p of c.poligonos){assert.ok(['mata','campo','rocha','solo'].includes(p.classe));assert.ok(p.pontos.length>2);const n=p.pontos.length,m=[0,1].map(k=>p.pontos.reduce((s,v)=>s+v[k],0)/n);if(p===c.poligonos.at(-1)&&n===4)assert.equal(em(...m),['mata','campo','rocha','solo'].indexOf(p.classe));}});
+test('faixa da borda: o topo do jogo não herda a mata da encosta real, e o vale continua lendo a fonte',()=>{const g={x0:-15200,z0:-12600,passo:100,nx:283,nz:179},N=g.nx*g.nz,dist=new Float32Array(N),tipo=new Uint8Array(N);for(let k=0;k<N;k++){const z=g.z0+Math.floor(k/g.nx)*100;dist[k]=Math.abs(z+1820);tipo[k]=z>-1820?1:0;}
+ const antes=classeEm(-5584,-1729,true),n=ajustaBorda({G:g,dist,tipo,planalto:()=>0,altM:()=>1035},(x,z)=>z<-1500?900:1034);assert.ok(n>100);let ok=0,t=0;for(let x=-5600;x<-4000;x+=25)for(let z=-1800;z<-1520;z+=25){t++;const c=classeEm(x,z);ok+=[-1490,-1460,-1430,-1400].some(b=>[-60,-30,0,30,60].some(a=>classeEm(x+a,b)===c));}assert.ok(ok/t>.9);assert.equal(classeEm(-5584,-1729,true),antes);});

@@ -4,13 +4,18 @@ import { ShaderMaterial, Vector4, LOD, Group, Mesh, IcosahedronGeometry, BoxGeom
 import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna, barra, grupo } from "./lib.js";
 import { criarPlataforma, guardaCorpo, DECK } from "./plataforma.js";
 import { criarCasinha, CASA } from "./casinha.js";
+import { criarPico, rochaNoPico, pedrasDoPico } from "./mundo/terreno/pico-jararaca.js";
+import { perfilOndulacao, malhaOndulacoes, lajesRecebimento } from "./mundo/terreno/zona-recebimento.js";
+import { rioComQueda, curvaRio, indicePerto, encontro, sempreDesce } from "./mundo/terreno/rio-fortaleza.js";
+import { classeEm, ajustaBorda, MATA } from "./mundo/terreno/mascara-fortaleza.js";
+import { pintaCampo } from "./mundo/terreno/campo-material.js";
 import { criarPortico, PORT, folgaCabos, DY_LANCA, ALT_LANCAMENTO_M } from "./portico.js";
-import { criarRelevoFortaleza } from "./mundo/terreno/relevo-fortaleza.js";
+import { demFortaleza, criarRelevoFortaleza } from "./mundo/terreno/relevo-fortaleza.js";
 import { malhaPlanalto } from "./mundo/terreno/malha-planalto.js";
 import { PARQUE_REAL } from "./mundo/dados/parque-real.js";
 import { criarTerreno, texAguaCorrente, TERR } from "./terreno.js";
 import { BORDA_VERTICE, ROTA_VERTICE } from "./mundo/dados/vertice-fortaleza.js";
-import { tiraTriangulos, corDoPlanalto } from "./mundo/terreno/planalto-vertice.js";
+import { tiraTriangulos, corComMascara, corDoPlanalto } from "./mundo/terreno/planalto-vertice.js";
 import { VERTICE } from "./visual-config.js";
 import { deformaLinha, criaParedao, materialRocha, tiraLadosNaBorda } from "./paredoes.js";
 import { PAREDOES } from "./visual-config.js";
@@ -225,7 +230,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const H_TOPO = {};
   {
     const topo = texCampoAlt(); topo.repeat.set(1 / 9, 1 / 9);
-    H_TOPO.mat = Object.assign(new MeshStandardMaterial({ map: topo, roughness: 1 }), { userData: { terreno: "solo" } });                 // a malha do topo (com o relevo real) nasce logo abaixo, quando o relevo do Fortaleza está pronto
+    H_TOPO.mat = pintaCampo(new MeshStandardMaterial({ map: topo, roughness: 1 }));                 // a malha do topo (com o relevo real) nasce logo abaixo, quando o relevo do Fortaleza está pronto
     /* friso de rocha ao longo do lábio (faixa vertical voltada para o vão); sgn = lado do vão em relação ao sentido do contorno */
     const rochaLabio = new MeshStandardMaterial({ map: texRochaAzul([1, 1]), color: 0xd8dde2, roughness: .95, side: DoubleSide });
     const dentroDe = (ply, x, z) => { let c = false; for(let i = 0, j = ply.length - 1; i < ply.length; j = i++){ const [xi, zi] = ply[i], [xj, zj] = ply[j]; if((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
@@ -251,11 +256,12 @@ export function criarCenario({ ag, cena, M, luzes }){
   const fundo = new Mesh(new PlaneGeometry(16000, 16000), Object.assign(new MeshStandardMaterial({ map: mata, color: 0x9ab89a, roughness: 1 }), { userData: { terreno: "solo" } })); fundo.rotation.x = -Math.PI / 2; fundo.position.set(2000, chao - 2650 - 4, 1500); g.add(fundo);
   /* ---- vale do cânion: paredões verticais até a metade; abaixo, encosta diagonal coberta de mata até o rio Tigre Preto, no fundo (KML "rio tigre preto") ---- */
   const FUNDO_H = 2650;                                                        // só o piso de segurança, abaixo de tudo; a cota do fundo vem do DEM
-  const GRAV = [[559.1, 8.9], [813.5, -134.1], [986.2, -178.1], [1118.8, -223.7], [1235.9, -272.3], [1246.3, -454.0], [1237.5, -699.2], [1257.3, -940.8], [1148.5, -1186.6], [1168.8, -1365.8], [1276.1, -1468.4], [1232.9, -1631.1], [1251.7, -1929.9], [1276.9, -2121.2], [1308.1, -2374.5]];
-  const TIGRE = PARQUE_REAL.tigrePreto.map(q => q.slice());                                                                    // 0-3: o rio corre sobre o planalto norte; cruza o lábio entre 3 e 4 (cascata do Tigre Preto); 4-8: desce a encosta e faz a curva; 8-…: segue a coluna do cânion
-  const FORT = PARQUE_REAL.arroioFortaleza.map(q => q.slice());                                                                  // arroio Fortaleza: 0-2 sobre o planalto, cai no vértice principal e segue até a confluência com o Tigre Preto
-  const AXIS = TIGRE.slice(8), AXIS_W = [...FORT.slice(3), TIGRE[8]], axDens = [...densa(AXIS, 25), ...densa(AXIS_W, 25)], rimDens = [...densa(BORDA_PTS, 25), ...densa(NORTE_RIM, 25)];
-  const indiceRim=indicePontos(rimDens),indiceEixo=indicePontos(axDens);
+  const GRAV_KML = [[559.1, 8.9], [813.5, -134.1], [986.2, -178.1], [1118.8, -223.7], [1235.9, -272.3], [1246.3, -454.0], [1237.5, -699.2], [1257.3, -940.8], [1148.5, -1186.6], [1168.8, -1365.8], [1276.1, -1468.4], [1232.9, -1631.1], [1251.7, -1929.9], [1276.9, -2121.2], [1308.1, -2374.5]];
+  /* uma curva por rio, a mesma no 3D, no relevo e no mapa. Tigre Preto: 0-3 do KML sobre o planalto norte, cruza o lábio entre 3 e 4 (cascata). Arroio Fortaleza: 0-2 no planalto, cai no vértice e entra no Tigre Preto. */
+  const RIO_T = rioComQueda(PARQUE_REAL.tigrePreto, 3, (x, z) => emPoli(NORTE_POLI, x, z)), TIGRE = RIO_T.pts;
+  const RIO_F = rioComQueda([...PARQUE_REAL.arroioFortaleza, encontro(TIGRE, PARQUE_REAL.tigrePreto[8])], 2, (x, z) => emPoli(NORTE_POLI, x, z)), FORT = RIO_F.pts, GRAV = curvaRio([...GRAV_KML, encontro(TIGRE, GRAV_KML.at(-1))]);
+  const AXIS = TIGRE.slice(RIO_T.iq + 2), AXIS_W = FORT.slice(RIO_F.iq + 2), axDens = [...AXIS, ...AXIS_W], rimDens = [...densa(BORDA_PTS, 25), ...densa(NORTE_RIM, 25)];
+  const indiceRim=indicePontos(rimDens),indiceEixo=indicePontos(axDens),indiceAgua=indicePontos([...TIGRE,...FORT]);
 
   const noVazio = (x, z) => !emPoli(terraPoli, x, z) && !emPoli(NORTE_POLI, x, z);
   /* RELEVO REAL (DEM): planalto e vale do Fortaleza, na escala 1:1 em altura, do vértice ao lançamento. */
@@ -263,19 +269,21 @@ export function criarCenario({ ag, cena, M, luzes }){
   const distRet = (x, z, a, b, c, d) => Math.hypot(Math.max(a - x, 0, x - b), Math.max(c - z, 0, z - d));
   const noNorte = (x, z) => emPoli(NORTE_POLI, x, z) || x <= OESTE || z <= -12500 || (z >= 2100 && x < -2702);                    // inclui a beirada da janela: o relevo chega inteiro até a emenda com os campos
   const RF = criarRelevoFortaleza({ sul: (x, z) => emPoli(terraPoli, x, z), norte: noNorte, distBorda: (x, z) => indiceRim.distancia(x, z),
-    rios: [{ pts: TIGRE.slice(4) }, { pts: [...FORT.slice(3), TIGRE[8]] }, { pts: GRAV }],
+    rios: [{ pts: TIGRE.slice(indicePerto(TIGRE, PARQUE_REAL.tigrePreto[4])) }, { pts: FORT.slice(indicePerto(FORT, PARQUE_REAL.arroioFortaleza[3])) }, { pts: GRAV }], riosTopo: [TIGRE.slice(0, RIO_T.iq + 1), FORT.slice(0, RIO_F.iq + 1)],
     peso: (x, z, t) => t === 2 ? smS(0, 700, distL(FECHA_L, x, z)) : smS(0, 700, Math.min(distRet(x, z, -1000, 600, -900, 1150), Math.max(0, distL(CORR, x, z) - 150), distL(FECHA_L, x, z))),
-    pads: [{ x0: PORT.lanca - 10, x1: PORT.lanca + 60, z0: -20, z1: 120, margem: 260, altM: ALT_LANCAMENTO_M }] });
+    pads: [{ x0: PORT.lanca - 10, x1: PORT.lanca + 60, z0: -20, z1: 120, margem: 260, altM: ALT_LANCAMENTO_M }], pico: criarPico });
+  ajustaBorda(RF, demFortaleza);
   const JANELAS = [[OESTE, 13000, -12500, 2100], [-600, 13000, 2100, 4200]], naJanela = (x, z) => JANELAS.some(b => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]);      // onde o Fortaleza manda no terreno (o resto é dos campos e das bordas do Itaimbezinho)
   const Hvale = RF.vale,   // vale também logo atrás da borda: os triângulos da beirada usam esses nós (uma cota fixa ali abria um fosso no pé da parede)
      HplanB = RF.planalto, Hplan = (x, z) => x < OESTE || (z > 2100 && x < -2702) ? 0 : z < -12500 ? HplanB(x, z) * smS(-6600, -5200, x) : HplanB(x, z),   // fora da janela quem manda são os campos e o corredor da estrada
      chaoLan = chao + DY_LANCA;
-  const corPlanalto = (x, z, h) => corDoPlanalto(x, z, h, distL(FECHA_L, x, z), Math.min(x - OESTE, z + 12500, x < -2700 ? 2100 - z : 1e9));
+  const corPlanalto = (x, z, h) => corDoPlanalto(x, z, h, Math.min(x - OESTE, z + 12500, x < -2700 ? 2100 - z : 1e9));
   { const t1 = new Mesh(malhaPlanalto(terraPoli, Hplan, [TERR.x0, 506, -330, 1020]), H_TOPO.mat); t1.name = "fortaleza-planalto-sul"; t1.userData.pisoCaminhavel = true; t1.position.y = chao - .02; t1.renderOrder = 1; g.add(t1);
     /* planalto norte: campo de altitude com a mesma cor dos campos vizinhos; perto do lançamento continua o capim claro de sempre. Sob a estrada a malha abre espaço para a faixa moldada da pista (resgate/estradaCena.js). */
-    const pista = indicePontos(densa(ROTA_VERTICE, 15)), ge = tiraTriangulos(malhaPlanalto(NORTE_POLI, HplanB), (x, z) => pista.distancia(x, z) < VERTICE.vaoPistaU), p = ge.attributes.position, cor = new Float32Array(p.count * 3);
-    for(let i = 0; i < p.count; i++) cor.set(corPlanalto(p.getX(i), p.getZ(i), p.getY(i)), i * 3); ge.setAttribute("color", new Float32BufferAttribute(cor, 3));
-    const t2 = new Mesh(ge, Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), { userData: { terreno: "solo" } })); t2.name = "fortaleza-planalto-norte"; t2.userData.pisoCaminhavel = true; t2.position.y = chao - .02; t2.renderOrder = 1; g.add(t2); }
+    const pista = indicePontos(densa(ROTA_VERTICE, 15)), ge = tiraTriangulos(malhaPlanalto(NORTE_POLI, HplanB, null, { perto: RF.pico.perto, n: 10 }), (x, z) => pista.distancia(x, z) < VERTICE.vaoPistaU), p = ge.attributes.position, cor = new Float32Array(p.count * 3);
+    for(let i = 0; i < p.count; i++){ const x = p.getX(i), z = p.getZ(i), q = corPlanalto(x, z, p.getY(i)), r = RF.pico.perto(x, x, z, z) ? rochaNoPico(x, z, indiceRim.distancia(x, z)) : 0; cor.set(r ? q.map((v, k) => v + ([.2, .19, .17][k] - v) * r) : q, i * 3); } ge.setAttribute("color", new Float32BufferAttribute(cor, 3));
+    const t2 = new Mesh(ge, pintaCampo(new MeshStandardMaterial({ vertexColors: true, roughness: 1 }), "norte")); t2.name = "fortaleza-planalto-norte"; t2.userData.pisoCaminhavel = true; t2.position.y = chao - .02; t2.renderOrder = 1; g.add(t2);
+    const pedras = pedrasDoPico({ altura: HplanB, naTerra: (x, z) => emPoli(NORTE_POLI, x, z), distBorda: (x, z) => indiceRim.distancia(x, z), chao }); g.add(pedras); colisores.push(...pedras.userData.colisores); }
   /* paredões naturais (camadas de basalto, saliências, balanços, tálus, liquens e umidade): malha única gerada no carregamento */
   /* fora da janela do Fortaleza os campos partem da altura que o relevo tem na beirada dela (e não mais do plano do recebimento): sem degrau na emenda */
   /* lê 1 u para dentro da beirada: na linha exata o ponto não pertence a nenhum dos lados */
@@ -284,6 +292,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const mapaParede = texCamadas(); mapaParede.wrapS = RepeatWrapping; const rochaM = materialRocha(mapaParede);
   if(!PAREDOES.ligado){ const p1 = criaParedao(BORDA_PTS, { dentro: (x, z) => emPoli(terraPoli, x, z), Hvale, chao, MID, seed: 3, material: rochaM.mat }); p1.mesh.name="fortaleza-paredao-sul";g.add(p1.mesh);
     const p2 = criaParedao(NORTE_RIM, { dentro: (x, z) => emPoli(NORTE_POLI, x, z), Hvale, chao, MID, seed: 7, material: rochaM.mat, escalaH: 2.2, talus: .35 }); p2.mesh.name="fortaleza-paredao-norte";g.add(p2.mesh); }
+  const LAMINAS = [];                                                          // eixo e cota da água de cada trecho desenhado: [x, y, z, quanto subiu para não voltar]
   let fitaRio = null, yRioF = null; const yRio = (l) => yRioF(l);
   const tigreTex = texAguaCorrente(); tigreTex.wrapS = tigreTex.wrapT = RepeatWrapping;
   { const mataV = texMata(); mataV.wrapS = mataV.wrapT = RepeatWrapping; mataV.repeat.set(1, 1);
@@ -294,46 +303,41 @@ export function criarCenario({ ag, cena, M, luzes }){
       const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const pisoVale=new Mesh(ge,matV);pisoVale.name="fortaleza-solo-vale";pisoVale.userData.pisoCaminhavel=true;pisoVale.renderOrder=2;/* desenhado depois do que está perto: a placa descarta os pixels escondidos */g.add(pisoVale); };
     for(const [a,b] of [[-12600,-6600],[-6600,-600],[-600,5400],[5400,13000]]){ malha(a,b,-5300,a>=-600?4200:2100,100); malha(a,b,-12500,-5300,100); } malha(-11200,-9000,-3500,-2500,25);                          // janela principal em volta do recebimento e do lançamento + trecho da cascata do Tigre Preto
     /* faixa de água (o rio) apoiada numa função de altura */
-    const fita = (pts, larg, yFn) => { const cv = new CatmullRomCurve3(pts.map(q => new Vector3(q[0], 0, q[1])), false, "centripetal"), d = cv.getSpacedPoints(Math.max(2, Math.round(cv.getLength() / 30))).map(v => [v.x, v.z]), pos = [], uv = [], idx = []; let ac = 0;
+    const fita = (pts, larg, yFn) => { const d = curvaRio(pts, 30), pos = [], uv = [], idx = [], bruto = d.map(q => yFn(q[0], q[1])), ys = sempreDesce(bruto); let ac = 0;
       d.forEach((pt, i) => { const a = d[Math.max(0, i - 1)], b = d[Math.min(d.length - 1, i + 1)]; let tx = b[0] - a[0], tz = b[1] - a[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl; if(i) ac += Math.hypot(pt[0] - d[i - 1][0], pt[1] - d[i - 1][1]);
-        const y = yFn(pt[0], pt[1]); pos.push(pt[0] - tz * larg / 2, y, pt[1] + tx * larg / 2, pt[0] + tz * larg / 2, y, pt[1] - tx * larg / 2); uv.push(0, ac / 40, 1, ac / 40); if(i) idx.push((i - 1) * 2, (i - 1) * 2 + 1, i * 2, (i - 1) * 2 + 1, i * 2 + 1, i * 2); });
+        const y = ys[i], l = typeof larg === "number" ? larg : larg(ac); pos.push(pt[0] - tz * l / 2, y, pt[1] + tx * l / 2, pt[0] + tz * l / 2, y, pt[1] - tx * l / 2); uv.push(0, ac / 40, 1, ac / 40); if(i) idx.push((i - 1) * 2, (i - 1) * 2 + 1, i * 2, (i - 1) * 2 + 1, i * 2 + 1, i * 2); });
       const ge = new BufferGeometry(); ge.setAttribute("position", new Float32BufferAttribute(pos, 3)); ge.setAttribute("uv", new Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals();
-      g.add(new Mesh(ge, new MeshBasicMaterial({ map: tigreTex, color: 0xb8d4dc, transparent: true, opacity: .92, side: DoubleSide, depthWrite: false }))); };
+      g.add(new Mesh(ge, new MeshBasicMaterial({ map: tigreTex, color: 0xb8d4dc, transparent: true, opacity: .92, side: DoubleSide, depthWrite: false }))); LAMINAS.push(d.map((q, i) => [q[0], ys[i], q[1], ys[i] - bruto[i]])); };
     /* altura da lâmina: acompanha o leito do relevo real (que sempre desce) sem furar as margens */
     const yRioL = (meia) => (x, z) => { let h = -1e9; for(const [a, b] of [[0, 0], [meia, 0], [-meia, 0], [0, meia], [0, -meia]]) h = Math.max(h, Hvale(x + a, z + b)); return chao + h + 1; };
     fitaRio = fita; yRioF = yRioL;
     /* cada rio: corre sobre o planalto, cruza o lábio numa cascata, desce a encosta e segue a coluna do cânion */
-    const rio = (pts, iC, nEncosta, wTerra, wEnc, wFundo, wQueda, seed) => {
-      const P3 = pts[iC], P4 = pts[iC + 1], pt = (t) => [P3[0] + (P4[0] - P3[0]) * t, P3[1] + (P4[1] - P3[1]) * t]; let lo = 0, hi = 1;
-      for(let k = 0; k < 40; k++){ const mid = (lo + hi) / 2; if(emPoli(NORTE_POLI, ...pt(mid))) lo = mid; else hi = mid; }
-      const PC = pt(hi), dl = Math.hypot(P4[0] - P3[0], P4[1] - P3[1]), nrm = [(P4[0] - P3[0]) / dl, (P4[1] - P3[1]) / dl];
+    const rio = ({ pts, iq, queda: PC, rumo: nrm }, wTerra, wEnc, wFundo, wQueda, seed) => {
       /* a queda olha para o vão, de frente para a parede onde a água chega (o rio pode chegar de lado) */
       const nq = (() => { let a = 0, b = 0; for(let i = 0; i < 24; i++){ const t = i / 24 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t); if(noVazio(PC[0] + c * 45, PC[1] + s * 45)){ a += c; b += s; } } const l = Math.hypot(a, b); return l > .5 ? [a / l, b / l] : nrm; })();
-      fita([...pts.slice(0, iC + 1), PC, [PC[0] + nq[0] * VERTICE.quedaU, PC[1] + nq[1] * VERTICE.quedaU]], wTerra, (x, z) => chao + (noVazio(x, z) ? Hplan(PC[0], PC[1]) : Hplan(x, z)) + .5);                                      // sobre o planalto
-      fita([[PC[0] + nq[0] * VERTICE.quedaU, PC[1] + nq[1] * VERTICE.quedaU], ...pts.slice(iC + 1, iC + 1 + nEncosta)], wEnc, yRioL(wEnc / 2));   // desce a encosta
+      const LQ0 = [PC[0] + nq[0] * VERTICE.quedaU, PC[1] + nq[1] * VERTICE.quedaU]; let i1 = iq + 1; while(i1 < pts.length - 3 && Math.hypot(pts[i1][0] - LQ0[0], pts[i1][1] - LQ0[1]) < 45) i1++;
+      fita([...pts.slice(0, iq + 1), LQ0], wTerra, (x, z) => chao + (noVazio(x, z) ? Hplan(PC[0], PC[1]) : Hplan(x, z)) + .5);                                      // sobre o planalto
+      fita([LQ0, ...pts.slice(i1)], (s) => wEnc + (wFundo - wEnc) * Math.min(1, s / 900), yRioL(wFundo / 2));                                                        // da queda à foz, numa faixa só
       const yT = Hplan(PC[0], PC[1]), yP = Hvale(PC[0] + nq[0] * 40, PC[1] + nq[1] * 40), HQ = Math.max(12, yT - yP), yM = chao + yT - HQ / 2;              // altura da queda: da borda ao pé, pelo relevo real
       const q = criaQueda(wQueda, HQ, seed); q.rotation.y = Math.atan2(nq[0], nq[1]); q.position.set(PC[0] + nq[0] * VERTICE.quedaU, yM, PC[1] + nq[1] * VERTICE.quedaU); g.add(q); q.userData.queda = HQ; quedaMeshes.push(q);
       if(wQueda > 12){ const q2 = criaQueda(wQueda * .65, HQ, seed + 2); q2.rotation.y = q.rotation.y; q2.position.set(PC[0] + nq[0] * (VERTICE.quedaU + .8) - nq[1] * 8, yM, PC[1] + nq[1] * (VERTICE.quedaU + .8) + nq[0] * 8); g.add(q2); q2.userData.queda = HQ; quedaMeshes.push(q2); }
       const nb = new Mesh(new PlaneGeometry(60 + wQueda * 3, 60 + wQueda * 3), new MeshBasicMaterial({ map: texNeblinaQueda(), transparent: true, depthWrite: false, opacity: .75, side: DoubleSide })); nb.rotation.x = -Math.PI / 2; nb.position.set(PC[0] + nq[0] * 24, chao + yP + 3, PC[1] + nq[1] * 24); g.add(nb);
       return PC; };
-    rio(TIGRE, 3, 5, 24, 30, 44, 22, 91);                                                               // rio Tigre Preto (cascata do Tigre Preto)
-    fita(AXIS, 44, yRioL(22));                                                          // ...e segue a coluna do cânion, no fundo
-    rio(FORT, 2, 1, 14, 18, 24, 12, 77);                                                                 // arroio Fortaleza: menos água, cai no vértice principal
-    fita(AXIS_W, 24, yRioL(12));
+    rio(RIO_T, 24, 30, 44, 22, 91);                                                               // rio Tigre Preto (cascata do Tigre Preto)
+    rio(RIO_F, 14, 18, 24, 12, 77);                                                                 // arroio Fortaleza: menos água, cai no vértice principal
     }
   const nevoa = texNevoa(); nevoa.wrapS = nevoa.wrapT = RepeatWrapping; nevoa.repeat.set(8, 12);
   const nevoas = [[-180, .28], [-700, .8]].map(([dy, op]) => { const n = new Mesh(new PlaneGeometry(6000, 9000), new MeshBasicMaterial({ map: nevoa, color: 0xe4e8ea, transparent: true, depthWrite: false, opacity: op, fog: false })); n.rotation.x = -Math.PI / 2; n.position.set(1200, chao + dy, 0); n.userData.op = op; g.add(n); return n; });
   const COLINAS = [];
   /* pico de rocha do outro lado e colinas de capim dourado do nosso lado do cercado */
   { 
-    const seco = new MeshStandardMaterial({ map: texCampoAlt(), color: 0xe4dca8, roughness: 1 }); seco.userData.terreno = "solo";
     /* máscara de atenuação em volta do Recebimento: as elevações perto dele ficam 60 % mais baixas, caindo suavemente para 30 % a 900 u e a 0 % a 1500 u (vista do cânion aberta, sem editar monte por monte) */
     const sS = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
     const reducao = (x, z) => { const d = Math.hypot(x - 30, z - 18); return d <= 900 ? .6 - .3 * sS(d / 900) : .3 * (1 - sS((d - 900) / 700)); };
     COLINAS.push(...[[-60, -150, 190, 38, 70], [-230, 560, 140, 28, 50], [-330, 60, 150, 32, 55], [90, -260, 280, 60, 120], [-470, 830, 170, 40, 70], [150, -140, 150, 30, 55]].map(([x, z, rx, ry, rz]) => [x, z, rx*1.15, ry * .45 * (1 - reducao(x, z)), rz*1.15]));
-    COLINAS.forEach(([x, z, rx, ry, rz]) => { const h = new Mesh(new SphereGeometry(1, 64, 28), seco); h.userData.pisoCaminhavel=true; h.scale.set(rx, ry, rz); h.position.set(x, chao - ry * .25, z); g.add(h); }); }
-  /* altura do relevo das colinas (a mesma superfície do desenho: elipsoide enterrado 25 %): vale para o Pit, a câmera, as trilhas, as árvores, os NPCs e os animais */
-  const colinaAltura = (x, z) => { let h = 0; for(let i = 0; i < COLINAS.length; i++){ const [cx, cz, rx, ry, rz] = COLINAS[i], dx = (x - cx) / rx, dz = (z - cz) / rz, s2 = dx * dx + dz * dz; if(s2 < 1){ const v = ry * (Math.sqrt(1 - s2) - .25); if(v > h) h = v; } } return h; };
+  }
+  /* altura do relevo das colinas (a mesma superfície do desenho, malhaOndulacoes): vale para o Pit, a câmera, as trilhas, as árvores, os NPCs e os animais */
+  const colinaAltura = (x, z) => perfilOndulacao(COLINAS, x, z);
 
   /* ---- vale do lado do vão (desce e sobe antes da borda), riacho, cachoeira de 3 quedas (30 m · 60 m · 400 m), araucárias em capões ---- */
   const ARROIO = PARQUE_REAL.arroioGraxaim.map(q => q.slice());                                                  // arroio do Graxaim (KML)
@@ -341,6 +345,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const TREC_AUX = () => PARQUE_REAL.trilhaRecebimento.slice(3).map(q => q.slice());
   const cruzamentos = []; [TM, TB, TREC_AUX()].forEach(L => { for(let i = 0; i < L.length - 1; i++){ const A = L[i], B = L[i + 1], Ln = Math.hypot(B[0] - A[0], B[1] - A[1]); for(let d = 0; d < Ln; d += 6){ const x = A[0] + (B[0] - A[0]) * d / Ln, z = A[1] + (B[1] - A[1]) * d / Ln; let md = 1e9; for(let k = 0; k < ARROIO.length - 1; k++){ const a0 = ARROIO[k], b0 = ARROIO[k + 1], dx = b0[0] - a0[0], dz = b0[1] - a0[1], l2 = dx * dx + dz * dz || 1; let u = ((x - a0[0]) * dx + (z - a0[1]) * dz) / l2; u = Math.max(0, Math.min(1, u)); md = Math.min(md, Math.hypot(x - a0[0] - dx * u, z - a0[1] - dz * u)); } if(md < 14) cruzamentos.push([x, z]); } } });
   const terr = criarTerreno({ g, chao, borda: BORDA, caminho: ARROIO, texCampo: texCampoAlt, texRocha: () => texRochaAzul([1, 1]), texAgua: texAguaCorrente, evitar: cruzamentos });
+  pintaCampo(terr.malha.material);
   terr.setExtra((x, z) => colinaAltura(x, z) + Hplan(x, z));
   const ZQ = terr.zq;                                                                                  // a queda fica onde o arroio chega ao lábio (x = BORDA)
   const aguaTex = texAgua(); aguaTex.wrapS = aguaTex.wrapT = RepeatWrapping;
@@ -361,7 +366,7 @@ export function criarCenario({ ag, cena, M, luzes }){
     const copaVale=mergeGeometries([[0,0,0,1],[-.45,-.10,.15,.73],[.38,.18,-.14,.70]].map(([x,y,z,r])=>new IcosahedronGeometry(r,1).scale(1,.85,1).translate(x,y,z)));
     const NA=9200,dm=new Object3D(),rd=rng(91),blocos=new Map(),cores=[0x204f32,0x2d633e,0x1c432c,0x386c42,0x285b39];let ni=0;
     for(let i=0;i<38000&&ni<NA;i++){const vertice=i<1800,oeste=i>=12800&&i<25800,norte=i>=25800,x=vertice?-11200+rd()*2200:oeste?-12600+rd()*9000:norte?-3600+rd()*14600:-3600+rd()*8200,z=vertice?-3500+rd()*1000:norte?-11000+rd()*5700:-5300+rd()*7400;
-      if(!noVazio(x,z)||x<QUEDAS[2].x+50&&Math.abs(z-ZQ)<50)continue;if(indiceEixo.distancia(x,z)<62||distL(GRAV,x,z)<38)continue;/* sem copas dentro dos rios */const e=18+rd()*22,y=chao+Hvale(x,z)+e*.45;if(folgaCabos(x,z,y+e)<20)continue;const k=Math.floor(x/1800)+','+Math.floor(z/1800);
+      if(!noVazio(x,z)||x<QUEDAS[2].x+50&&Math.abs(z-ZQ)<50)continue;if(classeEm(x,z,true)>MATA)continue;/* a máscara diz onde há mata */if(indiceEixo.distancia(x,z)<62||distL(GRAV,x,z)<38)continue;/* sem copas dentro dos rios */const e=18+rd()*22,y=chao+Hvale(x,z)+e*.45;if(folgaCabos(x,z,y+e)<20)continue;const k=Math.floor(x/1800)+','+Math.floor(z/1800);
       if(!blocos.has(k))blocos.set(k,[]);blocos.get(k).push({x,y,z,e,cor:cores[i%5]});ni++;}
     const mataEncostas=new Group();mataEncostas.name='fortaleza-mata-encostas';g.add(mataEncostas);
     const copaMedia=mergeGeometries([[0,0,0,1],[-.45,-.1,.15,.73],[.38,.18,-.14,.7]].map(([x,y,z,r])=>new IcosahedronGeometry(r,0).scale(1,.85,1).translate(x,y,z))),copaLonge=new IcosahedronGeometry(1,0).scale(1.25,.9,1.1),matCopa=new MeshStandardMaterial({color:0xffffff,roughness:1});
@@ -738,7 +743,11 @@ export function criarCenario({ ag, cena, M, luzes }){
     terr.wtex.offset.y -= dt * .5; tigreTex.offset.y -= dt * .6;
     quedaMeshes.forEach(w => { w.material.uniforms.uT.value += dt; });
   };
+  /* ondulações e lajes do recebimento: depois do corte das trilhas, para nascerem na superfície final */
+  { const alturaCampo = (x, z) => (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + Hplan(x, z);
+    g.add(malhaOndulacoes({ lista: COLINAS, altura: alturaCampo, material: H_TOPO.mat, chao }));
+    g.add(lajesRecebimento({ altura: alturaCampo, chao, livre: (x, z) => emPoli(terraPoli, x, z) && indiceRim.distancia(x, z) > 20 && Math.min(distSeg(TM, x, z), distSeg(TB, x, z), distSeg(TREC, x, z), distSeg(ESTRADA, x, z)) > 22 && !(x > AREA.x0 - 8 && x < AREA.x1 + 8 && z > AREA.z0 - 8 && z < AREA.z1 + 8) && !(ESTAC.poli && emPoli(ESTAC.poli, x, z)) && terr.perto(x, z).d > 16 })); }
   terr.troncos.forEach(([x, z]) => colisores.push({ x0: x - .95, x1: x + .95, z0: z - .95, z1: z + .95 }));          // tronco das araucárias dos capões
   const tickAmb = tick;
-  return { folgaCabo: (x, z) => folgaCabos(x, z, chao + Hplan(x, z)), cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: yPeQ }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + Hplan(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, AXIS }, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: -RF.vale(1300, -2400), chao, planalto: Hplan, planaltoBorda: HplanB, corPlanalto, vale: RF.vale, relevoReal: RF, janela: naJanela, janelas: JANELAS, emendaFora, MID, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, pisoEstrutural,chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };
+  return { folgaCabo: (x, z) => folgaCabos(x, z, chao + Hplan(x, z)), cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: yPeQ }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + Hplan(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, GRAV, AXIS, LAMINAS }, noRio: (x, z) => indiceAgua.distancia(x, z) < 22, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: -RF.vale(1300, -2400), chao, planalto: Hplan, planaltoBorda: HplanB, corPlanalto: (x, z, h) => corComMascara(corPlanalto(x, z, h), x, z), vale: RF.vale, relevoReal: RF, janela: naJanela, janelas: JANELAS, emendaFora, MID, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, pisoEstrutural,chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };
 }

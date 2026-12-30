@@ -2,6 +2,10 @@ import {consome} from '../portal/trabalho.js';
 import { InstancedMesh, MeshStandardMaterial, BufferGeometry, Float32BufferAttribute, CylinderGeometry, IcosahedronGeometry, ConeGeometry, PlaneGeometry, DynamicDrawUsage, Color, Matrix4, Quaternion, Vector3, Euler, TubeGeometry, CatmullRomCurve3, DoubleSide, CanvasTexture, SRGBColorSpace } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { U, qualidade } from "../config.js";
+import { MATA_FORTALEZA } from "../../visual-config.js";
+import { dentroDaMataM } from "../terreno/mascara-fortaleza.js";
+import { PICO_XZ } from "../terreno/pico-jararaca.js";
+import { BORDA_VERTICE } from "../dados/vertice-fortaleza.js";
 import { GLSL_VENTO } from "../vento.js";
 import { dentroPoli, distPoli } from "./base.js";
 
@@ -77,6 +81,28 @@ export function criarArvores(M, base, vento){
   const geometrias = {};
   const chave = () => [base.antigoCfg.lista ? '1950' : '2026', ...(base.antigoCfg.foco || []), ...base.excluir.map(f => {if(!ids.has(f))ids.set(f,++serial);return ids.get(f);})].join(':');
   function aplica(dados){Object.assign(T,dados);todas=Object.values(T).reduce((n,t)=>n+t.n,0);ultC=[1e9,1e9];ultT=0;}
+  /* MATA DO FORTALEZA pela máscara de 10 m: malha fina perto dos lugares visitados, uma copa por clareira no resto do planalto */
+  function* plantaFortaleza(next){
+    const K = MATA_FORTALEZA, C = cen.campo, J = C.janelas; if(!J) return;
+    const v0 = BORDA_VERTICE.reduce((m, p) => p[0] < m[0] ? p : m), focos = [[0, 20], [cen.lancamento.x, 20], PICO_XZ, v0], R2 = (K.pertoM * U) ** 2, cel = K.celulaLongeM * U, n = Math.round(K.celulaLongeM / K.celulaPertoM), fino = cel / n;
+    const perto = (x, z) => focos.some(f => (f[0] - x) ** 2 + (f[1] - z) ** 2 < R2) || base.distTrilha(x, z) < K.pertoEstradaM * U;
+    const M4 = new Matrix4(), Qn = new Quaternion(), V = new Vector3(), S = new Vector3(), E = new Euler(); let passo = 0;
+    const planta = (x, z, a, b, sal, longe) => {
+      if(!base.mataFortaleza(x, z) || !base.livreBase(x, z, 6) || base.tipoEm(x, z) !== "mata") return;
+      const d = dentroDaMataM(x, z), manchas = vn(x / (70 * U / 2.94), z / (70 * U / 2.94), 5); if(hash(a, b, sal) > (longe ? K.chanceLonge * Math.sqrt(FATOR) : K.chancePerto * (.65 + .9 * manchas) * FATOR)) return;
+      const dT = base.distTrilha(x, z); if(dT < 7 * U / 2.94 * 2 || base.naAgua(x, z) || base.excluir.some(f => f(x, z))) return;
+      const r = hash(a, b, sal + 1); let esp = d > 32 ? (r < .22 ? "araucaria" : r < .70 ? "folhosa" : r < .82 ? "medio" : r < .94 ? "podocarpo" : "pequeno") : d > 14 ? (r < .10 ? "araucaria" : r < .36 ? "folhosa" : r < .6 ? "medio" : r < .84 ? "pequeno" : "arbusto") : r < .06 ? "folhosa" : r < .28 ? "medio" : r < .62 ? "pequeno" : "arbusto";
+      if(longe && (esp === "pequeno" || esp === "arbusto")) esp = "medio"; if(dT < 13 * U / 2.94 * 2 && (esp === "araucaria" || esp === "folhosa")) esp = "medio";
+      const e = ESP[esp], H = (e.h[0] + (e.h[1] - e.h[0]) * Math.pow(hash(a, b, sal + 2), .8) * (d > 32 ? 1 : .8)) * U, W = H * e.k * (.9 + .25 * hash(a, b, sal + 3)) * (longe ? 1.35 : 1), tilt = (esp === "araucaria" ? .04 : .14) * (hash(a, b, sal + 4) - .5);
+      E.set(tilt, hash(a, b, sal + 5) * 6.283, tilt * .6); Qn.setFromEuler(E); V.set(x, base.alturaNo(x, z) - .15, z); S.set(W / 1.55, H, W / 1.55); M4.compose(V, Qn, S);
+      const t = next[esp], c = .86 + .28 * hash(a, b, sal + 6), q = hash(a, b, sal + 7) > .9 ? 1.15 : 1; t.m.push(...M4.elements); t.x.push(x); t.z.push(z); t.h.push(H); t.r.push(e.tronco * U); t.c.push(c * q, c, c * .96); t.n++;
+    };
+    for(const [k, [x0, x1, z0, z1]] of J.entries()) for(let j = Math.floor(z0 / cel); j * cel < z1; j++) for(let i = Math.floor(x0 / cel); i * cel < x1; i++){
+      if((passo++ & 255) === 0) yield { fase: "mata-fortaleza" }; const cx = (i + .5) * cel, cz = (j + .5) * cel; if(cx < x0 || cx >= x1 || cz < z0 || cz >= z1) continue;
+      if(perto(cx, cz)){ for(let b = 0; b < n; b++) for(let a = 0; a < n; a++) planta(i * cel + (a + .15 + .7 * hash(i * n + a, j * n + b, 401)) * fino, j * cel + (b + .15 + .7 * hash(i * n + a, j * n + b, 402)) * fino, i * n + a, j * n + b, 410, false); }
+      else for(let s = 0; s < 3; s++){ const x = (i + .1 + .8 * hash(i, j, 420 + s)) * cel, z = (j + .1 + .8 * hash(i, j, 430 + s)) * cel; if(base.mataFortaleza(x, z)){ planta(x, z, i, j, 440, true); break; } }      // três tentativas: capão estreito não some
+    }
+  }
   function* preparar(){
     const id=chave(), pronto=cache.get(id);
     if(pronto){acertos++;aplica(pronto);yield {fase:'floresta-cache'};return;}
@@ -90,6 +116,8 @@ export function criarArvores(M, base, vento){
         if((candidatos++ & 31)===0)yield {fase:'distribuicao-floresta'};
         const r1 = hash(cx, cz, pi + 3), x = (cx + .15 + .7 * hash(cx, cz, 11 + pi)) * celP, z = (cz + .15 + .7 * hash(cx, cz, 23 + pi)) * celP;
         if(x < x0 || x > x1 || z < z0 || z > z1 || !dentroPoli(o.pts, x, z)) continue;
+        if(!o.denso && base.fortaleza(x, z)) continue;                                                    // no Fortaleza planta a máscara, logo abaixo
+        if(base.semArvores(x, z)) continue;                                                              // recebimento e corredor dos cabos: campo aberto
         if(base.tipoEm(x, z) === "turfeira") continue;                                                    // a turfeira tem prioridade: nada de árvore dentro dela
         if(polis.some((q, qi) => qi < pi && !q.baixa === !baixa && x >= q.o.bb[0] && x <= q.o.bb[1] && z >= q.o.bb[2] && z <= q.o.bb[3] && dentroPoli(q.o.pts, x, z))) continue;      // polígonos sobrepostos = UMA mata só (a árvore nasce uma vez)
         let d = distPoli(o.pts, x, z), rinU = rin; polis.forEach((q, qi) => { if(qi !== pi && !q.baixa === !baixa && x >= q.o.bb[0] && x <= q.o.bb[1] && z >= q.o.bb[2] && z <= q.o.bb[3] && dentroPoli(q.o.pts, x, z)){ const dq = distPoli(q.o.pts, x, z); if(dq / base.raioInterno(q.o) > d / rinU){ d = dq; rinU = base.raioInterno(q.o); } } });
@@ -108,6 +136,7 @@ export function criarArvores(M, base, vento){
         const tg = next[esp]; tg.m.push(...M4.elements); tg.x.push(x); tg.z.push(z); tg.h.push(H); tg.r.push(e.tronco * U); const tint = .86 + .28 * hash(cx, cz, 101), seas = hash(cx, cz, 111) > .9 ? 1.15 : 1; tg.c.push(tint * seas, tint, tint * .96); tg.n++;
       }
     }
+    if(!base.antigoCfg.lista) yield* plantaFortaleza(next);
     /* Geometrias reutilizadas: mudar de época não recompila árvores idênticas. */
     for(const k of Object.keys(ESP)){
       yield {fase:'instancias-floresta',especie:k};

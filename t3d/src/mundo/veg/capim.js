@@ -1,6 +1,7 @@
 import { BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, MeshStandardMaterial, InstancedMesh, DynamicDrawUsage, Vector4, DoubleSide, Color, Matrix4, Quaternion, Vector3 } from "three";
 import { U, qualidade } from "../config.js";
 import { GLSL_VENTO } from "../vento.js";
+import { RECEBIMENTO } from "../../visual-config.js";
 import { detalhaSolo } from './detalhe-solo.js';
 
 /* ============================================================================================================
@@ -53,13 +54,14 @@ export function criarCapim(M, base, vento){
   const mesh = new InstancedMesh(geo, mat, CAP); mesh.instanceMatrix.setUsage(DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.setColorAt(0, new Color(1, 1, 1)); mesh.instanceColor.setUsage(DynamicDrawUsage); mesh.renderOrder = 4; cen.grupo.add(mesh);
   const POOL = { arrM: mesh.instanceMatrix.array, arrC: mesh.instanceColor.array };
   /* cores: palha e verde de campo de altitude; banhado mais verde; mata mais escura */
-  const PAL = { campo: [[.50, .55, .20], [.66, .60, .28], [.42, .50, .18], [.72, .66, .36], [.55, .58, .24], [.35, .45, .16]], turfeira: [[.28, .52, .20], [.34, .58, .24], [.40, .56, .22], [.24, .46, .18]], mata: [[.22, .40, .16], [.30, .46, .18], [.26, .36, .14]] };
+  const PAL = { campo: [[.50, .55, .20], [.66, .60, .28], [.42, .50, .18], [.72, .66, .36], [.55, .58, .24], [.35, .45, .16]], nativo: [[.52, .44, .20], [.60, .49, .25], [.44, .42, .17], [.66, .55, .31], [.50, .38, .19], [.38, .39, .15]], turfeira: [[.28, .52, .20], [.34, .58, .24], [.40, .56, .22], [.24, .46, .18]], mata: [[.22, .40, .16], [.30, .46, .18], [.26, .36, .14]] };
   /* altura (u) do chão por grade bilinear de 9×9 nós por bloco */
   function gradeAltura(x0, z0){ const n = 9, g = new Float32Array(n * n), st = CH / (n - 1); for(let j = 0; j < n; j++) for(let i = 0; i < n; i++) g[j * n + i] = base.alturaNo(x0 + i * st, z0 + j * st); return (x, z) => { const fx = (x - x0) / st, fz = (z - z0) / st, i = Math.min(n - 2, Math.max(0, Math.floor(fx))), j = Math.min(n - 2, Math.max(0, Math.floor(fz))), tx = fx - i, tz = fz - j; const a = g[j * n + i], b = g[j * n + i + 1], c = g[(j + 1) * n + i], d = g[(j + 1) * n + i + 1]; return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz; }; }
   const cache = new Map();                                                   // "cx,cz,tier" → { m: Float32Array, c: Float32Array, n }
   const M4 = new Matrix4(), Qn = new Quaternion(), V3 = new Vector3(), Sc = new Vector3(), Yv = new Vector3(0, 1, 0);
   const NIV = [1, .5, .2, .07];                                                        // frações de densidade geradas por bloco (do mais perto ao mais longe)
-  const fDist = (dm) => { const R = RAIO / U; return (dm < 25 ? 1 : Math.pow(.3, (dm - 25) / 40)) * (1 - smooth(R * .88, R, dm)); };   // fração de tufos que sobrevive a `dm` metros do jogador
+  let ultC = [1e9, 1e9];
+  const fDist = (dm) => { const R = RAIO / U; return (dm < 25 ? 1 : Math.pow(.3, (dm - 25) / 40)) * (1 - smooth(R * (ultC && base.fortaleza?.(ultC[0], ultC[1]) ? .5 : .88), R, dm)); };   // fração de tufos que sobrevive a `dm` metros do jogador
   function gera(cx, cz, tier){
     const x0 = cx * CH, z0 = cz * CH, alt = gradeAltura(x0, z0), area = 24 * 24, nTot = Math.min(2600, Math.round(area * 4 * DENS)), nMax = Math.ceil(nTot * NIV[tier]); const out = { m: new Float32Array(nMax * 16), c: new Float32Array(nMax * 3), a: new Float32Array(nMax), rk: new Float32Array(nMax), xz: new Float32Array(nMax * 2), n: 0 };
     const pertoAgua = Z.ZONAS.agua.distAgua(x0 + CH / 2, z0 + CH / 2) < 220;
@@ -67,12 +69,14 @@ export function criarCapim(M, base, vento){
       const x = x0 + hash(cx, cz, k * 2 + 1) * CH, z = z0 + hash(cx, cz, k * 2 + 2) * CH; const tp = base.tipoEm(x, z);
       if(tp === "turfeira" && hash(cx, cz, k + 77777) > .42) continue; if(tp === "mata" && hash(cx, cz, k + 77777) > .32) continue; if(tp === "mataBaixa" && hash(cx, cz, k + 77777) > .55) continue;
       if(!base.livreBase(x, z, 2)) continue;
-      const dT = base.distTrilha(x, z); if(dT < 3.8) continue;
+      const dT = base.distTrilha(x, z); if(dT < 3.8) continue; const fz = base.fortaleza?.(x, z), aberto = fz && base.semArvores(x, z);
+      if(aberto && hash(cx >> 1, cz >> 1, 9) * .5 + hash(Math.floor(x / 14), Math.floor(z / 14), 13) * .5 > .72) continue;                      // falhas de solo exposto
       if(pertoAgua && base.naAgua(x, z)) continue; if(base.excluir.some(f => f(x, z))) continue;
       const r1 = hash(cx, cz, k + 31), r2 = hash(cx, cz, k + 53), r3 = hash(cx, cz, k + 91);
       let altura = (tp === "turfeira" ? .52 : .38 + r1 * .1) * (r2 > .93 ? 1.55 : 1) * (.8 + .4 * r3);       // m (a canela: 30–45 cm; touceiras maiores e raras)
       altura *= .38 + .62 * smooth(3.8, 20, dT);                                                                  // pisoteado perto da trilha
-      const y = alt(x, z), P = PAL[tp === "mataBaixa" ? "mata" : tp] || PAL.campo, c = P[Math.floor(hash(cx, cz, k + 11) * P.length)];
+      if(aberto) altura *= RECEBIMENTO.capimBaixo;
+      const y = alt(x, z), P = fz && tp === "campo" ? PAL.nativo : PAL[tp === "mataBaixa" ? "mata" : tp] || PAL.campo, c = P[Math.floor(hash(cx, cz, k + 11) * P.length)];
       const sh = altura * U * 1.1, sw = U * (1.0 + r3 * .6) * (r2 > .93 ? 1.4 : 1);
       Qn.setFromAxisAngle(Yv, hash(cx, cz, k + 5) * 6.283); V3.set(x, y, z); Sc.set(sw, sh, sw); M4.compose(V3, Qn, Sc); M4.toArray(out.m, out.n * 16);
       const bm = tp === "mata" || tp === "mataBaixa" ? 3 : 1;                                                    // r > 2 marca "dentro da mata" para o vento fraco
@@ -80,7 +84,7 @@ export function criarCapim(M, base, vento){
     }
     return out;
   }
-  let fila = [], ultC = [1e9, 1e9], atual = null, dirty = true, geradosFrame = 0;
+  let fila = [], atual = null, dirty = true, geradosFrame = 0;
   const chaveT = (cx, cz, t) => cx + "," + cz + "," + t;
   function planeja(J){
     const pcx = J.x / CH, pcz = J.z / CH, R = Math.ceil(RAIO / CH) + 1, lista = [];

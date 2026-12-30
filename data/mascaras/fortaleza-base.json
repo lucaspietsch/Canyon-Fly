@@ -1,0 +1,16 @@
+{
+ "nx": 1393,
+ "nz": 1025,
+ "lat0": -29.014291666666665,
+ "lon0": -50.030458333333335,
+ "dlat": 8.333333333333333e-05,
+ "dlon": 8.333333333333333e-05,
+ "classes": [
+  "mata",
+  "campo",
+  "rocha",
+  "solo"
+ ],
+ "formato": "zlib, uint8, linha 0 = norte",
+ "fonte": "ESA WorldCover 2021 v200 (CC BY 4.0) + inclinação do Copernicus GLO-30"
+}

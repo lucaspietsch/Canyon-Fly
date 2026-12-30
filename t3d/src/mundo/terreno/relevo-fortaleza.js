@@ -1,4 +1,5 @@
 import { RELEVO_FORTALEZA as G, RELEVO_FORTALEZA_B64 } from "../dados/relevo-fortaleza.js";
+import { leitoPlanalto } from "./rio-fortaleza.js";
 
 /* ============================================================================================================
    RELEVO REAL DO CÂNION FORTALEZA
@@ -36,7 +37,7 @@ const densa = (pts, passo) => { const o = []; for(let i = 0; i < pts.length - 1;
  * sul, norte: (x, z) → bool (dentro do planalto) · distBorda: (x, z) → u até a linha da borda · rios: [{ pts, deságua? }] na ordem em que a água corre (o principal primeiro)
  * peso: (x, z) → 0–1, quanto do relevo real vale no planalto (0 nas áreas construídas à mão) · pads: [{ x0, x1, z0, z1, margem }] áreas niveladas (deck)
  */
-export function criarRelevoFortaleza({ sul, norte, distBorda, rios, peso, pads = [] }){
+export function criarRelevoFortaleza({ sul, norte, distBorda, rios, peso, pads = [], pico = null, riosTopo = [] }){
   const D = decodifica(), { nx, nz, passo, x0, z0 } = G, N = nx * nz, X = (i) => x0 + i * passo, Z = (j) => z0 + j * passo;
   const P = new Float32Array(N), V = new Float32Array(N), tipo = new Uint8Array(N), dist = new Float32Array(N);       // tipo: 1 sul · 2 norte · 0 vão
   for(let j = 0, k = 0; j < nz; j++) for(let i = 0; i < nx; i++, k++){ const x = X(i), z = Z(j); tipo[k] = sul(x, z) ? 1 : norte(x, z) ? 2 : 0; dist[k] = distBorda(x, z); }
@@ -75,6 +76,9 @@ export function criarRelevoFortaleza({ sul, norte, distBorda, rios, peso, pads =
   /* ---- áreas construídas à mão ---- */
   for(let k = 0; k < N; k++){ P[k] *= peso(X(k % nx), Z((k / nx) | 0), tipo[k]);
     if(dist[k] < 420) V[k] = Math.min(V[k], P[k] - 9); }                                                                              // a borda fica sempre acima do pé da parede
-  const planalto = leitor(P), vale = leitor(V);
-  return { planalto, vale, P, V, tipo, G, rios: R, pads, nivelRio: (n, x, z) => nivelEm(R[n], x, z).h, altM: (h) => ALT_CHAO_M + h / U };
+  /* leito dos rios sobre o planalto: várzea rasa que só desce e termina na cota da borda, sem mudar a altura da queda */
+  for(const L of riosTopo){ const p0 = leitor(P), D = densa(L, 40), h = leitoPlanalto(D.map(q => p0(q[0], q[1])));
+    for(let k = 0; k < N; k++){ if(!tipo[k]) continue; const x = X(k % nx), z = Z((k / nx) | 0); let m = Infinity, c = 0; for(let i = 0; i < D.length; i++){ const d = (D[i][0] - x) ** 2 + (D[i][1] - z) ** 2; if(d < m){ m = d; c = h[i]; } } const d = Math.sqrt(m); if(d < 380) P[k] = c + (P[k] - c) * sst(75, 380, d); } }
+  const chaoP = leitor(P), topo = pico && pico(chaoP), planalto = topo ? (x, z) => chaoP(x, z) + topo.delta(x, z) : chaoP, vale = leitor(V);
+  return { planalto, pico: topo, vale, P, V, tipo, dist, G, rios: R, pads, nivelRio: (n, x, z) => nivelEm(R[n], x, z).h, altM: (h) => ALT_CHAO_M + h / U };
 }

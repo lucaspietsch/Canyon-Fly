@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {semArvores,zonaRecebimento,corredorCabos,perfilOndulacao} from '../src/mundo/terreno/zona-recebimento.js';
+import {criarBase,dentroPoli} from '../src/mundo/veg/base.js';
+import {RECEBIMENTO as K} from '../src/visual-config.js';
+import {PORT} from '../src/portico.js';
+const U=2.94,q=(a,b,c,d)=>[[a,c],[b,c],[b,d],[a,d]],fonte=f=>fs.readFileSync(new URL('../src/'+f,import.meta.url),'utf8');
+test('zona de 250 m em volta do deck e corredor inteiro dos cabos',()=>{assert.equal(K.semArvoresM,250);for(let a=0;a<6.3;a+=.1){const p=r=>[K.centro[0]+Math.cos(a)*r*U,K.centro[1]+Math.sin(a)*r*U];assert.ok(zonaRecebimento(...p(249)));assert.ok(!zonaRecebimento(...p(251)));}for(let x=PORT.x;x<=PORT.lanca;x+=20)for(const z of [-K.corredorM*U+1,0,Math.max(...PORT.zs)+K.corredorM*U-1])assert.ok(corredorCabos(x,z)&&semArvores(x,z));assert.ok(!semArvores(1500,400));});
+test('regra de distribuição: mata desenhada sobre a zona vira campo, em qualquer época',()=>{const mundo={cen:{trilhas:{TM:[],TB:[],TREC:[]},campo:{terraPoli:q(-4000,4000,-4000,4000),emPoli:dentroPoli},estac:{},chaoNivel:0,relevo:()=>0,agua:()=>({dentro:false})},fauna:{zonas:{emCerca:()=>false}},kml:{S:{poligonos:[{nome:'m',tipo:'mata',pts:q(-3000,3000,-3000,3000)}]}}},b=criarBase(mundo);assert.equal(b.tipoEm(100,100),'campo');assert.equal(b.tipoEm(1500,20),'campo');assert.equal(b.tipoEm(-1500,1500),'mata');assert.equal(b.fatorMata(0,0),0);});
+test('árvores, colisão, impostores e piso escuro usam a mesma regra',()=>{const a=fonte('mundo/veg/arvores.js');assert.ok(a.indexOf('base.semArvores(x, z)')>0&&a.indexOf('base.semArvores(x, z)')<a.indexOf('tg.m.push'));assert.match(fonte('mundo/veg/samambaias.js'),/base\.semArvores\?\.\(x, z\)\) return 0/);});
+test('ondulações sem quina: chegam ao campo com altura e inclinação zero',()=>{const L=[[0,0,100,10,60]];assert.equal(perfilOndulacao(L,0,0),7.5);let ant=0;for(let x=-101;x<=0;x++){const h=perfilOndulacao(L,x,0);assert.ok(h-ant>=0&&h-ant<.13);ant=h;}assert.ok(perfilOndulacao(L,-97,0)<.05);});
