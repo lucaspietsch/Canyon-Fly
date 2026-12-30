@@ -7,7 +7,7 @@ class Alvo {
 }
 export class El extends Alvo {
  constructor(tag='div'){super();this.tagName=tag.toUpperCase();this.children=[];this.dataset={};this.attrs={};this.texto='';this.parentNode=null;
-  let css='';this.style={setProperty(){},get cssText(){return css;},set cssText(v){css=v;for(const p of v.split(';')){const i=p.indexOf(':');if(i>0)this[p.slice(0,i).trim().replace(/-(\w)/g,(_,c)=>c.toUpperCase())]=p.slice(i+1).trim();}}};
+  let css='';this.style={setProperty(){},getPropertyValue:()=>'',getPropertyPriority:()=>'',removeProperty(){},get cssText(){return css;},set cssText(v){css=v;for(const p of v.split(';')){const i=p.indexOf(':');if(i>0)this[p.slice(0,i).trim().replace(/-(\w)/g,(_,c)=>c.toUpperCase())]=p.slice(i+1).trim();}}};
   const c=new Set();this.classList={add:(...n)=>n.forEach(k=>c.add(k)),remove:(...n)=>n.forEach(k=>c.delete(k)),toggle:(k,v)=>(v??!c.has(k))?c.add(k):c.delete(k),contains:k=>c.has(k)};}
  append(...l){for(let f of l){if(typeof f==='string'){const n=new El('#text');n.texto=f;f=n;}f.remove?.();f.parentNode=this;this.children.push(f);}} appendChild(f){this.append(f);return f;} add(f){this.append(f);}
  remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(f=>f!==this);this.parentNode=null;}

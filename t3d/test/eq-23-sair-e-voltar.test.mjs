@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Group,Vector3,PerspectiveCamera} from 'three';
+import {Group,Vector3,PerspectiveCamera,Mesh,BoxGeometry} from 'three';
 import {instalaDom,El,envia,toca} from './helpers/dom-minimo.mjs';
 import {criarAndar} from '../src/andar.js';
 import {criarEstadoAudioPit} from '../src/audio/pit-estado.js';
@@ -12,7 +12,7 @@ function jogo(t,{toque=false,opts={inicioDireto:true},editor=null,hotspots=[]}={
  const D=instalaDom();D.win.CANYONFLY_MODO=toque?'toque':'teclado';
  // o jogo agenda avisos por tempo: aqui eles não rodam
  t.mock.timers.enable({apis:['setTimeout','setInterval']});t.after(()=>{t.mock.timers.reset();D.desfaz();});
- const log=[],mundo={cen:{grupo:new Group()},partidas:0,preparando:false,hudPausado:false,personagens:{ativo:'mary'},poderes:{pit:{voando:()=>false,mobilidade:{limpa(){}}},krig:{voando:()=>false},carlao:{cancela(){},pose(){}}},transformacao:{ativa:()=>false,S:{}},liga(){this.partidas++;},desliga(){log.push('mundo.desliga');},tecla:()=>false,autosave:{salva:()=>log.push('salvou')},viagem:{fechaMenu(){}}};
+ const log=[],mundo={cen:{grupo:new Group()},partidas:0,preparando:false,hudPausado:false,personagens:{ativo:'mary'},poderes:{gauderio:{forma:()=>'',montado:()=>false},pit:{voando:()=>false,S:{},vooPoderes:{S:{}},mobilidade:{limpa(){},turbo:()=>false}},krig:{voando:()=>false},carlao:{cancela(){},pose(){}}},transformacao:{ativa:()=>false,S:{}},liga(){this.partidas++;},desliga(){log.push('mundo.desliga');},tecla:()=>false,autosave:{salva:()=>log.push('salvou')},viagem:{fechaMenu(){}}};
  const spawn={x:0,z:0,yaw:0},AV=boneco();
  const H={mundo,editor,cen:{spawn,spawnLan:null,colisores:[],hotspots,paredes:[],lona:{},climas:{ciclo:{nome:'Ciclo'}},climaAtual:()=>'ciclo',proximoClima(){},chao:()=>0,dentro:()=>false,tick(){}},trolleyModo:on=>log.push('real:'+on)};
  const ctl={enabled:true,target:new Vector3()},cam=new PerspectiveCamera();
@@ -87,4 +87,20 @@ test('Esc com fala de missão ou com a janela de Música aberta não abre o ☰ 
  D.tecla('Escape');assert.ok(limpo());mundo.missoes.S.painel=null;
  const m=new El();m.dataset.musicDialog='';D.raiz.append(m);D.tecla('Escape');assert.ok(limpo());m.remove();
  D.tecla('Escape');assert.ok(!limpo(),'sem nada aberto, o Esc continua abrindo o menu');assert.equal(A.ativo(),true);
+});
+for(const [caso,o,poe,texto] of [
+ ['no chão',{},()=>{},'[E ou Enter] Abrir a porta'],['perto de um chefão',{},M=>{M.lendas.chefes.atual={};},'[Enter] Abrir a porta'],
+ ['voando alto',{},M=>{M.transformacao.S.alt=300;},'[Enter] Abrir a porta'],['no celular',{toque:true},M=>{M.lendas.chefes.atual={};},'Abrir a porta']])
+ test('A dica de portas e moradores diz as teclas que interagem: '+caso,t=>{
+  globalThis.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});globalThis.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};globalThis.getComputedStyle=()=>({getPropertyValue:()=>''});t.after(()=>{delete globalThis.getComputedStyle;delete globalThis.matchMedia;delete globalThis.ResizeObserver;});
+  const X=jogo(t,{...o,hotspots:[{id:'porta',x:321,z:-654,r:9,rotulo:()=>'Abrir a porta'}]});X.mundo.poderes.liberado=()=>true;X.mundo.lendas={chefes:{atual:null}};poe(X.mundo);X.A.tick(.016);
+  assert.equal(X.D.raiz.todos.find(e=>/Abrir a porta$/.test(e.texto))?.texto,texto);
+ });
+test('No modo construir o E pega e solta a peça, e a dica diz isso',t=>{
+ const peca=new Mesh(new BoxGeometry(2,2,2));peca.position.set(321,1,-652);
+ const r={id:'cone',nome:'Cone',obj:peca},editor={ativo:()=>false,editar(){},registros:()=>[r],catalogo:()=>[],guardaHist(){},refresca(){},salvaLocal(){}},X=jogo(t,{editor}),cena=new Group();
+ X.H.cen.grupo=new Group();cena.add(X.H.cen.grupo);const dica=()=>X.D.raiz.todos.find(e=>/(Pegar|Soltar) Cone$/.test(e.texto)&&e.style.display==='block')?.texto;
+ X.D.tecla('KeyB');X.A.tick(.3);X.A.tick(.016);assert.equal(dica(),'[E ou Enter] Pegar Cone');
+ X.D.tecla('KeyE');X.A.tick(.016);assert.equal(dica(),'[E ou Enter] Soltar Cone');X.D.tecla('KeyE');X.A.tick(.3);X.A.tick(.016);assert.equal(dica(),'[E ou Enter] Pegar Cone');
+ X.mundo.poderes.liberado=()=>true;X.mundo.lendas={chefes:{atual:{}}};X.A.tick(.016);assert.equal(dica(),'[Enter] Pegar Cone','no chefão o E é do poder');
 });

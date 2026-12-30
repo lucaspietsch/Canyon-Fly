@@ -8,6 +8,7 @@ import {ligaBotaoToque} from './mobile-input.js';
 import {CSS_MOBILE_NEON,CSS_HUD_EDITOR,CSS_PILOTAGEM,CSS_NANO,decoraAcaoMobile,decoraControleMobile,pulsaBotao} from './mobile-visual.js';
 import {criarColisaoVoo} from './mundo/poderes/pit-colisao.js';
 import {U} from './mundo/config.js';
+import {teclasInteracao} from './teclado-combate.js';
 import {apoiaPes} from './mundo/superficie.js';
 import {PIT_MOBILIDADE} from './mundo/poderes/pit-mobilidade.js';
 import {criarAjustesJogador} from './ajustes-jogador.js';
@@ -557,8 +558,8 @@ export function criarAndar(c){
     for(const p of todos()){ const d = Math.hypot(W.x - p.x, W.z - p.z); if(d < p.r && d < md){ md = d; melhor = p; } }
     atual = melhor;
     if(!dica) return;
-    if(B.on && (B.carga || B.perto)){ dica.style.display = "block"; dica.textContent = (toque ? "" : "[Enter] ") + (B.carga ? "Soltar " + (B.carga.nome || B.carga.id) : "Pegar " + (B.perto.nome || B.perto.id)); if(btnInter) btnInter.style.borderColor = "#e0883a"; return; }
-    if(melhor){ dica.style.display = "block"; dica.textContent = (toque ? "" : "[Enter] ") + melhor.rotulo(); if(btnInter) btnInter.style.borderColor = "#e0883a"; }
+    if(B.on && (B.carga || B.perto)){ dica.style.display = "block"; dica.textContent = (toque ? "" : teclasInteracao(H.mundo)) + (B.carga ? "Soltar " + (B.carga.nome || B.carga.id) : "Pegar " + (B.perto.nome || B.perto.id)); if(btnInter) btnInter.style.borderColor = "#e0883a"; return; }
+    if(melhor){ dica.style.display = "block"; dica.textContent = (toque ? "" : teclasInteracao(H.mundo)) + melhor.rotulo(); if(btnInter) btnInter.style.borderColor = "#e0883a"; }
     else { dica.style.display = "none"; if(btnInter) btnInter.style.borderColor = "#8a9a3b"; }
   }
 
