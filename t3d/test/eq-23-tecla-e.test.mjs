@@ -89,7 +89,7 @@ test('A dica das missões diz as teclas que interagem de verdade; no celular nã
 test('Os avisos da ação da lenda citam o Enter no computador; no celular não mudam',async()=>{
  // as duas expressões de verdade, recortadas das fontes
  const le=async(arq,ini,fim)=>{const s=await readFile(new URL('../src/mundo/lendas/'+arq,import.meta.url),'utf8'),i=s.indexOf(ini)+ini.length;assert.ok(i>=ini.length);return s.slice(i,s.indexOf(fim,i));};
- const foco=new Function('M','id','return '+(await le('missoes.js',"X.dica(",");\n   await X.esperaCond(()=>!L.chefes.atual)"))),solta=new Function('M','L','return '+(await le('index.js','olharHud.textContent=',';olharHud.style')));
+ const foco=new Function('M','id','return '+('id'+await le('missoes.js',"X.dica(id",");\n   await X.esperaCond(()=>!L.chefes.atual)"))),solta=new Function('M','L','return '+(await le('index.js','olharHud.textContent=',';olharHud.style')));
  const pc={ctx:{toque:false}},cel={ctx:{toque:true}},L={agarrado:2};
  assert.equal(foco(pc,'boitata'),'Apague os focos com [E ou Enter]. O banhado é seguro.');assert.equal(foco(cel,'boitata'),'Apague os focos com [E]. O banhado é seguro.');
  assert.equal(solta(pc,L),'Use E, Enter ou Ação para se soltar!');assert.equal(solta(cel,L),'Use E ou Ação para se soltar!');
