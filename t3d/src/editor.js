@@ -238,6 +238,7 @@ export function criarEditor({ cam, ctl, renderer, el, cena, H, render }){
      painéis que nascem depois. A soltura (keyup) passa, para ninguém ficar com uma tecla presa. */
   function aoTecla(e){
     if(!ativo) return; e.stopImmediatePropagation();
+    if((e.key === "Enter" || e.key === " ") && !ui?.contains(e.target)) e.preventDefault();      // o botão que ficou focado atrás do editor ("Voltar ao jogo") não é clicado
     if(e.type !== "keydown" || modal || e.target.tagName === "TEXTAREA") return;
     const k = e.key;
     if(k === "ArrowLeft"){ mover(-1, 0); e.preventDefault(); } else if(k === "ArrowRight"){ mover(1, 0); e.preventDefault(); } else if(k === "ArrowUp"){ mover(0, 1); e.preventDefault(); } else if(k === "ArrowDown"){ mover(0, -1); e.preventDefault(); }
