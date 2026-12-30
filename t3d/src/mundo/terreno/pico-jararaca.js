@@ -33,9 +33,15 @@ export function rochaNoPico(x, z, dBorda){
   return t * t * (3 - 2 * t) * Math.min(1, k * 3);
 }
 
+/** bloco irregular de basalto, achatado em cima e embaixo */
+export function geoPedra(){
+  const geo = new IcosahedronGeometry(1, 1), p = geo.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .82 + .36 * hashCampo(Math.round(x * 40), Math.round(z * 40), Math.round(y * 40)); p.setXYZ(i, x * k, Math.max(-.6, Math.min(.55, y * k)), z * k); } geo.computeVertexNormals();
+  return geo;
+}
+
 /** afloramentos de basalto no cume e ao longo da beira: uma malha instanciada só */
 export function pedrasDoPico({ altura, naTerra, distBorda, chao }){
-  const geo = new IcosahedronGeometry(1, 1), p = geo.attributes.position; for(let i = 0; i < p.count; i++){ const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = .82 + .36 * hashCampo(Math.round(x * 40), Math.round(z * 40), Math.round(y * 40)); p.setXYZ(i, x * k, Math.max(-.6, Math.min(.55, y * k)), z * k); } geo.computeVertexNormals();
+  const geo = geoPedra();
   const L = [], R = K.rochaM * U; for(let i = 0; L.length < K.pedras && i < K.pedras * 40; i++){
     const a = hashCampo(i, 1, 221) * 6.283, r = Math.sqrt(hashCampo(i, 2, 221)) * R, x = PICO_XZ[0] + Math.cos(a) * r, z = PICO_XZ[1] + Math.sin(a) * r; if(!naTerra(x, z)) continue;
     const d = distBorda(x, z); if(d < 5 || hashCampo(i, 3, 221) > (d < 16 * U ? 1 : r < 16 * U ? .8 : .12)) continue; L.push([x, z, d]); }

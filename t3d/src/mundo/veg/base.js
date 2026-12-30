@@ -1,4 +1,5 @@
 import {capoesBorda} from './capoes-borda.js';
+import {semArvores} from '../terreno/zona-recebimento.js';
 import {capoesPlanalto} from '../terreno/planalto-vertice.js';
 import { U } from "../config.js";
 
@@ -42,7 +43,7 @@ export function criarBase(M){
   }
   const noPoli = (L, x, z) => { for(let i = 0; i < L.length; i++){ const o = L[i], b = o.bb; if(x < b[0] || x > b[1] || z < b[2] || z > b[3]) continue; if(dentroPoli(o.pts, x, z)) return o; } return null; };
   /* tipo do ponto: "turfeira" | "mata" | "mataBaixa" | "campo" */
-  function tipoEm(x, z){ if(noPoli(A.turfeira, x, z)) return "turfeira"; if(noPoli(A.mata, x, z)) return "mata"; if(noPoli(A.mataBaixa, x, z)) return "mataBaixa"; return "campo"; }
+  function tipoEm(x, z){ if(noPoli(A.turfeira, x, z)) return "turfeira"; if(semArvores(x, z)) return "campo"; if(noPoli(A.mata, x, z)) return "mata"; if(noPoli(A.mataBaixa, x, z)) return "mataBaixa"; return "campo"; }
   const fatorMata = (x, z) => { const t = tipoEm(x, z); return t === "mata" ? 1 : t === "mataBaixa" ? .55 : 0; };
   /* construído (cercado, estacionamento, casinha), água corrente e fora do platô: sem vegetação */
   const E0 = cen.estac;
@@ -53,5 +54,6 @@ export function criarBase(M){
   function raioInterno(o){ if(o.rin) return o.rin; let m = 0; const [x0, x1, z0, z1] = o.bb; for(let k = 0; k < 600; k++){ const x = x0 + Math.random() * (x1 - x0), z = z0 + Math.random() * (z1 - z0); if(dentroPoli(o.pts, x, z)) m = Math.max(m, distPoli(o.pts, x, z)); } return (o.rin = Math.max(60, m * .85)); }
   const excluir = [];                                                              // funções (x,z)→bool registradas por outros sistemas (poças, passarelas...)
   carrega();
-  return { excluir, A, antigoCfg, carrega, tipoEm, fatorMata, distTrilha, addSeg, livreBase, naAgua, alturaNo, noPoli, raioInterno, U };
+  const fortaleza = (x, z) => !!cen.campo.janela?.(x, z);                          // área do Cânion Fortaleza
+  return { fortaleza, semArvores, excluir, A, antigoCfg, carrega, tipoEm, fatorMata, distTrilha, addSeg, livreBase, naAgua, alturaNo, noPoli, raioInterno, U };
 }

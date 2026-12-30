@@ -90,6 +90,7 @@ export function criarArvores(M, base, vento){
         if((candidatos++ & 31)===0)yield {fase:'distribuicao-floresta'};
         const r1 = hash(cx, cz, pi + 3), x = (cx + .15 + .7 * hash(cx, cz, 11 + pi)) * celP, z = (cz + .15 + .7 * hash(cx, cz, 23 + pi)) * celP;
         if(x < x0 || x > x1 || z < z0 || z > z1 || !dentroPoli(o.pts, x, z)) continue;
+        if(base.semArvores(x, z)) continue;                                                              // recebimento e corredor dos cabos: campo aberto
         if(base.tipoEm(x, z) === "turfeira") continue;                                                    // a turfeira tem prioridade: nada de árvore dentro dela
         if(polis.some((q, qi) => qi < pi && !q.baixa === !baixa && x >= q.o.bb[0] && x <= q.o.bb[1] && z >= q.o.bb[2] && z <= q.o.bb[3] && dentroPoli(q.o.pts, x, z))) continue;      // polígonos sobrepostos = UMA mata só (a árvore nasce uma vez)
         let d = distPoli(o.pts, x, z), rinU = rin; polis.forEach((q, qi) => { if(qi !== pi && !q.baixa === !baixa && x >= q.o.bb[0] && x <= q.o.bb[1] && z >= q.o.bb[2] && z <= q.o.bb[3] && dentroPoli(q.o.pts, x, z)){ const dq = distPoli(q.o.pts, x, z); if(dq / base.raioInterno(q.o) > d / rinU){ d = dq; rinU = base.raioInterno(q.o); } } });

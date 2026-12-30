@@ -5,6 +5,8 @@ import { m, NIVEL, canvasTex, texPlacaHD, placaLegivel, rng, mat, caixa, coluna,
 import { criarPlataforma, guardaCorpo, DECK } from "./plataforma.js";
 import { criarCasinha, CASA } from "./casinha.js";
 import { criarPico, rochaNoPico, pedrasDoPico } from "./mundo/terreno/pico-jararaca.js";
+import { perfilOndulacao, malhaOndulacoes, lajesRecebimento } from "./mundo/terreno/zona-recebimento.js";
+import { pintaCampo } from "./mundo/terreno/campo-material.js";
 import { criarPortico, PORT, folgaCabos, DY_LANCA, ALT_LANCAMENTO_M } from "./portico.js";
 import { criarRelevoFortaleza } from "./mundo/terreno/relevo-fortaleza.js";
 import { malhaPlanalto } from "./mundo/terreno/malha-planalto.js";
@@ -226,7 +228,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const H_TOPO = {};
   {
     const topo = texCampoAlt(); topo.repeat.set(1 / 9, 1 / 9);
-    H_TOPO.mat = Object.assign(new MeshStandardMaterial({ map: topo, roughness: 1 }), { userData: { terreno: "solo" } });                 // a malha do topo (com o relevo real) nasce logo abaixo, quando o relevo do Fortaleza está pronto
+    H_TOPO.mat = pintaCampo(new MeshStandardMaterial({ map: topo, roughness: 1 }));                 // a malha do topo (com o relevo real) nasce logo abaixo, quando o relevo do Fortaleza está pronto
     /* friso de rocha ao longo do lábio (faixa vertical voltada para o vão); sgn = lado do vão em relação ao sentido do contorno */
     const rochaLabio = new MeshStandardMaterial({ map: texRochaAzul([1, 1]), color: 0xd8dde2, roughness: .95, side: DoubleSide });
     const dentroDe = (ply, x, z) => { let c = false; for(let i = 0, j = ply.length - 1; i < ply.length; j = i++){ const [xi, zi] = ply[i], [xj, zj] = ply[j]; if((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
@@ -328,14 +330,13 @@ export function criarCenario({ ag, cena, M, luzes }){
   const COLINAS = [];
   /* pico de rocha do outro lado e colinas de capim dourado do nosso lado do cercado */
   { 
-    const seco = new MeshStandardMaterial({ map: texCampoAlt(), color: 0xe4dca8, roughness: 1 }); seco.userData.terreno = "solo";
     /* máscara de atenuação em volta do Recebimento: as elevações perto dele ficam 60 % mais baixas, caindo suavemente para 30 % a 900 u e a 0 % a 1500 u (vista do cânion aberta, sem editar monte por monte) */
     const sS = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
     const reducao = (x, z) => { const d = Math.hypot(x - 30, z - 18); return d <= 900 ? .6 - .3 * sS(d / 900) : .3 * (1 - sS((d - 900) / 700)); };
     COLINAS.push(...[[-60, -150, 190, 38, 70], [-230, 560, 140, 28, 50], [-330, 60, 150, 32, 55], [90, -260, 280, 60, 120], [-470, 830, 170, 40, 70], [150, -140, 150, 30, 55]].map(([x, z, rx, ry, rz]) => [x, z, rx*1.15, ry * .45 * (1 - reducao(x, z)), rz*1.15]));
-    COLINAS.forEach(([x, z, rx, ry, rz]) => { const h = new Mesh(new SphereGeometry(1, 64, 28), seco); h.userData.pisoCaminhavel=true; h.scale.set(rx, ry, rz); h.position.set(x, chao - ry * .25, z); g.add(h); }); }
-  /* altura do relevo das colinas (a mesma superfície do desenho: elipsoide enterrado 25 %): vale para o Pit, a câmera, as trilhas, as árvores, os NPCs e os animais */
-  const colinaAltura = (x, z) => { let h = 0; for(let i = 0; i < COLINAS.length; i++){ const [cx, cz, rx, ry, rz] = COLINAS[i], dx = (x - cx) / rx, dz = (z - cz) / rz, s2 = dx * dx + dz * dz; if(s2 < 1){ const v = ry * (Math.sqrt(1 - s2) - .25); if(v > h) h = v; } } return h; };
+  }
+  /* altura do relevo das colinas (a mesma superfície do desenho, malhaOndulacoes): vale para o Pit, a câmera, as trilhas, as árvores, os NPCs e os animais */
+  const colinaAltura = (x, z) => perfilOndulacao(COLINAS, x, z);
 
   /* ---- vale do lado do vão (desce e sobe antes da borda), riacho, cachoeira de 3 quedas (30 m · 60 m · 400 m), araucárias em capões ---- */
   const ARROIO = PARQUE_REAL.arroioGraxaim.map(q => q.slice());                                                  // arroio do Graxaim (KML)
@@ -343,6 +344,7 @@ export function criarCenario({ ag, cena, M, luzes }){
   const TREC_AUX = () => PARQUE_REAL.trilhaRecebimento.slice(3).map(q => q.slice());
   const cruzamentos = []; [TM, TB, TREC_AUX()].forEach(L => { for(let i = 0; i < L.length - 1; i++){ const A = L[i], B = L[i + 1], Ln = Math.hypot(B[0] - A[0], B[1] - A[1]); for(let d = 0; d < Ln; d += 6){ const x = A[0] + (B[0] - A[0]) * d / Ln, z = A[1] + (B[1] - A[1]) * d / Ln; let md = 1e9; for(let k = 0; k < ARROIO.length - 1; k++){ const a0 = ARROIO[k], b0 = ARROIO[k + 1], dx = b0[0] - a0[0], dz = b0[1] - a0[1], l2 = dx * dx + dz * dz || 1; let u = ((x - a0[0]) * dx + (z - a0[1]) * dz) / l2; u = Math.max(0, Math.min(1, u)); md = Math.min(md, Math.hypot(x - a0[0] - dx * u, z - a0[1] - dz * u)); } if(md < 14) cruzamentos.push([x, z]); } } });
   const terr = criarTerreno({ g, chao, borda: BORDA, caminho: ARROIO, texCampo: texCampoAlt, texRocha: () => texRochaAzul([1, 1]), texAgua: texAguaCorrente, evitar: cruzamentos });
+  pintaCampo(terr.malha.material);
   terr.setExtra((x, z) => colinaAltura(x, z) + Hplan(x, z));
   const ZQ = terr.zq;                                                                                  // a queda fica onde o arroio chega ao lábio (x = BORDA)
   const aguaTex = texAgua(); aguaTex.wrapS = aguaTex.wrapT = RepeatWrapping;
@@ -740,6 +742,10 @@ export function criarCenario({ ag, cena, M, luzes }){
     terr.wtex.offset.y -= dt * .5; tigreTex.offset.y -= dt * .6;
     quedaMeshes.forEach(w => { w.material.uniforms.uT.value += dt; });
   };
+  /* ondulações e lajes do recebimento: depois do corte das trilhas, para nascerem na superfície final */
+  { const alturaCampo = (x, z) => (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + Hplan(x, z);
+    g.add(malhaOndulacoes({ lista: COLINAS, altura: alturaCampo, material: H_TOPO.mat, chao }));
+    g.add(lajesRecebimento({ altura: alturaCampo, chao, livre: (x, z) => emPoli(terraPoli, x, z) && indiceRim.distancia(x, z) > 20 && Math.min(distSeg(TM, x, z), distSeg(TB, x, z), distSeg(TREC, x, z), distSeg(ESTRADA, x, z)) > 22 && !(x > AREA.x0 - 8 && x < AREA.x1 + 8 && z > AREA.z0 - 8 && z < AREA.z1 + 8) && !(ESTAC.poli && emPoli(ESTAC.poli, x, z)) && terr.perto(x, z).d > 16 })); }
   terr.troncos.forEach(([x, z]) => colisores.push({ x0: x - .95, x1: x + .95, z0: z - .95, z1: z + .95 }));          // tronco das araucárias dos capões
   const tickAmb = tick;
   return { folgaCabo: (x, z) => folgaCabos(x, z, chao + Hplan(x, z)), cascata: { x: XR, z: ZQ, quedas: QUEDAS, MID, chao, quedaMeshes, yBase: yPeQ }, paredao: rochaM, extraChao: EXTRA, ceuMatTex, nevoas, ouveClima, clima: climaTudo, lumUniformes: quedaMeshes.map(w => w.material.uniforms.uLum), trilhas: { TM, TB, TREC }, estac: ESTAC, colinas: COLINAS, relevo: (x, z) => chao + (x > TERR.x0 ? terr.altura(x, z) : 0) + colinaAltura(x, z) + Hplan(x, z) + (EXTRA.rel ? EXTRA.rel(x, z) : 0), colinaAltura, agua: (x, z) => terr.agua(x, z), pocos: terr.pocos, rios: { ARROIO, TIGRE, FORT, AXIS }, campo: { terraPoli, NORTE_POLI, NORTE_RIM, BORDA_PTS, emPoli, BORDA, fundoH: -RF.vale(1300, -2400), chao, planalto: Hplan, planaltoBorda: HplanB, corPlanalto, vale: RF.vale, relevoReal: RF, janela: naJanela, janelas: JANELAS, emendaFora, MID, norte: NORTE_POLI, norteRim: NORTE_RIM }, cabo7Meio: port.cabo7Meio, registraPeca, terreno: terr, tf, sincroniza, ceu, proximoClima, climaAtual: () => climaAtual, climas: CLIMAS, grupo: g, pecas, colisores, hotspots, tick, pisoEstrutural,chao: chaoY, dentro: dentroCasa, paredes: casa.paredes, limites: casa.limites, casa, lona: lonaG, spawn, spawnLan: { x: PORT.lanca + 12, z: 26, yaw: -Math.PI / 2 }, lancamento, ceu, area: AREA, deck: DECK, chaoNivel: chao };

@@ -193,6 +193,16 @@ export const PICO_JARARACA = {
   rochaM: 62, pedras: 130               // raio da rocha exposta e número de afloramentos
 };
 
+/* ---------------- RECEBIMENTO DA TIROLESA: campo aberto, sem árvores ---------------- */
+export const RECEBIMENTO = {
+  centro: [0, 20.6],                   // deck de chegada (u)
+  semArvoresM: 250,                    // raio sem nenhuma árvore
+  corredorM: 60,                       // folga sem árvores para cada lado dos cabos, em todo o planalto
+  soloExposto: 1, lajes: 110,          // força das manchas de solo e rocha; número de lajes soltas
+  corPalha: [.27, .19, .10], corOliva: [.19, .175, .08],        // capim nativo (linear)
+  capimBaixo: .7                       // altura do capim em volta do recebimento (1 = campo normal)
+};
+
 /* ---------------- ESTRADA DE TERRA E CASCALHO ---------------- */
 export const ESTRADA_TERRA = {
   terra: "#9a6246", umida: "92,52,36", seca: "196,150,116", trilho: "176,122,92", capim: "104,116,54",      // cores do chão batido (r,g,b) e do capim ralo do meio

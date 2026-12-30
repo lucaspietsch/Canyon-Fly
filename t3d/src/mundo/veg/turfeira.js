@@ -88,10 +88,10 @@ export function criarTurfeira(M, base, vento){
     if(!idx.length) return; const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("aAlfa", new Float32BufferAttribute(al, 1)); g.setIndex(idx); g.computeVertexNormals();
     const m = p.mask, tex = new DataTexture(m.data, m.nx, m.nz, RGBAFormat, UnsignedByteType); tex.magFilter = tex.minFilter = LinearFilter; tex.needsUpdate = true; p.tex = tex;
     const mat = new MeshStandardMaterial({ color: 0xffffff, roughness: .6, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U_); sh.uniforms.uMapa = { value: tex }; sh.uniforms.uBB = { value: new Vector4(m.x0, m.z0, m.nx * m.cell, m.nz * m.cell) };
+    mat.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U_); sh.uniforms.uMapa = { value: tex }; sh.uniforms.uLonge = { value: base.fortaleza(p.bb[0], p.bb[2]) ? 1 : 0 }; sh.uniforms.uBB = { value: new Vector4(m.x0, m.z0, m.nx * m.cell, m.nz * m.cell) };
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aAlfa; varying float vAlfa; varying vec3 vWP;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vAlfa = aAlfa; vWP = (modelMatrix * vec4(position, 1.0)).xyz;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-        varying float vAlfa; varying vec3 vWP; uniform sampler2D uMapa, uRuido; uniform vec4 uBB; uniform float uTempo, uWet, uLuz, uNevoa; uniform vec3 uSky;
+        varying float vAlfa; varying vec3 vWP; uniform sampler2D uMapa, uRuido; uniform vec4 uBB; uniform float uLonge; uniform float uTempo, uWet, uLuz, uNevoa; uniform vec3 uSky;
         float pocaV = 0.0; float umidoV = 0.0;
         float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
@@ -115,6 +115,9 @@ export function criarTurfeira(M, base, vento){
           cor *= mix(1.0, 0.72 + 0.55 * (ros * 0.65 + ros2 * 0.35), detalhe);
           cor = mix(cor, cor * 1.15 + vec3(0.04, 0.02, 0.0), (id - 0.5) * 0.3 * detalhe);
           cor *= mix(1.0, 0.8, uWet);
+          float longe = smoothstep(45.0, 420.0, dist) * uLonge;                                  // visto do alto o banhado do Fortaleza é um tom só, úmido, sem mosaico salmão
+          cor = mix(cor, mix(vec3(0.19, 0.20, 0.095), vec3(0.26, 0.21, 0.12), smoothstep(0.35, 0.65, mosaic)), longe * 0.88);
+          poca *= 1.0 - 0.7 * longe;
           vec3 cha = vec3(0.075, 0.045, 0.028);
           vec3 vv = normalize(cameraPosition - vWP); float fr = pow(1.0 - clamp(vv.y, 0.0, 1.0), 3.0);
           vec3 agua = mix(cha, uSky * 0.8, 0.16 + 0.42 * fr);
@@ -125,7 +128,7 @@ export function criarTurfeira(M, base, vento){
         }`)
         .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(0.62, 0.38, umidoV * (0.5 + uWet)), 0.05, pocaV);")
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize(normal + vec3(sin(vWP.x * 1.7 + uTempo * 1.3) + sin(vWP.z * 2.3 - uTempo), 0.0, cos(vWP.x * 1.1 - uTempo * 0.9) + sin(vWP.z * 1.9 + uTempo * 1.1)) * 0.012 * pocaV);"); };
-    mat.customProgramCacheKey = () => "turfeira-v1";
+    mat.customProgramCacheKey = () => "turfeira-v2";
     const mesh = new Mesh(g, mat); mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.receiveShadow = false; grupo.add(mesh); p.mesh = mesh;
   }
 

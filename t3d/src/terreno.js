@@ -122,7 +122,7 @@ export function criarTerreno({ g, chao, borda, caminho, texCampo, texRocha, texA
   };
 
   const aplana = (L, larg0) => { planas.push({ L, hw: larg0 / 2 }); atualizaMalha(); };
-  return { zq, altura, alturaTotal, agua, pocos, perto, aplana, setExtra: (f) => { extra = f; }, troncos, base, caminho: P, fundoEm, trilha, capoes, rio, wtex, borda, zq };
+  return { malha: terreno, zq, altura, alturaTotal, agua, pocos, perto, aplana, setExtra: (f) => { extra = f; }, troncos, base, caminho: P, fundoEm, trilha, capoes, rio, wtex, borda, zq };
 }
 
 export const texAguaCorrente = () => canvasTex(64, 128, (c, w, h) => {
