@@ -41,3 +41,11 @@ test('quem cai do lábio desce por fora da rocha, sem salto para o fundo', () =>
   for(let k = 0; k < 2500; k++){ J = { x, y, z }; const q = M.cen.extraChao.limite(x, z); maior = Math.max(maior, Math.hypot(q[0] - x, q[1] - z) / U); [x, z] = q; const h = M.cen.relevo(x, z); if(y <= h + 7 * U) break; y -= .4 * U; }
     for(let k = 0; k < 20; k++){ J = { x, y: M.cen.relevo(x, z), z }; [x, z] = M.cen.extraChao.limite(x, z); } y = M.cen.relevo(x, z); J = null; n++; assert.ok(maior < .6, maior); assert.equal(bate([s, s - 60, s + 60].map(e => malha(L, e)), { x, y: y + 1.4 * U, z }, { x: a.nx, z: a.nz }, 14 * U), 0, 'dentro em ' + s); } assert.ok(n > 10);
 });
+test('lâmina das quedas: nenhuma linha coberta pela rocha, em toda a largura, do lábio ao poço', () => {
+  const Q = B.S.quedas.lista; assert.ok(Q.length > 1); let total = 0; const ruins = [];
+  for(const q of Q){ const p = q.mesh.geometry.attributes.position, y0 = p.getY(0); let nl = 1; while(Math.abs(p.getY(nl) - y0) < 1e-6) nl++; const linhas = p.count / nl; let cob = 0, pior = 0, onde = 0;
+    const L = W.S.linhas.filter(l => l.pts.some(e => Math.hypot(e.x - q.x, e.z - q.z) < 40 * U)), g = []; for(const l of L){ let s = 0, m = 1e18, sm = 0; for(let i = 0; i < l.pts.length; i++){ if(i) s += Math.hypot(l.pts[i].x - l.pts[i - 1].x, l.pts[i].z - l.pts[i - 1].z) / U; const d = Math.hypot(l.pts[i].x - q.x, l.pts[i].z - q.z); if(d < m){ m = d; sm = s; } } for(const e of new Set([-40, 0, 40].map(e => malha(l, Math.max(0, Math.min(l.comp - 1, sm + e)))))) g.push(e); }
+    for(let j = 0; j < linhas; j++) for(let k = 0; k < nl; k++) for(const f of k < nl - 1 ? [0, .5] : [0]){ const a = j * nl + k, x = p.getX(a) * (1 - f) + p.getX(a + (f ? 1 : 0)) * f, z = p.getZ(a) * (1 - f) + p.getZ(a + (f ? 1 : 0)) * f, t = bate(g, { x, y: p.getY(a) - (j ? 0 : .3 * U), z }, { x: q.nx, z: q.nz }, 14 * U) / U; if(t){ cob++; if(t > pior){ pior = t; onde = (p.getY(a) - p.getY(p.count - 1)) / U; } } }
+    total += cob; if(cob) ruins.push((q.nome || q.s.toFixed(0)) + ': ' + cob + ' pontos, até ' + pior.toFixed(1) + ' m a ' + onde.toFixed(0) + ' m do poço'); }
+  assert.equal(total, 0, ruins.join(' | '));
+});
