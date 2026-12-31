@@ -161,3 +161,5 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 31/12, Itaimbezinho `49197d0`: **2ª reprovação** (7/8/8/9/7/8). Colisão, lâmina e água aprovadas. Falta custo (+13 a +15% em 2 de 8 direções), entalhe liso acima da queda e riscos no pé da parede.
 
 - 31/12, decisão do Lucas: o rio do Itaimbezinho é o **Rio do Boi** (o IBGE diz "Rio Pavão").
+
+- 31/12, decisão do Lucas: o Dia 1 continua com o **Pit**. Ideia nova: vestiário para criar o personagem (`docs/equipe/tarefas/criador-personagem.md`); a posição na fila espera o OK dele.
