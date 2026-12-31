@@ -1,0 +1,35 @@
+{
+ "nota": "Coordenadas [lat, lon] WGS84. Os setores são grandes de propósito: o que vale é o cruzamento com a área (polígono + margem + mar). Para expandir, acrescente um setor com id novo; não renumere os antigos.",
+ "margem_km": 10,
+ "faixa_mar_km": 10,
+ "fonte_vertices": "Sede municipal, github.com/kelvins/municipios-brasileiros (csv/municipios.csv, licença MIT, lido em 2026-12-31): cópia de terceiro com códigos do IBGE; trocar pela lista do IBGE quando o domínio for liberado",
+ "vertices": [
+  ["Porto Alegre", -30.0318, -51.2065],
+  ["Tramandaí", -29.9841, -50.1322],
+  ["Torres", -29.3334, -49.7333],
+  ["Laguna", -28.4843, -48.7772],
+  ["Garopaba", -28.0275, -48.6192],
+  ["Urubici", -28.0157, -49.5925],
+  ["São Joaquim", -28.2887, -49.9457],
+  ["Caxias do Sul", -29.1629, -51.1792]
+ ],
+ "extensao_vacaria": {"entre": ["São Joaquim", "Caxias do Sul"], "vertice": ["Vacaria", -28.5079, -50.9418]},
+ "outras_cidades": [
+  ["Cambará do Sul", -29.0474, -50.1465], ["Praia Grande", -29.1918, -49.9525],
+  ["Jacinto Machado", -28.9961, -49.7623], ["Bom Jesus", -28.6697, -50.4295],
+  ["Criciúma", -28.6723, -49.3729], ["Tubarão", -28.4713, -49.0144],
+  ["Osório", -29.8881, -50.2667], ["S. Francisco de Paula", -29.4404, -50.5828]
+ ],
+ "setores": [
+  {"id": "s01-piloto-canions", "nome": "Piloto: cânions, Cambará, Torres", "cor": "#d95f02",
+   "poligono": [[-28.80, -50.42], [-28.80, -47.5], [-29.45, -47.5], [-29.45, -50.42]]},
+  {"id": "s02-litoral-sc", "nome": "Litoral até Garopaba", "cor": "#1f78b4",
+   "poligono": [[-28.80, -49.75], [-28.45, -49.45], [-28.18, -49.05], [-28.10, -48.80], [-27.50, -48.70], [-27.50, -47.5], [-28.80, -47.5]]},
+  {"id": "s03-serra-sc", "nome": "Urubici e São Joaquim", "cor": "#7b3fa0",
+   "poligono": [[-28.80, -50.05], [-27.50, -50.05], [-27.50, -48.70], [-28.10, -48.80], [-28.18, -49.05], [-28.45, -49.45], [-28.80, -49.75]]},
+  {"id": "s04-campos-vacaria", "nome": "Vacaria a Caxias", "cor": "#b8860b",
+   "poligono": [[-27.50, -50.05], [-28.80, -50.05], [-28.80, -50.42], [-29.25, -50.42], [-29.25, -52.0], [-27.50, -52.0]]},
+  {"id": "s05-poa-litoral-rs", "nome": "Porto Alegre e litoral norte RS", "cor": "#1b8a5a",
+   "poligono": [[-29.25, -52.0], [-29.25, -50.42], [-29.45, -50.42], [-29.45, -47.5], [-31.0, -47.5], [-31.0, -52.0]]}
+ ]
+}
