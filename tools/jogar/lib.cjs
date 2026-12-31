@@ -30,7 +30,7 @@ async function abrir({ porta = 8122, toque = false, largura = toque ? 844 : 1280
     p.on("response", r => { if(r.status() >= 400) anota("http", r.status() + " " + r.url().replace(/^https?:\/\/[^/]+/, "")); });
     p.on("crash", () => anota("queda", "a aba caiu"));
     await p.goto(`http://127.0.0.1:${porta}/?teste=1&semente=${semente}&q=${qualidade}&modo=${toque ? "toque" : "teclado"}`);
-    await p.waitForTimeout(500); if(toque) await p.tap("#jogar"); else await p.click("#jogar");
+    await p.waitForTimeout(500); if(toque) await p.tap("#escolher-personagem"); else await p.click("#escolher-personagem");
     await p.waitForFunction(() => window.__teste && !document.getElementById("inicio"), null, { timeout: 240000 }).catch(() => { throw new FalhaRoteiro("O jogo não abriu em 240 s: " + JSON.stringify(erros)); });
     const cartao = p.locator(`[data-personagem="${personagem}"]`); await cartao.scrollIntoViewIfNeeded(); if(toque) await cartao.tap(); else await cartao.click();
     await p.waitForFunction(() => !__teste.mundo.selecionandoInicial, null, { timeout: 60000 });

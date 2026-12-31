@@ -19,7 +19,7 @@
 <link rel="apple-touch-icon" sizes="167x167" href="icones/icone-167.png?v=a8517184a1500675">
 <link rel="apple-touch-icon" sizes="180x180" href="icones/icone-180.png?v=6781d38bb2a56c7d">
 <title>CanyonFly</title>
-<link rel="stylesheet" href="jogo/abertura.css?v=6d33fbb4a798">
+<link rel="stylesheet" href="jogo/abertura.css?v=bf8c646ae818">
 </head>
 <body>
 <div id="palco"></div>
@@ -35,6 +35,7 @@
   </div>
   <nav class="abertura-menu" aria-label="Menu principal">
     <button id="jogar" class="abertura-acao" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m6 3 15 9L6 21Z"/></svg><span>JOGAR</span></button>
+    <button id="escolher-personagem" class="abertura-acao" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 8M18 14c3 1 4 3 4 7"/></svg><span>ESCOLHER PERSONAGEM</span></button>
     <button id="continuar" class="abertura-acao" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3Z M7 3v7h10V3 M7 21v-7h10v7"/></svg><span>CONTINUAR</span></button>
     <button id="abrir-configuracoes" class="abertura-acao" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m9 3 1-2h4l1 2 3 2 3 1 2 4-2 2-1 3v3l-3 3-3-1h-3l-3 1-3-3v-3l-2-3-1-2 2-4 3-1Z" transform="translate(0 1) scale(.92)"/><circle cx="12" cy="12" r="4"/></svg><span>CONFIGURAÇÕES</span></button>
     <button id="abrir-creditos" class="abertura-acao" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 10v8M12 6v1" stroke-width="2"/></svg><span>CRÉDITOS</span></button>
@@ -48,11 +49,11 @@
 </div>
 <script src="audio/trilha.js?v=5649b3779093"></script>
 <script src="jogo/pwa.js?v=e0471eb489ab"></script>
-<script src="jogo/abertura.js?v=93e3cd4916e3"></script>
+<script src="jogo/abertura.js?v=25ac353dc6f7"></script>
 <script>
   /* CanyonFly: mundo aberto do Cânion Fortaleza e arredores. Abra por um servidor estático (ex.: Live Server do VS Code, ou `npx serve .`).
      O pacote t3d/dist/trolley3d.min.js só é baixado depois do clique, com barra de progresso; o tamanho e o tempo saem no console. */
-  const BUNDLE = "t3d/dist/trolley3d.min.js?v=9f5b1e535f7e";
+  const BUNDLE = "t3d/dist/trolley3d.min.js?v=5c3da142cd87";
   const $ = (id) => document.getElementById(id), btn = $("jogar"), barra = $("barra"), fill = barra.firstElementChild, status = $("status");
   const resolucaoInicial=$("resolucao-inicial");try{const r=localStorage.getItem('canyonfly:resolucao');if([...resolucaoInicial.options].some(o=>o.value===r))resolucaoInicial.value=r;}catch(_){}
   resolucaoInicial.onchange=()=>{try{localStorage.setItem('canyonfly:resolucao',resolucaoInicial.value);}catch(_){}};
@@ -90,11 +91,17 @@
     ctl.andarMod.colocar(j.x, j.z, j.camYaw);
     const inicial = ctl.quadrosJogador;
     while(ctl.quadrosJogador < inicial + 2) await quadroPronto();
+    /* JOGAR: modo missão, direto. ESCOLHER PERSONAGEM e CONTINUAR: a tela de personagens e o mundo livre de sempre */
+    if(window.CANYONFLY_INICIO === "missao"){
+      ctl.mundo.dia1.modoMissao();
+      window.CanyonAbertura.progresso(100,"Tudo pronto. Boa missão!");
+      await quadroPronto(); $("inicio").remove(); return ctl;
+    }
     ctl.mundo.personagens.abreTela({ inicial: true });
     if(!ctl.mundo.personagens.S.tela) throw new Error("Não foi possível abrir a escolha de personagem");
     /* Etapa 1: "Continuar" (ou a volta depois de o WebGL cair) escolhe o personagem salvo e põe o jogador no lugar salvo */
     let retomar = !!window.CANYONFLY_RETOMAR; try{ retomar = retomar || sessionStorage.getItem("canyonfly:retomar") === "1"; sessionStorage.removeItem("canyonfly:retomar"); }catch(_){ /* sem armazenamento */ }
-    if(retomar && ctl.mundo.autosave){ try{ ctl.mundo.autosave.retoma(); }catch(e){ console.warn("retomar", e); } }
+    if(retomar && ctl.mundo.autosave){ try{ ctl.mundo.autosave.retoma(); if(localStorage.getItem("canyonfly:inicio") === "missao") ctl.mundo.missoes.historia(true); }catch(e){ console.warn("retomar", e); } }
     await quadroPronto();
     window.CanyonAbertura.progresso(100,"Tudo pronto. Escolha seu personagem.");
     await quadroPronto();
@@ -132,8 +139,10 @@
     try{ const p = f.call(d, { navigationUI: "hide" }); if(p && p.then) p.then(() => { if(toque() && screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {}); }).catch(() => {}); }catch(_){ /* navegador sem tela cheia */ }
   }
   // Durante o jogo, ⛶ permite entrar e sair de tela cheia por um toque explícito.
-  btn.addEventListener("click", async () => {
+  async function abreJogo(inicio){
     if(btn.disabled)return;
+    window.CANYONFLY_INICIO = inicio;
+    if(!window.CANYONFLY_RETOMAR) try{ localStorage.setItem("canyonfly:inicio", inicio); }catch(_){ /* sem armazenamento */ }
     window.CANYONFLY_MODO = modo;
     window.CanyonAbertura.carregando();
     telaCheia();
@@ -145,9 +154,11 @@
       const s = document.createElement("script"); s.textContent = js + "\n//# sourceURL=" + BUNDLE; document.head.appendChild(s);
       console.info("CanyonFly: pacote de " + mb(js.length) + " baixado e carregado em " + ((performance.now() - t0) / 1000).toFixed(1) + " s (mapa KML e elevação chegam em seguida, em segundo plano)");
       await inicia(); jogoAberto = true;
-      console.info("CanyonFly: pronto para escolher o personagem em " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
+      console.info("CanyonFly: pronto em " + ((performance.now() - t0) / 1000).toFixed(1) + " s");
     }catch(e){ console.error(e); window.CanyonAbertura.erro("Não foi possível carregar o jogo: " + e.message + " — tente novamente."); }
-  });
+  }
+  btn.onclick = () => abreJogo("missao");
+  $("escolher-personagem").onclick = () => abreJogo("livre");
 </script>
 </body>
 </html>

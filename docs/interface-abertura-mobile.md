@@ -21,3 +21,6 @@ node tools/gerar-html-jogavel.cjs /caminho/Canyon-Fly-jogavel.html
 ```
 
 Validação da abertura em 1366×768, 844×390, 568×320, 390×844 e 320×568: dimensões e limites dos botões, ações dos menus, resolução persistente, música real, sair/retornar, checkpoint e passagem pelo carregamento. Os testes existentes da HUD verificam arcos, pressão contínua, multitoque, habilidades e editor interativo. Testes em navegador usam Chromium com emulação de toque.
+
+## Dois jeitos de começar (31/12/2026)
+**Jogar** entra direto no modo missão (hoje, o Dia 1), com o Pit, o objetivo sempre na tela e sem os pontos de início das outras missões. Com progresso salvo, pergunta entre continuar, começar do zero (com confirmação) ou ir para o mundo livre. **Escolher Personagem** abre a tela de sempre. **Continuar** volta ao lugar salvo.

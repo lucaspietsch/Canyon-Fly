@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1000,height:750}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>localStorage.setItem('canyonfly:perfil',JSON.stringify({nome:'Teste Mohr',dia:1,fim:true,pulou:true})));
- await page.goto((process.env.MOHR_GAME_URL||'http://127.0.0.1:8000/')+'?modo=teclado&debug&poder=normal');await page.click('#jogar');await page.waitForFunction(()=>window.ctl?.mundo?.personagens,null,{timeout:180000});
+ await page.goto((process.env.MOHR_GAME_URL||'http://127.0.0.1:8000/')+'?modo=teclado&debug&poder=normal');await page.click('#escolher-personagem');await page.waitForFunction(()=>window.ctl?.mundo?.personagens,null,{timeout:180000});
  const result=await page.evaluate(()=>{ctl.andar(true);const M=ctl.mundo,P=M.poderes,am=ctl.andarMod,C=M.cen,U=2.94,r=M.personagens.rig('mohr'),v=r.p.mohrVisual,res={};
   const cores=[];r.p.av.traverse(o=>{if(o.material?.map&&o.material.roughness===.92)cores.push([o.material,o.material.color.getHex(),o.material.map]);});
   M.lugares.S.antigo=true;res.bloqueado=!M.transformacao.liga('mohr');sessionStorage.setItem('canyonfly:operador','mohr');M.personagens.escolhe('mohr');M.transformacao.aoEpoca('1950');res.auto=v.on&&M.transformacao.ativa();

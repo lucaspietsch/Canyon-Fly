@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
  const page=await browser.newPage({viewport:{width:1000,height:750}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>localStorage.setItem('canyonfly:perfil',JSON.stringify({nome:'Teste Krig',dia:1,fim:true,pulou:true})));
- await page.goto((process.env.KRIG_GAME_URL||'http://127.0.0.1:8000/')+'?modo=teclado&debug&poder=normal');await page.click('#jogar');await page.waitForFunction(()=>window.ctl?.mundo?.personagens,null,{timeout:180000});
+ await page.goto((process.env.KRIG_GAME_URL||'http://127.0.0.1:8000/')+'?modo=teclado&debug&poder=normal');await page.click('#escolher-personagem');await page.waitForFunction(()=>window.ctl?.mundo?.personagens,null,{timeout:180000});
  const result=await page.evaluate(()=>{ctl.andar(true);const M=ctl.mundo,P=M.poderes,am=ctl.andarMod,C=M.cen,U=2.94,r=M.personagens.rig('krig'),v=r.p.krigVisual,res={};
   res.coordenador=!!M.H.jogo.atores.coord.krigVisual&&v.badges.texto==='COORDENAÇÃO';res.badges=v.badges.costas.rotation.y===Math.PI&&v.badges.frente.scale.x>0&&v.badges.costas.scale.x>0;
   let cones=0;r.p.av.traverse(o=>{if(o.geometry?.type==='ConeGeometry')cones++;});res.semChifres=cones===0;

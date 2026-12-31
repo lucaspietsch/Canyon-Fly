@@ -153,3 +153,7 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 
 ## Patrimônio de Cambará (31/12/2026)
 - Regra ATUAL/PRESERVAR registrada em `docs/equipe/tarefas/patrimonio-cambara.md`; entra na quadra piloto do centro (item 8 da fila) e na parte de 2071. Faltam o pedido principal, o `links.txt` e os prints.
+
+## Dois botões de início (31/12/2026)
+- Pedido do Lucas: **Jogar** abre o modo missão (Dia 1, que já existia) e **Escolher Personagem** abre a tela de sempre. A Missão 0 e as épocas continuam na Parte B/D da fila.
+- Aberto: no Dia 1 o jogador é o Pit e o companheiro também é o Pit.

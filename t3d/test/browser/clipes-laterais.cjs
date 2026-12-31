@@ -10,7 +10,7 @@ const preview=process.env.PREVIEW==='1';
   const p=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>raf(t=>{if(!window.capturePaused)fn(t);});HTMLElement.prototype.requestFullscreen=()=>Promise.resolve();localStorage.setItem('canyonfly:perfil',JSON.stringify({nome:'Produção',fim:true,pulou:true,dia:1}));});
-  await p.goto(process.env.GAME_URL||'http://127.0.0.1:8062/?modo=teclado&q=baixa');await p.click('#jogar');
+  await p.goto(process.env.GAME_URL||'http://127.0.0.1:8062/?modo=teclado&q=baixa');await p.click('#escolher-personagem');
   await p.waitForFunction(()=>window.ctl?.mundo?.futuro&&ctl.mundo.kml.S.carregado,null,{timeout:180000});
   await p.evaluate(()=>{ctl.andar(true);const M=ctl.mundo;window.captureOrigin={...M.jogador()};M.congelado=true;M.H.andarMod.cinema(true);window.capturePaused=true;M.renderer.setPixelRatio(1);M.renderer.setSize(1280,720,false);M.cam.aspect=1280/720;M.cam.fov=48;M.cam.updateProjectionMatrix();});
   console.log('Jogo pronto');

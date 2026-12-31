@@ -184,7 +184,7 @@ export function criarMissoes(M){
   /* ---------- PONTOS DE INÍCIO (modo livre): um pilar de luz + [E] "Iniciar missão" para cada missão, no 1º local dela; missões sem local ficam ao lado da praça ---------- */
   const PI0 = { lista: [], hot: [], t: 9, g: null };
   function pontosInicio(){
-    if(!MISSOES_CFG.livres) return [];
+    if(!MISSOES_CFG.livres || S.historia) return [];                                                                       // no modo missão o jogo conduz: sem os pontos de início das outras missões
     const usados = new Map(), out = []; let semLocal = 0;
     MISSOES.forEach(m => { if(m.emBreve || !(m.etapas || []).length || m.respeitaPrereq) return;
       const l = (m.etapas || []).map(e => e.local).find(Boolean) || { ref: "cidade", dx: -24 + (semLocal++) * 7, dz: -14 };
@@ -224,6 +224,14 @@ export function criarMissoes(M){
     S.tracker = document.createElement("div");S.tracker.dataset.hud="extra"; S.tracker.style.cssText = "position:absolute;left:12px;top:" + MISSOES_CFG.cartaoTopoPx + "px;z-index:30;max-width:min(300px,56vw);background:rgba(10,12,8,.72);border:1.5px solid #4c6a2a;border-left:5px solid #7ddc6a;border-radius:10px;padding:6px 10px;color:#e6efd8;font:600 12px/1.35 system-ui,sans-serif;pointer-events:none;display:none;";
     S.dicaEl = document.createElement("div");S.dicaEl.dataset.hud="extra"; S.dicaEl.style.cssText = "position:absolute;left:50%;bottom:" + MISSOES_CFG.dicaBaixoPx + "px;transform:translateX(-50%);z-index:31;background:rgba(10,12,8,.82);border:2px solid #9fd37a;border-radius:12px;padding:8px 16px;color:#f2f7e8;font:700 14px system-ui,sans-serif;pointer-events:none;display:none;white-space:nowrap;";
     ui.append(S.tracker, S.dicaEl); montaMarcador(); desenhaTracker();
+  }
+  /* modo missão (botão JOGAR): objetivo e ação sempre na tela, mesmo com o HUD limpo e no celular; no mundo livre volta tudo ao normal */
+  function historia(on){
+    S.historia = !!on; PI0.t = 9; if(!S.tracker) return;
+    [S.tracker, S.dicaEl].forEach(el => { el.dataset.hud = on ? "missao" : "extra"; });
+    Object.assign(S.tracker.style, on ? { left: "190px", top: "48px", maxWidth: "min(270px,38vw)" } : { left: "12px", top: MISSOES_CFG.cartaoTopoPx + "px", maxWidth: "min(300px,56vw)" });
+    S.dicaEl.style.pointerEvents = on ? "auto" : "none"; S.dicaEl.style.cursor = on ? "pointer" : "";
+    S.dicaEl.onpointerdown = on ? (e => { e.preventDefault(); e.stopPropagation(); tecla({ code: "KeyE" }); }) : null; desenhaTracker();
   }
   function desenhaTracker(){
     if(!S.tracker) return; const m = S.ativa;
@@ -334,7 +342,7 @@ export function criarMissoes(M){
     salvar:salva,comprar,recompensa:valorMissao,
     liga: (ui) => { monta(ui); if(!restaurado){ restaurado = true; setTimeout(restaura, 1500); } },
     desliga: () => { fechaTela(); [S.tracker, S.dicaEl].forEach(x => x && x.remove()); S.tracker = S.dicaEl = null; if(S.painel) S.painel.remove(); if(S.marcador){ S.marcador.parent && S.marcador.parent.remove(S.marcador); S.marcador = null; } },
-    tick, tecla, info: () => "Missões: " + (S.ativa ? "M" + (S.ativa.numero || S.ativa.id) + " etapa " + (S.etapa + 1) + "/" + S.ativa.etapas.length : "nenhuma ativa") + " · " + Object.keys(S.prog.concl).length + " concluídas",
+    tick, tecla, historia, info: () => "Missões: " + (S.ativa ? "M" + (S.ativa.numero || S.ativa.id) + " etapa " + (S.etapa + 1) + "/" + S.ativa.etapas.length : "nenhuma ativa") + " · " + Object.keys(S.prog.concl).length + " concluídas",
     ouve: (f) => { ouvintes.push(f); }, registraCena: (nome, f) => { S.cenas[nome] = f; }, inicia, avanca, conclui, falha, abandona, emite, flag, estadoDe, pulaParaId, pulaPara, completaObjetivo, reinicia, viagemPermitida, hotspot, removeHotspot, hs,
     conversa: async (quem, titulo, frases) => { const tk = S.token; for(const frase of frases) await abrePainel({titulo: quem + ' · ' + titulo, corpo: frase, fundo:false}, tk); },
     abreTela, fechaTela, lista: () => MISSOES, get ativa(){ return S.ativa; }, get etapa(){ return S.etapa; }, get prog(){ return S.prog; }, S, mapa,

@@ -54,8 +54,29 @@ export function criarDia1(M){
     const kd = (e) => { e.stopPropagation(); if(e.code === "Enter"){ e.preventDefault(); b1.click(); } };
     window.addEventListener("keydown", kd, true);
     b1.onclick = () => { const n = inp.value; fecha(); comeca(n); };
-    b2.onclick = () => { fecha(); S.perfil = { nome: DIA1.nomePadrao, dia: dia(), fim: true, pulou: true }; salva(); };
+    b2.onclick = () => { fecha(); livre(); S.perfil = { nome: DIA1.nomePadrao, dia: dia(), fim: true, pulou: true }; salva(); };
     setTimeout(() => inp.focus(), 50);
+  }
+
+  /* ---------- botão JOGAR: modo missão. Sem progresso, abre o Dia 1; com progresso, pergunta entre continuar e começar do zero ---------- */
+  function modoMissao(){
+    M.missoes.historia(true); M.personagens.escolhe("pit"); M.H.andarMod?.parar?.(); if(S.botaoInicio){ S.botaoInicio.remove(); S.botaoInicio = null; }
+    const m = M.missoes, principais = m.lista().filter(q => q.serie === "principal" && !q.emBreve), salvo = m.ativa || (m.prog.atual && m.mapa.get(m.prog.atual.id));
+    if(!salvo && !principais.some(q => m.prog.concl[q.id])) return abreAbertura();
+    const prox = salvo || principais.find(q => !m.prog.concl[q.id]);
+    escolheMissao(prox, () => { if(salvo) M.autosave && M.autosave.retoma(); else if(prox) m.inicia(prox.id, { forca: true }); });
+  }
+  const livre = () => { M.missoes.historia(false); try{ localStorage.setItem("canyonfly:inicio", "livre"); }catch(_){ /* sem armazenamento */ } };
+  function escolheMissao(prox, continua){
+    const el = document.createElement("div"); el.dataset.modoMissao = ""; el.style.cssText = "position:absolute;inset:0;z-index:98;background:radial-gradient(ellipse at 50% 35%,#24301a,#07080a);display:flex;align-items:center;justify-content:center;pointer-events:auto;color:#ecebdd;font:600 15px system-ui,sans-serif;text-align:center;";
+    const cx = document.createElement("div"); cx.style.cssText = "width:min(520px,92vw);max-height:94%;overflow:auto;padding:20px;"; cx.innerHTML = "<h1 style='margin:0 0 6px;color:#ffd36a;font-size:clamp(22px,4.6vw,32px)'>Modo missão</h1><p style='margin:0 0 6px;opacity:.85'>Há missões salvas neste aparelho.</p>";
+    const botao = (txt, forte) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.style.cssText = "display:block;width:100%;min-height:48px;margin-top:12px;padding:10px 18px;border-radius:10px;border:2px solid " + (forte ? "#ff7a00;background:#3a2410;color:#ffe9c8" : "#5d6b2c;background:#0c0e08;color:#ecebdd") + ";font:700 15px system-ui,sans-serif;cursor:pointer;"; cx.appendChild(b); return b; };
+    const fecha = () => { el.remove(); S.abertura = null; }; S.abertura = el; el.addEventListener("pointerdown", e => e.stopPropagation());
+    if(prox) botao("Continuar: " + (prox.numero ? "Missão " + prox.numero + " · " : "") + prox.titulo, true).onclick = () => { fecha(); continua(); };
+    const zero = botao("Começar o Dia 1 do zero", !prox); let certeza = false;
+    zero.onclick = () => { if(!certeza){ certeza = true; zero.textContent = "Apaga o progresso das missões. Toque de novo para confirmar"; return; } fecha(); abreAbertura(); };
+    botao("Mundo livre").onclick = () => { fecha(); livre(); };
+    el.appendChild(cx); M.ui.appendChild(el);
   }
 
   /* ---------- botão "Avançar até [horário]" ---------- */
@@ -63,7 +84,7 @@ export function criarDia1(M){
     S.ui = ui; const b = document.createElement("div"); b.id = "d1-hud"; b.style.cssText = "position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:32;background:rgba(10,12,8,.82);border:1.5px solid #ff7a00;border-radius:999px;padding:6px 14px;color:#ffe9c8;font:700 12.5px system-ui,sans-serif;cursor:pointer;display:none;user-select:none;";
     b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); if(S.alvoHora !== undefined){ M.ciclo.irParaHora(S.alvoHora); } }); ui.appendChild(b); S.hud = b;
     if(!S.perfil && DIA1.jornada !== null && !M.opts.inicioDireto) setTimeout(abreAbertura, 1200);
-    if(!S.perfil && M.opts.inicioDireto){ const inicio=document.createElement("button");inicio.type="button";inicio.textContent="Iniciar Dia 1";inicio.style.cssText="position:absolute;right:12px;top:100px;pointer-events:auto;z-index:32";inicio.onclick=()=>{abreAbertura();inicio.remove();};ui.appendChild(inicio); }
+    if(!S.perfil && M.opts.inicioDireto){ const inicio=document.createElement("button");inicio.type="button";inicio.textContent="Iniciar Dia 1";inicio.style.cssText="position:absolute;right:12px;top:100px;pointer-events:auto;z-index:32";inicio.onclick=()=>{abreAbertura();inicio.remove();};ui.appendChild(inicio);S.botaoInicio=inicio; }
   }
   function atualizaHud(){
     if(!S.hud) return; let h = null, rot = "";
@@ -113,5 +134,5 @@ export function criarDia1(M){
   }
 
   M.registra({ tick: (dt, J) => tick(dt, J), liga: (ui) => monta(ui), desliga: () => { if(S.hud){ S.hud.remove(); S.hud = null; } if(S.abertura){ S.abertura.remove(); S.abertura = null; } if(S.aplicado){ R.mult = S.multBase || 1; S.aplicado = false; } pit.oculta(); }, info: () => "Dia 1: " + (ativo() ? "em andamento" + (jornadaAtiva() ? " (jornada ×" + fator().toFixed(2) + ")" : "") : S.perfil ? "encerrado" : "não iniciado") });
-  return { pit, DIA1, ativo, jornadaAtiva, nomeJogador, suprimeEmergencia, comeca, reinicia, abreAbertura, S, perfil: () => S.perfil };
+  return { pit, DIA1, ativo, jornadaAtiva, nomeJogador, suprimeEmergencia, comeca, reinicia, abreAbertura, modoMissao, S, perfil: () => S.perfil };
 }
