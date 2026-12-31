@@ -40,7 +40,7 @@ Para o MapBiomas há outra saída: o Lucas baixa o arquivo do Drive e anexa.
 | Fonte | Licença (onde foi lida) | Ano | Resolução | Área toda | Piloto |
 |---|---|---|---|---|---|
 | Copernicus GLO-30 | Uso livre, com atribuição e aviso obrigatórios (`INFO/eula_F.pdf` dentro da célula S30 W050) | dados 2010-2014 | 1″, cerca de 30 m | 13 células, 453 MB | 4 células, 140 MB |
-| Sentinel-2 L2A | **Não confirmada**: o metadado aponta para sentinel.esa.int, bloqueado | 2026 | 10 m (B02, B03, B04, B08); 20 m (B05-B07, B8A, B11, B12, SCL) | 10 quadros | 4 quadros |
+| Sentinel-2 L2A | Uso livre com aviso da fonte (lida depois da Fase 0; ver CREDITOS do setor 1) | 2026 | 10 m (B02, B03, B04, B08); 20 m (B05-B07, B8A, B11, B12, SCL) | 10 quadros | 4 quadros |
 | MapBiomas 30 m, Coleção 11 (12/08/2026) | CC BY 4.0 (rodapé de brasil.mapbiomas.org) | série de 41 anos | 30 m | tamanho não verificado | idem |
 | MapBiomas 10 m, Coleção 4 (legenda de 21/08/2026) | CC BY 4.0 (idem) | não verificado | 10 m | não verificado | idem |
 | OSM Sul (Geofabrik) | **Não confirmada** aqui (openstreetmap.org bloqueado) | contínuo | vetor | não verificado | recorte do mesmo arquivo |

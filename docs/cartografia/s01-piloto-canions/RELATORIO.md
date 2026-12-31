@@ -1,6 +1,6 @@
 # Setor 1, piloto: Cambará, cânions, Praia Grande, Jacinto Machado e Torres
 
-31/12/2026. Só pesquisa: nada do jogo mudou. Coordenadas reais, em lat/lon WGS84.
+31/12/2026, **versão 2**: corrige o nome do rio do Itaimbezinho e registra a licença do Sentinel-2. A cobertura é a mesma da versão 1, porque o MapBiomas continua com a cota do Drive cheia (seção 7). Só pesquisa: nada do jogo mudou. Coordenadas reais, em lat/lon WGS84.
 
 **Resultado:** as 10 camadas estão no zip. A conferência deu **34 acertos em 48 pontos**, 12 erros e 2 sem leitura. A cobertura do solo é uma versão provisória feita por mim com o Sentinel-2, porque o MapBiomas e o OpenStreetMap não puderam ser baixados. Tudo o que é "provável" leva `confirmar: true`.
 
@@ -78,19 +78,19 @@ Os trechos do Mampituba vêm de duas bases e se sobrepõem na divisa; não somar
 ### Cânions e vales encaixados
 Critério: mais de 250 m abaixo da superfície que liga as bordas. São 54; os nove maiores:
 
-| Nome | Rio (IBGE) | Área (ha) | Borda máx. (m) | Fundo (m) | Fundura máx. (m) |
+| Nome | Rio | Área (ha) | Borda máx. (m) | Fundo (m) | Fundura máx. (m) |
 |---|---|---:|---:|---:|---:|
 | sem nome na fonte | Arroio Josafaz | 1238 | 1027 | 221 | 592 |
 | sem nome na fonte | Arroio Faxinalzinho | 761 | 1015 | 219 | 568 |
 | Fortaleza | Arroio Segredo | 587 | 1139 | 230 | 762 |
 | sem nome na fonte | Arroio do Pinto | 584 | 1048 | 290 | 571 |
-| Itaimbezinho | Rio Pavão | 410 | 1002 | 210 | 564 |
+| Itaimbezinho | Rio do Boi (IBGE: Rio Pavão) | 410 | 1002 | 210 | 564 |
 | sem nome na fonte | Rio Fortuna | 392 | 1226 | 298 | 635 |
 | sem nome na fonte | sem nome | 314 | 1004 | 276 | 524 |
 | sem nome na fonte | Rio Pai José | 302 | 1124 | 249 | 649 |
 | sem nome na fonte | Arroio da Barra | 246 | 942 | 243 | 573 |
 
-Só Itaimbezinho e Fortaleza têm nome, pelo KML do Lucas. O contorno sai recortado porque o critério perde o trecho onde o cânion se abre. A grade de 30 m suaviza paredes verticais.
+Só Itaimbezinho e Fortaleza têm nome, pelo KML do Lucas. Os rios têm o nome do IBGE, menos um: **o rio do Itaimbezinho é o Rio do Boi**, por decisão do Lucas em 31/12/2026. O nome vale em 8,9 km, da cabeceira do cânion (−29,1594, −50,0803) até a saída (−29,2037, −50,0553). O campo `nome_ibge` guarda "Rio Pavão". O IBGE também tem um "Rio do Boi" a uns 15 km dali (perto de −29,12, −49,92): é outro rio. O contorno sai recortado porque o critério perde o trecho onde o cânion se abre. A grade de 30 m suaviza paredes verticais.
 
 ### Vias
 BR-101 (cruza o setor pela planície), BR-285 (trecho junto à BR-101), ERS-020, ERS-427, ERS-439, ERS-484, ERS-486, ERS-494, ERS-389, RSC-453, SC-108, SC-285, SC-290, SC-443, SC-445, SC-446, SC-447 e SC-449. 224 pontes, 34 viadutos e 2 túneis. **Nenhuma ferrovia** nas bases do IBGE dentro do setor. O piso das rodovias gaúchas vem como "Desconhecido" na fonte.
@@ -241,11 +241,19 @@ A maior parte dos erros está em borda de talhão ou de mata. As classes fracas 
 7. **Turfeiras e vassourais:** nenhuma das fontes lidas tem essa classe. Não foram mapeados.
 8. **Mata de galeria e restinga:** deduzidas da vegetação do IBGE e da distância aos rios.
 9. **Banhado:** o IBGE marca 6.114 ha de área com influência de rio ou lagoa; o satélite, 19.900 ha de campo úmido. As duas versões estão nas camadas 04 e 06.
-10. **Rio do Itaimbezinho:** a base do IBGE o chama de "Rio Pavão"; os documentos do projeto dizem Rio do Boi. As duas versões ficam até alguém confirmar.
+10. **Onde o Rio do Boi muda de nome fora do cânion.** O IBGE usa "Rio Pavão" na linha inteira. Rio acima do cânion (até 1,4 km na base de SC e 8,7 km na do RS) e nos 7,9 km depois da saída, até o Mampituba, ficou o nome do IBGE.
 11. **Nomes dos outros 52 cânions.**
 12. **Costões:** 13 ha pelo critério de encosta junto ao mar; provavelmente faltam os menores.
 13. **Barras:** posição de uma data só, sem profundidade.
 14. **Idade das bases:** estradas e rios catarinenses vêm de fotos de 2010 a 2012.
+
+### Como destravar o MapBiomas
+O que falta é um arquivo só: `coverage_coverage-30m_2025.tif` (1,1 GB, Coleção 11, ano 2025, Brasil inteiro).
+1. Abra https://brasil.mapbiomas.org/downloads/mapas-para-download-geotiff/ (menu Downloads, "Mapas para download (GeoTIFF)").
+2. Clique em **Brasil**, depois em `coverage` e `coverage-30m`.
+3. Baixe o arquivo de 2025. Link direto: https://drive.google.com/file/d/1ti9jhOCv4Gzlk1PSrgBXJVVFHMIEsx8a/view
+
+A cota é do arquivo, então o Drive pode recusar também no navegador. Os de 2022, 2023 e 2024 e a pasta `bosque-atlantico` (2022, 354 MB) deram o mesmo aviso. Na pasta de cobertura do Brasil não há mapa de 10 m nem recorte por estado ou bioma. Outro caminho oficial, com arquivo bem menor: menu Downloads, "Baixe mapas recortados (GeoTIFF) via Google Earth Engine". O script do MapBiomas exporta a Coleção 11 (Cobertura 30m) por estado, município ou área desenhada; exige conta gratuita no Earth Engine. Bastam Rio Grande do Sul e Santa Catarina, ano 2025.
 
 ### O que se perde sem o OpenStreetMap
 Ruas locais, bairros de Cambará e Torres, trilhas, piso das estradas gaúchas, obras viárias recentes e nomes de atrações. `download.geofabrik.de` está liberado, mas derrubou a conexão em todas as tentativas.
