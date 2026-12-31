@@ -147,3 +147,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Gravado em `docs/padrao-visual.md`, na skill `padrao-visual` e nos 25 agentes. Auditoria em `docs/equipe/auditoria-visual.md`. `CLAUDE.md` salvo com o OK do Lucas.
 - Teste: o agente 05 recebeu uma tarefa sobre os postes da praça, sem citar o padrão. Abriu a skill como primeiro arquivo, respondeu as 5 linhas e consultou o documento e a auditoria.
 - Itaimbezinho e paredões: correções retomadas depois da parada por limite de uso.
+
+## Cartógrafo: mapa da região (31/12/2026)
+- Agente 26 criado. Só pesquisa. Tarefa em `docs/equipe/tarefas/cartografo-regiao.md`. Fase 0 em andamento; o piloto espera o OK do Lucas.
