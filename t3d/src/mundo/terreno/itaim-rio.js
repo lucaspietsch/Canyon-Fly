@@ -3,7 +3,7 @@ import {U,qualidade} from '../config.js';
 import {RIO} from '../../visual-config.js';
 import {indicePiso} from '../superficie.js';
 const hash=(a,b)=>{let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263);return((h^(h>>>13))>>>0)/4294967296;};
-export function criarRioVisual(M,B){const maxSeixos=RIO.seixos[qualidade().nome]??420;const agua=new MeshStandardMaterial({color:0x3d9da0,transparent:true,opacity:.47,roughness:.19,metalness:.25,side:DoubleSide,depthWrite:false}),pedra=new MeshStandardMaterial({color:0x7d8179,roughness:.95}),espuma=new MeshStandardMaterial({color:0xdbf1e8,transparent:true,opacity:.48,side:DoubleSide,depthWrite:false}),geoRocha=new IcosahedronGeometry(1,1),uniforme={value:0};
+export function criarRioVisual(M,B){const maxSeixos=RIO.seixos[qualidade().nome]??420;const agua=new MeshStandardMaterial({color:0x3d9da0,transparent:true,opacity:.47,roughness:.19,metalness:.25,side:DoubleSide,forceSinglePass:true,depthWrite:false}),pedra=new MeshStandardMaterial({color:0x7d8179,roughness:.95}),espuma=new MeshStandardMaterial({color:0xdbf1e8,transparent:true,opacity:.48,side:DoubleSide,depthWrite:false}),geoRocha=new IcosahedronGeometry(1,1),uniforme={value:0};
  agua.userData.agua=true;agua.userData.aguaProf=true;                                   // Etapa 3: cor por profundidade, Fresnel, ondas e espuma (visual/atmosfera-cinema.js)
  /* Etapa 2: faixa contínua (as seções dividem os mesmos vértices, sem fresta nas curvas), com a profundidade real do
     leito em cada vértice, blocos concentrados nas corredeiras e seixos nas praias e ilhas. */

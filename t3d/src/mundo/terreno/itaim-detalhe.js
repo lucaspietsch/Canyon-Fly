@@ -7,10 +7,10 @@ import {U} from '../config.js';
    ~3 pixels). O limite cresce com o tamanho da peça: a troca nunca é visível de perto.
    ========================================================================================================== */
 const TIPOS={
- 'blocos-talus-itaim':{raio:r=>Math.min(240,40+45*r),max:240,longe:true},
+ 'blocos-talus-itaim':{raio:r=>Math.min(240,28+36*r),max:240,longe:true},
  'lajes-perdizes':{tipo:'blocos-talus-itaim'},
- 'rocha-itaim-rio':{raio:r=>Math.min(200,40+45*r),max:200,longe:true},
- 'matacoes-poco':{raio:()=>170,max:170,longe:true},
+ 'rocha-itaim-rio':{raio:r=>Math.min(200,28+36*r),max:200,longe:true},
+ 'matacoes-poco':{raio:r=>Math.min(170,25+40*r),max:170,longe:true},
  'seixos-rio':{raio:r=>30+260*r,max:120},
  'vegetacao-rasteira-itaim-samambaia':{raio:()=>150,max:150},
  'vegetacao-rasteira-itaim-xaxim':{raio:()=>240,max:240}
@@ -29,7 +29,7 @@ export function criarDetalhe(M,g,geoLonge){
    for(const c of t.cels.values()){const d=Math.max(0,p.distanceTo(c.centro)-c.raio),perto=d<t.cfg.max*U;if(!perto&&(!c.malha||c.em&&p.distanceTo(c.em)<Math.max(10*U,d*.15)))continue;
     const F=c.malha?.instanceMatrix.array,Fc=c.malha?.instanceColor?.array;let nf=0;
     for(let i=0;i<c.n;i++){const o=i*16,A=c.A,r=Math.hypot(A[o],A[o+1],A[o+2])/U,di=Math.hypot(A[o+12]-p.x,A[o+13]-p.y,A[o+14]-p.z)/U;
-     if(di<t.cfg.raio(r)){dentro.push(c,i);total++;}else if(F&&di<600*r){copia(A,i,F,nf,16);if(Fc)copia(c.C,i,Fc,nf,3);nf++;}}
+     if(di<t.cfg.raio(r)){dentro.push(c,i);total++;}else if(F&&di<300*r){copia(A,i,F,nf,16);if(Fc)copia(c.C,i,Fc,nf,3);nf++;}}
     if(c.malha){c.malha.count=nf;c.malha.visible=nf>0;c.malha.instanceMatrix.needsUpdate=true;if(Fc)c.malha.instanceColor.needsUpdate=true;(c.em||=new Vector3()).copy(p);}}
    if(!t.malha||t.malha.instanceMatrix.count<total){if(!total)continue;const cor=[...t.cels.values()].some(c=>c.C);if(t.malha){g.remove(t.malha);t.malha.dispose();}
     const m=t.malha=new InstancedMesh(t.geo,t.mat,Math.ceil(total*1.4)+32);if(cor)m.setColorAt(0,{toArray(a,o){a[o]=a[o+1]=a[o+2]=1;}});m.name='perto-'+[...T].find(e=>e[1]===t)[0];m.castShadow=t.sombra;m.receiveShadow=true;m.matrixAutoUpdate=false;m.userData.semCorte=true;m.boundingSphere=new Sphere();g.add(m);}

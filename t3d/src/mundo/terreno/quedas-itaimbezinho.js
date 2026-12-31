@@ -18,7 +18,7 @@ export function criarQuedas(M,S,pontos){
  if(!RIO.quedas||!W||!S.solida)return{lista,tick(){}};
  for(const p of pontos){const q=S.indice.proximo(p.x,p.z);if(!q||!q.itaim||Math.abs(q.lado)>170*U||q.topo-q.base<100*U)continue;if(lista.some(l=>Math.abs(l.s-q.sArc)<140))continue;const a=q.s.a,b=q.s.b,nx=a.nx+(b.nx-a.nx)*q.t,nz=a.nz+(b.nz-a.nz)*q.t,l=Math.hypot(nx,nz)||1;lista.push({s:q.sArc,x:q.x,z:q.z,nx:nx/l,nz:nz/l,topo:q.topo,base:q.base,vert:q.vert||0,cone:q.cone||0,nome:p.nome,peM:p.peM,km2:p.km2,largM:p.largM||Math.min(9,3+3.4*Math.sqrt(p.km2))});}
  W.G.quedas=lista;
- const mat=new MeshStandardMaterial({color:0xe9f2f4,roughness:.55,transparent:true,depthWrite:false,side:DoubleSide});mat.userData.semDetalhe=true;
+ const mat=new MeshStandardMaterial({color:0xe9f2f4,roughness:.55,transparent:true,depthWrite:false,side:DoubleSide,forceSinglePass:true});mat.userData.semDetalhe=true;
  mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,uni);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 cfQueda;varying vec3 vQd;').replace('#include <begin_vertex>','#include <begin_vertex>\n vQd=cfQueda;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vQd;uniform float qdT,qdVaz;uniform sampler2D qdRuido;').replace('#include <color_fragment>',`#include <color_fragment>
   { // vQd: x = lado (-1..1), y = metros caídos, z = 0 no topo, 1 no pé
@@ -28,7 +28,7 @@ export function criarQuedas(M,S,pontos){
     float corpo=mix(mix(0.72,0.95,cheia),0.34,seca),solta=mix(0.25,0.95,smoothstep(0.0,0.5,vQd.z))*mix(1.0,0.5,seca);          // largura da água e quanto a borda se rasga na descida
     float borda=(1.0-smoothstep(corpo-0.34,corpo+0.1,x+((a-0.5)*0.75+(c-0.5)*0.6)*solta))*(1.0-smoothstep(1.02,1.26,x+(c-0.5)*0.3));   // nunca chega ao fim da malha: sem placa reta
     float fios=smoothstep(0.34-0.1*cheia,0.72,a*0.55+b*0.5+(c-0.5)*0.22*x);
-    diffuseColor.a*=borda*mix(mix(0.35+0.6*fios,0.5+0.45*fios,seca),mix(0.46*fios+0.2,0.3+0.36*fios,seca),smoothstep(0.45+0.3*cheia,1.0+0.6*cheia,vQd.z))*(1.0+0.12*cheia);diffuseColor.rgb*=0.8+0.2*fios;
+    diffuseColor.a*=borda*mix(mix(0.35+0.6*fios,0.5+0.45*fios,seca),mix(0.46*fios+0.2,0.3+0.36*fios,seca),smoothstep(0.45+0.3*cheia,1.0+0.6*cheia,vQd.z))*(1.0+0.12*cheia);diffuseColor.rgb*=0.8+0.2*fios;if(diffuseColor.a<0.008)discard;
   }`);};
  for(const q of lista){const H=(q.topo-q.base)/U-(q.peM??talusM(q.s,(q.topo-q.base)/U,undefined,q).H*.8),{pos,at,idx}=geraLamina(W,S.solida.linhas,q,H);
   const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('cfQueda',new Float32BufferAttribute(at,3));g.setIndex(idx);g.computeVertexNormals();const m=new Mesh(g,mat);m.name='queda-dagua';m.renderOrder=2;m.matrixAutoUpdate=false;m.updateMatrix();G.add(m);q.mesh=m;}
