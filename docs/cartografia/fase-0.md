@@ -1,6 +1,6 @@
 # Cartografia, Fase 0: acesso, fontes e setores
 
-Testes feitos em 31/12/2026, do ambiente do projeto. Nada do jogo foi alterado. O piloto só começa com o OK do Lucas.
+Testes feitos em 31/12/2026, do ambiente do projeto. Nada do jogo foi alterado. **Fase aprovada pelo Lucas em 31/12/2026**, com Vacaria como vértice e o piloto liberado: [setor 1](s01-piloto-canions/RELATORIO.md). As tabelas de acesso abaixo são do primeiro teste.
 
 ![Área e setores](fase-0-setores.png)
 
@@ -17,7 +17,15 @@ Testes feitos em 31/12/2026, do ambiente do projeto. Nada do jogo foi alterado. 
 | OSM, planeta inteiro | osm-pds.s3.amazonaws.com | Responde, mas o arquivo tem 96,6 GB (24/12/2026): inviável |
 | IBGE | geoftp, servicodados, geoservicos, bdiaweb, apisidra, sidra, portaldemapas e www (.ibge.gov.br) | Todos bloqueados pela rede |
 
-### Domínios a liberar
+### Depois da liberação (mesmo dia)
+| Domínio | Resultado |
+|---|---|
+| `geoftp.ibge.gov.br` e `servicodados.ibge.gov.br` | **Funcionam** |
+| `apisidra.ibge.gov.br` | A API de valores **funciona**; a raiz dá 403 |
+| `drive.google.com` | A pasta da Coleção 11 abre, mas o arquivo responde "cota excedida" |
+| `download.geofabrik.de` | Liberado, mas a conexão cai no TLS em todas as tentativas |
+
+### Domínios pedidos na Fase 0
 | Domínio | Para quê | Sem ele falta |
 |---|---|---|
 | `download.geofabrik.de` | extrato OSM Sul | cidades, bairros, estradas, pontes, ferrovias, nomes de rios e lagoas |
@@ -50,7 +58,7 @@ Para o MapBiomas há outra saída: o Lucas baixa o arquivo do Drive e anexa.
 **Relevo:** usar só o GLO-30 em toda a área, para não misturar com o SRTM do jogo. O DEM do jogo serve de comparação.
 
 ### Sentinel-2
-- Quadros: 22J **EN, FN, EP, FP** (piloto), DM, EM, DN, GP, FQ, GQ; mais DP se Vacaria entrar. DM e GP precisam de cenas de duas órbitas, porque uma só deixa faixas sem imagem perto de Porto Alegre e de Laguna.
+- Quadros: 22J **EN, FN, EP, FP** (piloto), DM, EM, DN, GP, FQ, GQ; mais DP, por causa de Vacaria. DM e GP precisam de cenas de duas órbitas, porque uma só deixa faixas sem imagem perto de Porto Alegre e de Laguna.
 - Tamanho por cena (exemplo FP, 09/07/2026): B02 201 MB, B03 214, B04 212, B08 240, bandas de 20 m 56 a 60 cada, SCL 2,5, cor natural (TCI) 306.
 - Range testado: a visão geral de um quadro custou menos de 1 MB; um recorte de 10 × 10 km a 10 m em cor natural custou 8 MB.
 - Cenas do piloto com pouca nuvem em EN e FN no mesmo dia: 29/03, 28/04, 07/07, 01/08 e 25/09/2026 (até 2,3 %). Verão: FN 12/02 (1,7 %) e EN 28/01 (8,1 %). De outubro a dezembro nenhuma cena de EN ficou abaixo de 9 %. Conferi com os olhos só 01/08.
@@ -61,20 +69,20 @@ Para o MapBiomas há outra saída: o Lucas baixa o arquivo do Drive e anexa.
 - **Overture Maps 2026-12-16.0** (estradas, água, limites, lugares; em boa parte derivado do OSM): o bucket responde. Só o tema de estradas tem 73 GB no mundo; o recorte por Range não foi testado, exige pacote novo e a licença não foi confirmada.
 
 ## 3. Área e setores
-Vértices (lat, lon), na ordem pedida: Porto Alegre −30,0318, −51,2065; Tramandaí −29,9841, −50,1322; Torres −29,3334, −49,7333; Laguna −28,4843, −48,7772; Garopaba −28,0275, −48,6192; Urubici −28,0157, −49,5925; São Joaquim −28,2887, −49,9457; Caxias do Sul −29,1629, −51,1792.
-Fonte de todos: `municipios.csv` de github.com/kelvins/municipios-brasileiros (MIT), cópia de terceiro com códigos do IBGE. **CONFIRMAR** com o IBGE.
+Vértices (lat, lon), na ordem pedida, com Vacaria incluída depois: Porto Alegre −30,0318, −51,2065; Tramandaí −29,9841, −50,1322; Torres −29,3334, −49,7333; Laguna −28,4843, −48,7772; Garopaba −28,0275, −48,6192; Urubici −28,0157, −49,5925; São Joaquim −28,2887, −49,9457; Vacaria −28,5079, −50,9418; Caxias do Sul −29,1629, −51,1792.
+Fonte de todos: `municipios.csv` de github.com/kelvins/municipios-brasileiros (MIT), cópia de terceiro com códigos do IBGE. Comparados com as sedes do IBGE (Localidades 2022), diferem de 0,01 km (Urubici) a 2,2 km (Porto Alegre). Não mudei os vértices: a margem de 10 km cobre a diferença.
 
-Polígono: 29.330 km². Com margem de 10 km e 10 km de mar a partir da costa: **37.830 km²** (34.270 de terra e lagoas, 3.560 de mar). Cambará do Sul fica dentro.
+Polígono: 32.580 km². Com margem de 10 km e 10 km de mar a partir da costa: **41.310 km²** (37.750 de terra e lagoas, 3.560 de mar). Cambará do Sul fica dentro.
 
 | Ordem | Setor | km² | Terra | Mar |
 |---|---|---:|---:|---:|
 | 1 | Piloto: Cambará, cânions, Praia Grande, Jacinto Machado, Torres | 7.510 | 6.280 | 1.240 |
 | 2 | Litoral até Garopaba | 6.180 | 4.760 | 1.420 |
-| 3 | Urubici e São Joaquim | 6.640 | 6.640 | 0 |
-| 4 | São Joaquim, Vacaria e Caxias | 5.760 | 5.760 | 0 |
+| 3 | Urubici e São Joaquim | 6.650 | 6.650 | 0 |
+| 4 | São Joaquim, Vacaria e Caxias | 9.220 | 9.220 | 0 |
 | 5 | Caxias, Porto Alegre e litoral norte RS | 11.740 | 10.840 | 900 |
 
-**Vacaria fica fora** do polígono pedido, mesmo com a margem, embora esteja no setor 4. Incluí-la como vértice leva o setor 4 a 9.220 km² e a área total a 41.310 km² (tracejado no mapa).
+**Vacaria** entrou como vértice entre São Joaquim e Caxias; antes ficava fora mesmo com a margem.
 Garopaba fica no setor 2, São Joaquim no 3 e Caxias no 4, para nenhuma cidade ser mapeada duas vezes. Áreas medidas em grade de 200 m.
 
 ## 4. Estrutura proposta
@@ -90,7 +98,7 @@ Setores: `s01-piloto-canions`, `s02-litoral-sc`, `s03-serra-sc`, `s04-campos-vac
 
 **Disco (estimativa):** baixar as 4 bandas de 10 m inteiras, em 4 estações, daria cerca de 14 GB no piloto e 35 GB no total. Proposta: 20 m para a área toda e 10 m só em recortes. Assim, até 2 GB no piloto e 6 GB no total, mais OSM, IBGE e MapBiomas (tamanhos não verificados).
 
-**Pacotes Python a instalar (nenhum instalado):**
+**Pacotes Python** (instalados depois do OK, fora do Git; pyarrow não):
 | Pacote | Por quê |
 |---|---|
 | rasterio | recortar e reprojetar MapBiomas, DEM e Sentinel-2 (este em UTM) |

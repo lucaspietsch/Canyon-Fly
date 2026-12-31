@@ -11,9 +11,9 @@
   ["Garopaba", -28.0275, -48.6192],
   ["Urubici", -28.0157, -49.5925],
   ["São Joaquim", -28.2887, -49.9457],
+  ["Vacaria", -28.5079, -50.9418],
   ["Caxias do Sul", -29.1629, -51.1792]
  ],
- "extensao_vacaria": {"entre": ["São Joaquim", "Caxias do Sul"], "vertice": ["Vacaria", -28.5079, -50.9418]},
  "outras_cidades": [
   ["Cambará do Sul", -29.0474, -50.1465], ["Praia Grande", -29.1918, -49.9525],
   ["Jacinto Machado", -28.9961, -49.7623], ["Bom Jesus", -28.6697, -50.4295],
