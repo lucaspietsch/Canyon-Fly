@@ -157,3 +157,5 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 ## Dois botões de início (31/12/2026)
 - Pedido do Lucas: **Jogar** abre o modo missão (Dia 1, que já existia) e **Escolher Personagem** abre a tela de sempre. A Missão 0 e as épocas continuam na Parte B/D da fila.
 - Aberto: no Dia 1 o jogador é o Pit e o companheiro também é o Pit.
+
+- 31/12, Itaimbezinho `49197d0`: **2ª reprovação** (7/8/8/9/7/8). Colisão, lâmina e água aprovadas. Falta custo (+13 a +15% em 2 de 8 direções), entalhe liso acima da queda e riscos no pé da parede.
