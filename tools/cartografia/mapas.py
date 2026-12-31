@@ -173,7 +173,7 @@ def main():
                 if q.geom_type == 'Polygon':
                     d.polygon([XY(*c) for c in q.exterior.coords], fill='#d98a7e')
     for g, p in F['03']:
-        if p['km_no_setor'] > 12:
+        if p['km_no_setor'] > 12 or 'nome_ibge' in p or 'nota_nome' in p:      # trecho de uma linha dividida, inteira tem mais de 12 km
             linhas(d, g, RIO, 2)
     ords = {'Federal': ('#b3261e', 5), 'Estadual/Distrital': ('#d9822b', 3)}
     for j in ('Estadual/Distrital', 'Federal'):
@@ -250,12 +250,12 @@ def main():
                 if q.geom_type == 'Polygon':
                     d.polygon([XY(*k) for k in q.exterior.coords], fill=c, outline=c)
     for g, p in F['03']:
-        linhas(d, g, RIO, 4 if p.get('largura_mediana_m') or p['km_no_setor'] > 40 else 2 if p['km_no_setor'] > 12 else 1)
+        linhas(d, g, RIO, 4 if p.get('largura_mediana_m') or p['km_no_setor'] > 40 else 2 if p['km_no_setor'] > 12 or 'nome_ibge' in p or 'nota_nome' in p else 1)
     cidades(d)
     for g, p in sorted((x for x in F['04'] if x[1]['tipo'] == 'lagoa' and x[1].get('nome')), key=lambda x: -x[1]['area_ha'])[:12]:
         c = g.representative_point()
         texto(d, c.x, c.y, p['nome'], FT(16, 1), '#173f75', 0)
-    for g, p in sorted(F['03'], key=lambda x: -x[1]['km_no_setor'])[:26]:
+    for g, p in sorted(F['03'], key=lambda x: (not x[1].get('nome_fonte'), -x[1]['km_no_setor']))[:27]:
         m = max(getattr(g, 'geoms', [g]), key=lambda q: q.length)
         q = m.interpolate(m.length / 2)
         texto(d, q.x, q.y, p['nome'], FT(15), '#173f75', 5)
@@ -264,7 +264,7 @@ def main():
             texto(d, g.x, g.y, 'Foz do ' + (p.get('nome') or '').replace('Foz do ', ''), FT(16, 1), '#173f75', 14)
     salvar(moldura(im, d, 'Setor 1, piloto\nÁgua', [('linha', (RIO, 4), 'Rio principal'), ('linha', (RIO, 2), 'Rio de 12 a 40 km'), ('linha', (RIO, 1), 'Rio menor, com nome'), None, ('area', '#3f7fc4', 'Lagoa'), ('area', '#7a4fb0', 'Represa ou açude'),
         ('area', '#5c9ad0', 'Água sem tipo na fonte'), ('area', '#9cc7b4', 'Campo úmido ou banhado provável'), ('area', MAR, 'Mar (faixa de 10 km)'), None, sede, lim],
-        [IBF, 'Campo úmido: ' + S2F[11:], 'Mar: máscara de água do Copernicus WorldDEM-30. Só rios com nome na fonte; os demais cursos de água existem na base e não foram desenhados.']), 's01_mapa-agua.png')
+        [IBF, 'Campo úmido: ' + S2F[11:], 'Rio do Boi: nome decidido pelo Lucas em 31/12/2026 (IBGE: Rio Pavão). Mar: máscara de água do Copernicus WorldDEM-30. Só rios com nome na fonte; os demais cursos de água existem na base e não foram desenhados.']), 's01_mapa-agua.png')
 
 
 if __name__ == '__main__':

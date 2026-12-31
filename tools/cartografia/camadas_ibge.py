@@ -8,12 +8,40 @@ from rasterio.features import shapes
 from scipy import ndimage
 from shapely import from_wkb, make_valid, simplify
 from shapely.geometry import LineString, Point, mapping, shape
-from shapely.ops import linemerge, unary_union
+from shapely.ops import linemerge, substring, unary_union
 import area
 
 SC, RS = 'BC25_SC', 'BC100_RS'
 BASES = {SC: ('bc25_sc_2020-10-01/bc25_sc_2020-10-01.gpkg', 'IBGE BC25 Santa Catarina 1:25.000', '2020 (ortofotos de 2010-2012)'),
          RS: ('bc100rs/bc100_rs_2021-09-30.gpkg', 'IBGE BC100 Rio Grande do Sul 1:100.000', '2021 (imagens de 2013 a 2020)')}
+
+# Trechos com nome decidido pelo Lucas (só o trecho; o resto da linha fica com o nome do IBGE e confirmar).
+# Início: a linha do IBGE cruza a borda do cânion (data/kml/bordas-itaimbezinho.kml). Fim: sai do cânion medido no DEM (camada 09).
+DECIDIDOS = [dict(base=SC, nome_ibge='Rio Pavão', nome='Rio do Boi', nome_fonte='Lucas, 31/12/2026', inicio=(-50.08031, -29.15937), fim=(-50.05528, -29.20371),
+                  nota='o IBGE chama de Rio Pavão; no cânion Itaimbezinho o nome é Rio do Boi. Falta confirmar onde o nome muda fora do cânion')]
+
+
+def dividir(b, nome, l, p):
+    """Separa o trecho decidido do resto da linha."""
+    for d in DECIDIDOS:
+        if d['nome_ibge'] != nome:
+            continue
+        if d['base'] != b:                        # a outra base desenha o mesmo rio acima do cânion
+            if l.distance(area.para_utm(Point(d["inicio"]))) < 1000:
+                p = {**p, 'nota_nome': d['nota'], 'confirmar': True}
+            continue
+        m = max(partes(l, 'LineString'), key=lambda x: x.length)
+        a, z = (area.para_utm(Point(d[k])) for k in ('inicio', 'fim'))
+        if max(m.distance(a), m.distance(z)) > 60:
+            continue
+        s0, s1 = sorted((m.project(a), m.project(z)))
+        resto = [x for x in partes(l, 'LineString') if x is not m] + [substring(m, 0, s0), substring(m, s1, m.length)]
+        meio = substring(m, s0, s1)
+        yield meio, {**p, 'nome': d['nome'], 'nome_fonte': d['nome_fonte'], 'nome_ibge': nome, 'km_no_setor': round(meio.length / 1000, 1), 'foz_no_mar': False}
+        for x in resto:
+            yield x, {**p, 'km_no_setor': round(x.length / 1000, 1), 'nota_nome': d['nota'], 'confirmar': True}
+        return
+    yield l, p
 
 
 def ler(arq, camada=None):
@@ -187,11 +215,11 @@ def main():
                         larg.append(next((k.length for k in partes(corte, 'LineString') if k.distance(q) < 1), np.nan))
             larg = np.array([v for v in larg if v == v and v < 700])
             foz = l.distance(todo_mar) < 300
-            F.append((l, dict(tipo='rio', nome=nome, km_no_setor=round(l.length / 1000, 1), foz_no_mar=bool(foz),
+            F += dividir(b, nome, l, dict(tipo='rio', nome=nome, km_no_setor=round(l.length / 1000, 1), foz_no_mar=bool(foz),
                               largura_mediana_m=round(float(np.median(larg))) if len(larg) >= 3 else None,
                               largura_max_m=round(float(np.percentile(larg, 95))) if len(larg) >= 3 else None,
                               largura_nota=None if len(larg) >= 3 else 'estreito demais para ter leito desenhado na fonte',
-                              fonte=BASES[b][1], ano=BASES[b][2], confirmar=False)))
+                              fonte=BASES[b][1], ano=BASES[b][2], confirmar=False))
     gravar('03-rios', F, 20)
 
 

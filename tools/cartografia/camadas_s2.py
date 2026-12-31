@@ -191,6 +191,8 @@ def main():
     l, n = ndimage.label(can)
     gs = {i: g for i in range(1, n + 1) if (l == i).sum() >= 120 for g in [unary_union([shape(s).buffer(0) for s, v in shapes((l == i).astype('u1'), l == i, transform=t3)])]}
     dono = {min(gs, key=lambda i: gs[i].distance(q)): k for k, q in pn.items()}
+    trecho = {p['nome']: area.para_utm(shape(f['geometry'])) for f in json.load(open(os.path.join(ib.SAIDA, f'{ib.ID.split("-")[0]}_03-rios.geojson')))['features']
+              for p in [f['properties']] if 'nome_fonte' in p}
     for i, g in gs.items():
         m = l == i
         cont = collections.Counter()
@@ -198,7 +200,9 @@ def main():
             if x.intersects(g):
                 cont[nm] += x.intersection(g).length
         proj = [dono[i]] if i in dono else []
-        F.append((g, dict(tipo='cânion ou vale encaixado', nome=' e '.join(proj) or None, rio_ibge=cont.most_common(1)[0][0] if cont else None, area_ha=round(g.area / 1e4),
+        ibge = cont.most_common(1)[0][0] if cont else None
+        dec = next((q for q in ib.DECIDIDOS if q['nome_ibge'] == ibge and g.intersects(trecho[q['nome']])), None)
+        F.append((g, dict(tipo='cânion ou vale encaixado', nome=' e '.join(proj) or None, rio=dec['nome'] if dec else ibge, rio_nome_fonte=dec['nome_fonte'] if dec else 'IBGE' if ibge else None, rio_ibge=ibge, area_ha=round(g.area / 1e4),
                           profundidade_max_m=round(float(prof[m].max())), profundidade_mediana_m=round(float(np.median(prof[m]))), fundo_m=round(float(z[m].min())),
                           borda_max_m=round(float(topo[m].max())), criterio='mais de 250 m abaixo da superfície que liga as bordas a até 1 km',
                           fonte=FDEM + ('; nome: KML do Lucas e docs/topografia' if proj else '; rio: IBGE'), ano='2010-2014', confirmar=not proj)))
