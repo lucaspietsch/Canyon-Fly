@@ -9,10 +9,12 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const V0=15,RAIO=10.5,FUNDO=2.3,MEIA=2.4,BICA=24.5;                              // m: centro do poço até a parede, raio, profundidade, meia largura e início da saída
 const raioEm=a=>RAIO*(1+.12*Math.sin(2*a+1)+.08*Math.sin(3*a+2));
 const geoMat={};
-/** matacão arredondado, liso e molhado */
+/* faces gastas do matacão: normal e distância ao centro */
+const CORTES=[[.8,.35,.48,.8],[-.62,.5,.6,.84],[-.3,-.2,-.93,.78],[.45,.2,-.87,.86],[.1,.96,-.25,.8],[-.94,.05,-.33,.82],[.55,.75,.36,.85]];
+/** matacão molhado: arredondado pela água, com faces gastas; o uv recebe o mapa de normais do basalto (sem ele ficava liso como argila) */
 export function geoMatacao(det=2){if(geoMat[det])return geoMat[det];const b=new IcosahedronGeometry(1,det);b.deleteAttribute('uv');b.deleteAttribute('normal');const g=mergeVertices(b),p=g.attributes.position,n=p.count;
- for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.1*Math.sin(x*2.3+1)+.09*Math.sin(y*2.9+z*1.7)+.05*Math.sin(z*5.1+x*3.7);p.setXYZ(i,x*k*1.12,y*k*.74,z*k*.94);}g.computeVertexNormals();
- const r=new Float32Array(n*4),v=new Float32Array(n);for(let i=0;i<n;i++){r[i*4]=.95;v[i]=.16*suave(.75,1,g.attributes.normal.getY(i));}g.setAttribute('color',new Float32BufferAttribute(new Float32Array(n*3).fill(.62),3));g.setAttribute('cfRocha',new Float32BufferAttribute(r,4));g.setAttribute('cfVeg',new Float32BufferAttribute(v,1));return geoMat[det]=g;}
+ for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.1*Math.sin(x*2.3+1)+.09*Math.sin(y*2.9+z*1.7)+.05*Math.sin(z*5.1+x*3.7);let a=x*k,b=y*k,c=z*k;for(const[u,v,w,h]of CORTES){const e=a*u+b*v+c*w-h;if(e>0){a-=u*e*.85;b-=v*e*.85;c-=w*e*.85;}}p.setXYZ(i,a*1.2,b*.82,c);}g.computeVertexNormals();
+ const r=new Float32Array(n*4),v=new Float32Array(n);for(let i=0;i<n;i++){r[i*4]=.7+.25*Math.sin(p.getX(i)*3+p.getZ(i)*2);v[i]=.16*suave(.75,1,g.attributes.normal.getY(i));}const uv=new Float32Array(n*2);for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);uv[i*2]=(x*.8+z*.55)*.42;uv[i*2+1]=(y*1.1+z*.5-x*.3)*.42;}g.setAttribute('uv',new Float32BufferAttribute(uv,2));g.setAttribute('color',new Float32BufferAttribute(new Float32Array(n*3).fill(.62),3));g.setAttribute('cfRocha',new Float32BufferAttribute(r,4));g.setAttribute('cfVeg',new Float32BufferAttribute(v,1));return geoMat[det]=g;}
 /** q = queda (x, z, nx, nz), nivel = altura da água (u), saida = primeiro ponto do rio {x,z,y} */
 export function criarPoco(q,nivel,saida){
  const local=(x,z)=>{const dx=(x-q.x)/U,dz=(z-q.z)/U;return[dz*q.nx-dx*q.nz,dx*q.nx+dz*q.nz];},mundo=(u,v)=>[q.x+(q.nx*v-q.nz*u)*U,q.z+(q.nz*v+q.nx*u)*U];
