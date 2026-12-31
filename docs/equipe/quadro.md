@@ -162,4 +162,4 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 
 - 31/12, decisão do Lucas: o rio do Itaimbezinho é o **Rio do Boi** (o IBGE diz "Rio Pavão").
 
-- 31/12, decisão do Lucas: o Dia 1 continua com o **Pit**. Ideia nova: vestiário para criar o personagem (`docs/equipe/tarefas/criador-personagem.md`); a posição na fila espera o OK dele.
+- 31/12, decisão do Lucas: o Dia 1 continua com o **Pit**. Ideia nova: vestiário para criar o personagem (`docs/equipe/tarefas/criador-personagem.md`), aprovado para depois do modo missão (Parte B) e antes da quadra piloto do centro. Piloto primeiro.
