@@ -32,7 +32,7 @@ const espalha=(nos,V,s)=>{const R=new Array(s.length).fill(0);for(let k=0;k<nos.
 /** a escarpa vista da linha, pelo perfil H(d) em metros: ângulo mais íngreme logo à frente, planalto atrás, topo e pé */
 export function escarpaEm(H,op=ESCARPA){let m=-9;for(let d=-20;d<=60;d+=op.passoM)m=Math.max(m,(H(d)-H(d+60))/60);let alto=-1e9;for(let d=0;d<=op.atrasM;d+=op.passoM)alto=Math.max(alto,H(-d));
  const topo=Math.max(H(0),H(-10),H(-20),H(-30));let v=-1e9,dB=60;for(let d=60;d<=op.peM;d+=15){const k=topo-H(d)-op.peTan*d;if(k>v){v=k;dB=d;}}   // pé: até onde a encosta cai mais que peTan
- return{ang:Math.atan(m)*180/Math.PI,alto,topo,dB,pe:H(dB)};}
+ return{ang:Math.atan(m)*180/Math.PI,alto,topo,dB,pe:H(dB),chao:Math.min(H(60),H(120),H(190))};}
 /** L: pontos {x,z,nx,nz,fixo?}; alt(x,z) em metros. Devolve a linha nova com par, topoR, baseR, peR, larg, tan (altitudes em metros). */
 export function ajustaBorda(L,alt,U,op=ESCARPA){
  const n=L.length;if(n<8)return L.map(p=>({...p,par:0,topoR:alt(p.x,p.z),baseR:alt(p.x,p.z),peR:alt(p.x,p.z),larg:60,tan:.7}));
@@ -53,10 +53,11 @@ export function ajustaBorda(L,alt,U,op=ESCARPA){
  /* trechos curtos demais não viram parede (nem buraco) */
  const limpa=(v,min)=>{for(let i=0;i<ok.length;){let j=i;while(j<ok.length&&ok[j]===ok[i])j++;if(ok[i]===v&&s[j-1]-s[i]<min&&(v===1||i>0&&j<ok.length))for(let k=i;k<j;k++)if(!(R[k].fixo>=1))ok[k]=1-v;i=j;}};limpa(0,45);limpa(1,op.comprimentoMinM);
  const par=ok.map((v,i)=>{if(!v)return 0;if(R[i].fixo>=1)return 1;const P=op.pontaM;let d=1e9;for(let j=i;j>=0&&s[i]-s[j]<P;j--)if(!ok[j]||j===0){d=s[i]-s[j];break;}for(let j=i;j<ok.length&&s[j]-s[i]<P;j++)if(!ok[j]||j===ok.length-1){d=Math.min(d,s[j]-s[i]);break;}return sst(0,P,d);});
- const peso=ok.map(v=>v||.001),m=(f,r)=>media(F.map(f),s,r,peso),topo=media(m(f=>f.topo,110),s,60,peso),baixo=F.map((_,i)=>{let v=1e9;for(let j=Math.max(0,i-4);j<=Math.min(F.length-1,i+4);j++)v=Math.min(v,F[j].alto);return v;}),alto=media(baixo,s,40,peso),pe=m(f=>f.pe,70),larg=m(f=>f.dB,70);
+ const peso=ok.map(v=>v||.001),m=(f,r)=>media(F.map(f),s,r,peso),topo=media(m(f=>f.topo,110),s,60,peso),baixo=F.map((_,i)=>{let v=1e9;for(let j=Math.max(0,i-4);j<=Math.min(F.length-1,i+4);j++)v=Math.min(v,F[j].alto);return v;}),alto=media(baixo,s,40,peso),pe=m(f=>f.pe,70),larg=m(f=>f.dB,70),chao=m(f=>f.chao,40);
  return R.map((p,i)=>{const H=PF[i],D0=H(0),D5=H(5.5),on=p.s??s[i],t=Math.max(Math.min(topo[i],alto[i]),D0-12),q=Math.max(1,t-pe[i]),W=larg[i];
   /* fração de rocha: a que o DEM pede com tálus de 32°, puxada para 2/3 (o DEM deita a escarpa) e variando ao longo da borda */
-  const f=prende(mix(1-.625*W/q,.68,.7)+.05*Math.sin(on/211+Math.sin(on/83)),op.rochaMin,op.rochaMax),b=Math.min(t-f*q,D5,H(12)),pr=Math.min(pe[i],b),tan=prende((b-pr)/Math.max(20,W-5),...op.talusTan);
+  /* a rocha não desce mais de 15 m abaixo do DEM dos 190 m à frente: numa encosta longa o corte ia a 128 m */
+  const f=prende(mix(1-.625*W/q,.68,.7)+.05*Math.sin(on/211+Math.sin(on/83)),op.rochaMin,op.rochaMax),b=Math.min(Math.max(t-f*q,chao[i]-15),D5,H(12)),pr=Math.min(pe[i],b),tan=prende((b-pr)/Math.max(20,W-5),...op.talusTan);
   return{...p,...normal(p,N[i]),par:par[i],topoR:t,baseR:b,peR:pr,larg:W,tan,D0,D5};});
 }
 /** altura (u) do terreno em volta da borda; q.lado em u, dem em u */

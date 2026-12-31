@@ -32,7 +32,7 @@ Código: `t3d/src/mundo/terreno/borda-dem.js` (linha), `bordas-perfil.js` (altur
 
 1. **O KML diz por onde a borda passa; o DEM diz onde a escarpa está.** Procura-se a quebra mais íngreme do DEM, a até 270 m para cada lado, e dela sobe-se até a **quebra superior**, onde o planalto começa a cair. É ali que passa o topo. (O DEM de 30 m deita a rocha: a parte mais íngreme fica no meio da escarpa.)
 2. **Só há parede com escarpa funda no DEM:** 35° ou mais em 60 m, 60 m ou mais de queda, vão do lado baixo, por 150 m ou mais. Fora disso `par` = 0 e o chão é a encosta do DEM. Nas pontas a parede some em 110 m.
-3. **Rocha em cima, tálus embaixo.** Cerca de 2/3 do desnível em rocha vertical (de 45% a 72%, conforme a inclinação do DEM) e o resto em tálus de 30° a 40°, até o pé da escarpa. O tálus nunca passa por cima do DEM.
+3. **Rocha em cima, tálus embaixo.** Cerca de 2/3 do desnível em rocha vertical (de 45% a 72%, conforme a inclinação do DEM) e o resto em tálus de 30° a 40°, até o pé da escarpa. O tálus nunca passa por cima do DEM, e a rocha não desce mais de 15 m abaixo do DEM dos 190 m à frente.
 4. **Vértice sem dono usa o DEM**, nunca a altura do planalto. Era a causa das paredes retas de 450 m a leste.
 5. **Nunca abertura sem parede.** O terreno só abre onde há parede desenhada; onde ela não está montada, a cortina guardada na célula volta como forro de rocha (`atualizaForro`). Parede, forro e terreno distante têm `userData.semCorte`: o corte por distância os escondia além de 2,7 km e aparecia o céu.
 6. **Além do alcance** (`ALCANCE_BORDAS`: 2.200 m na baixa, 3.100 m nas outras) a malha distante dos campos desenha as células na altura do DEM e desce por baixo delas quando são montadas.
