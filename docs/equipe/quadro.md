@@ -159,3 +159,5 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - Aberto: no Dia 1 o jogador é o Pit e o companheiro também é o Pit.
 
 - 31/12, Itaimbezinho `49197d0`: **2ª reprovação** (7/8/8/9/7/8). Colisão, lâmina e água aprovadas. Falta custo (+13 a +15% em 2 de 8 direções), entalhe liso acima da queda e riscos no pé da parede.
+
+- 31/12, decisão do Lucas: o rio do Itaimbezinho é o **Rio do Boi** (o IBGE diz "Rio Pavão").
