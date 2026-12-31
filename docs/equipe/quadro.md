@@ -144,6 +144,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 - 30/12: Supervisor **reprovou** os paredões (`b0ad26e`, 1ª vez): 7/6/9/8/8. Moldura corrigida e voo livre; faltam: furos na serra vistos de longe, parede começando 47 m abaixo da borda (mediana), lábio serrilhado. Com o 25 para corrigir. Fortaleza, número corrigido: 68% das paredes têm escarpa no DEM; 33% passam em todos os critérios.
 
 ## Padrão visual permanente (30/12/2026)
-- Gravado em `docs/padrao-visual.md`, na skill `padrao-visual` e nos 25 agentes. Auditoria em `docs/equipe/auditoria-visual.md`. `CLAUDE.md` aguarda o OK do Lucas.
+- Gravado em `docs/padrao-visual.md`, na skill `padrao-visual` e nos 25 agentes. Auditoria em `docs/equipe/auditoria-visual.md`. `CLAUDE.md` salvo com o OK do Lucas.
 - Teste: o agente 05 recebeu uma tarefa sobre os postes da praça, sem citar o padrão. Abriu a skill como primeiro arquivo, respondeu as 5 linhas e consultou o documento e a auditoria.
 - Itaimbezinho e paredões: correções retomadas depois da parada por limite de uso.
