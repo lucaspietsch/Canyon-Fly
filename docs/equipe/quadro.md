@@ -150,3 +150,6 @@ Estado: **Primeira leva em andamento** (OK do Lucas em 29/12/2026). Branch de tr
 
 ## Cartógrafo: mapa da região (31/12/2026)
 - Agente 26 criado. Só pesquisa. Tarefa em `docs/equipe/tarefas/cartografo-regiao.md`. Fase 0 em andamento; o piloto espera o OK do Lucas.
+
+## Patrimônio de Cambará (31/12/2026)
+- Regra ATUAL/PRESERVAR registrada em `docs/equipe/tarefas/patrimonio-cambara.md`; entra na quadra piloto do centro (item 8 da fila) e na parte de 2071. Faltam o pedido principal, o `links.txt` e os prints.
