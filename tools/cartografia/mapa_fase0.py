@@ -85,27 +85,22 @@ def main():
     agua[(agua == 1) & (lon < -50.5)[None, :]] = 2
     mar = agua == 1
     vs = cfg['vertices']
-    ext = cfg['extensao_vacaria']
-    k = [v[0] for v in vs].index(ext['entre'][1])
     pol = [v[1:] for v in vs]
-    polv = pol[:k] + [ext['vertice'][1:]] + pol[k:]
     costa = dilatar(~mar, cfg['faixa_mar_km']) & mar
     # a faixa de mar só vale no trecho de costa entre as margens sul e norte do polígono
     ls, ln = min(p[0] for p in pol) - 10 / KLAT, max(p[0] for p in pol) + 10 / KLAT
     costa &= ((lat > ls) & (lat < ln))[:, None]
-    P, PV = mascara(pol), mascara(polv)
+    P = mascara(pol)
     A = dilatar(P, cfg['margem_km']) | costa
-    AV = dilatar(PV, cfg['margem_km']) | costa
     km2 = lambda m: float((m * ACEL[:, None]).sum())
-    r = {'poligono': km2(P), 'com_vacaria': km2(PV), 'area_total': km2(A), 'area_total_com_vacaria': km2(AV),
-         'terra': km2(A & ~mar), 'mar': km2(A & mar)}
+    r = {'poligono': km2(P), 'area_total': km2(A), 'terra': km2(A & ~mar), 'mar': km2(A & mar)}
     donos = np.zeros((H, W), int)
     for i, s in enumerate(cfg['setores'], 1):
         donos[mascara(s['poligono']) & (donos == 0)] = i
         m = donos == i
-        r[s['id']] = {'total': km2(m & A), 'terra': km2(m & A & ~mar), 'mar': km2(m & A & mar), 'total_com_vacaria': km2(m & AV)}
-    r['sem_setor'] = km2(AV & (donos == 0))
-    dentro = {c[0]: bool(P[int(xy(*c[1:])[1]), int(xy(*c[1:])[0])]) for c in cfg['outras_cidades'] + [ext['vertice']]}
+        r[s['id']] = {'total': km2(m & A), 'terra': km2(m & A & ~mar), 'mar': km2(m & A & mar)}
+    r['sem_setor'] = km2(A & (donos == 0))
+    dentro = {c[0]: bool(P[int(xy(*c[1:])[1]), int(xy(*c[1:])[0])]) for c in cfg['outras_cidades']}
     print(json.dumps({'km2': r, 'dentro_do_poligono': dentro, 'bytes_lidos': lidos}, ensure_ascii=False, indent=1))
 
     gy, gx = np.gradient(alt, PX * 1000)
@@ -115,17 +110,14 @@ def main():
     img = np.repeat((np.round(base * luz / 11) * 11)[:, :, None], 3, 2)
     for i, s in enumerate(cfg['setores'], 1):
         c = np.array([int(s['cor'][j:j + 2], 16) for j in (1, 3, 5)])
-        m = (donos == i) & AV
-        f = np.where(A, .42, .20)[m][:, None]
-        img[m] = img[m] * (1 - f) + c * f
+        m = (donos == i) & A
+        img[m] = img[m] * .58 + c * .42
     img[mar] = img[mar] * .35 + np.array([176, 205, 226]) * .65
     img[agua == 2] = img[agua == 3] = (96, 150, 190)
     img[borda(~mar)] = (40, 70, 100)
-    listras = (np.add.outer(np.arange(H), np.arange(W)) // 9) % 2 == 0
     for i in range(1, len(cfg['setores']) + 1):
-        img[borda((donos == i) & AV)] = (255, 255, 255)
+        img[borda((donos == i) & A)] = (255, 255, 255)
     img[borda(A, 2)] = (90, 20, 20)
-    img[borda(AV, 2) & ~borda(A, 2) & ~A & listras] = (90, 20, 20)
     im = Image.fromarray(img.clip(0, 255).astype('u1'))
     PE = 150
     q = Image.new('RGB', (W, H + PE), 'white')
@@ -135,14 +127,9 @@ def main():
     tx = lambda p, t, f, **k: d.text(p, t, font=f, fill=k.pop('fill', 'black'), stroke_width=3, stroke_fill='white', **k)
     pts = [xy(*p) for p in pol]
     d.line(pts + pts[:1], fill='black', width=4)
-    va, vb, vv = xy(*pol[k - 1]), xy(*pol[k]), xy(*ext['vertice'][1:])
-    for a, b in ((va, vv), (vv, vb)):
-        n = int(np.hypot(b[0] - a[0], b[1] - a[1]) // 12)
-        for i in range(0, n, 2):
-            d.line([tuple(a[j] + (b[j] - a[j]) * (i + e) / n for j in (0, 1)) for e in (0, 1)], fill='black', width=3)
     lado = {'Porto Alegre': 'rb', 'Garopaba': 'e', 'São Joaquim': 'e', 'Caxias do Sul': 'e', 'Urubici': 'c', 'Vacaria': 'c',
             'Jacinto Machado': 'c', 'Osório': 'e', 'Tubarão': 'e', 'S. Francisco de Paula': 'e'}
-    for nome, la, lo in vs + [ext['vertice']] + cfg['outras_cidades']:
+    for nome, la, lo in vs + cfg['outras_cidades']:
         x, y = xy(la, lo)
         forte = any(nome == v[0] for v in vs)
         R = 7 if forte else 5
@@ -167,10 +154,10 @@ def main():
         d.rectangle([x, y + 2, x + 18, y + 18], fill=s['cor'])
         mil = f"{r[s['id']]['total']:,.0f}".replace(',', '.')
         d.text((x + 26, y), f"{i}. {s['nome']}: {mil} km²", font=fo(15, 0), fill='black')
-    d.text((16, H + 74), 'Linha preta: polígono pedido. Linha vinho: margem de 10 km + 10 km de mar. Tracejado e tom claro: extensão proposta para incluir Vacaria.', font=fo(14, 0), fill='black')
+    d.text((16, H + 74), 'Linha preta: polígono pedido. Linha vinho: margem de 10 km + 10 km de mar. Vacaria entrou como vértice em 31/12/2026, com o OK do Lucas.', font=fo(14, 0), fill='black')
     d.text((16, H + 96), 'Relevo, costa e lagoas: Copernicus WorldDEM-30 (GLO-30, dados de 2010-2014) e sua máscara de água. © DLR e.V. 2010-2014 e © Airbus Defence and Space', font=fo(12, 0), fill='#333')
     d.text((16, H + 112), 'GmbH 2014-2018, fornecido sob o COPERNICUS pela União Europeia e ESA; todos os direitos reservados. Sedes: municipios-brasileiros (MIT), a conferir com o IBGE.', font=fo(12, 0), fill='#333')
-    d.text((16, H + 128), 'Estradas, rios e limites municipais não desenhados: OSM e IBGE estão bloqueados neste ambiente.', font=fo(12, 0), fill='#333')
+    d.text((16, H + 128), 'Estradas, rios e limites municipais ficam nos mapas de cada setor.', font=fo(12, 0), fill='#333')
     cs = sorted(q.getcolors(1 << 24), reverse=True)[:256]
     pal = Image.new('P', (1, 1))
     pal.putpalette([v for _, c in cs for v in c])
