@@ -316,7 +316,7 @@ function plantaBlocos(geo, material, semente, max = 260){
 export function criarParedoesBasalto(M){
   const cfg = PAREDOES, Q = qualidade(), passos = cfg.passo[Q.nome] || cfg.passo.media, NIV = passos.length;
   const G = criaGeologia(7), material = materialBasalto(cfg), grupo = new Group(); grupo.name = "paredoes-basalto";
-  const S = { linhas: [], nos: [], fila: [], cache: new Map(), alvoSet: new Set(), relogio: 0, montados: 0, msUltimo: 0, ativo: !!cfg.ligado, tris: 0 };
+  const S = { linhas: [], nos: [], fila: [], cache: new Map(), alvoSet: new Set(), relogio: 0, montados: 0, msUltimo: 0, ativo: !!cfg.ligado, tris: 0, versao: 0 };
   if(S.ativo && M.cen?.grupo) M.cen.grupo.add(grupo);
 
   let materialLiquen = null;
@@ -355,6 +355,7 @@ export function criarParedoesBasalto(M){
     S.msUltimo = performance.now() - t0; S.montados++;
     if(!geo){ no.vazio = true; return; }
     const m = new Mesh(geo, no.L.op.liquen ? (materialLiquen ??= materialBasalto(cfg, ITAIM.liquen)) : material); m.name = "fortaleza-paredao-basalto-" + no.nivel; m.frustumCulled = true; m.receiveShadow = true; m.castShadow = cfg.sombras && no.nivel <= 1; m.matrixAutoUpdate = false; m.updateMatrix();
+    if(no.L.op.temChao) m.userData.semCorte = true;                                          // o corte por distância (corte-distancia.js) escondia a parede além de 2,7 km e o terreno ficava aberto
     const nt = no.nivel === 0 ? cfg.tufos[Q.nome] || 0 : 0; if(nt){ const I = plantaTufos(geo, nt, no.L.id * 31 + Math.round(no.sA)); if(I) m.add(I); }
     if(no.nivel <= 1 && no.L.op.talusGeo && cfg.talus.blocos){ const B = plantaBlocos(geo, material, no.L.id * 17 + Math.round(no.sA)); if(B) m.add(B); }
     no.mesh = m; S.cache.set(no.chave, no);
@@ -365,6 +366,9 @@ export function criarParedoesBasalto(M){
   function noEm(L, s, nivel = 0){ let n = S.nos.find(r => r.L === L && s >= r.sA && s <= r.sB); while(n && n.nivel > nivel) n = n.filhos.find(f => s <= f.sB) || n.filhos.at(-1); return n || null; }
   /** colunas da malha desse trecho: a que está na tela ou, antes de ela ser montada, a mesma calculada na hora */
   function malhaDe(no){ if(no.malha !== undefined) return no.malha; const g = no.mesh?.geometry || geraTrecho(G, no.L, no.sA, no.sB, ...passos[no.nivel], no.nivel <= 1, cfg); no.malha = g?.userData.malha || null; if(g && !no.mesh) g.dispose(); return no.malha; }
+  /** trechos desenhados agora: linha → [[início, fim]] em metros, já emendados; o terreno fecha onde não há nenhum (forro) */
+  function cobertura(){ const V = new Map(), ve = (n) => { if(n.mesh?.parent){ if(!V.has(n.L)) V.set(n.L, []); V.get(n.L).push([n.sA - .5, n.sB + .5]); } if(n.filhos) for(const f of n.filhos) ve(f); }; for(const n of S.nos) ve(n);
+    for(const [L, T] of V){ T.sort((a, b) => a[0] - b[0]); const J = [T[0]]; for(const t of T) if(t[0] <= J.at(-1)[1]) J.at(-1)[1] = Math.max(J.at(-1)[1], t[1]); else J.push(t); V.set(L, J); } return V; }
   const desenhados = new Map();
   const camW = { x: 0, y: 0, z: 0 };
   function tick(dt, Jog){
@@ -375,7 +379,7 @@ export function criarParedoesBasalto(M){
     if(S.relogio <= 0){ S.relogio = .3; const alvo = []; for(const r of S.nos) seleciona(r, J, alvo); S.alvo = alvo; S.alvoSet = new Set(alvo);
       /* raiz sem nada desenhado: primeiro a versão grossa dela inteira (aparece logo, sem buraco), depois o detalhe */
       const raizes = [...new Set(alvo.map(n => n.raiz))].filter(r => !desenhados.has(r) && !r.mesh && !r.vazio && temChao(r));
-      S.fila = raizes.concat(alvo.filter(n => !n.mesh && !n.vazio && n !== n.raiz).map(n => ({ n, d: distancia(n, J) })).sort((a, b) => a.d - b.d).map(x => x.n)); }
+      S.fila = raizes.concat(alvo.filter(n => !n.mesh && !n.vazio && !raizes.includes(n)).map(n => ({ n, d: distancia(n, J) })).sort((a, b) => a.d - b.d).map(x => x.n)); }
     const t0 = performance.now(); while(S.fila.length && (performance.now() - t0 < cfg.orcamentoMs)){ const n = S.fila.shift(); if(!n.mesh && !n.vazio) monta(n); }
     if(!S.alvo) return;
     /* troca por raiz, só quando todos os trechos novos dela estão prontos: nunca abre buraco nem sobrepõe níveis */
@@ -386,10 +390,10 @@ export function criarParedoesBasalto(M){
       const novo = new Set(lista.filter(n => n.mesh)); if(ant) for(const n of ant) if(!novo.has(n) && n.mesh) grupo.remove(n.mesh);
       for(const n of novo) if(!n.mesh.parent) grupo.add(n.mesh); desenhados.set(r, novo); }
     for(const n of S.alvo) if(n.mesh && n.L.op.tufosM) for(const c of n.mesh.children) if(c.name === "tufos-paredao") c.visible = distancia(n, J) < n.L.op.tufosM;   // moitas de menos de ~3 pixels não são desenhadas
-    S.tris = 0; for(const m of grupo.children) S.tris += m.geometry.index.count / 3;
+    let soma = 0; S.tris = 0; for(const m of grupo.children){ S.tris += m.geometry.index.count / 3; soma += m.id * 7 + m.geometry.id; } if(soma !== S.somaDesenho){ S.somaDesenho = soma; S.versao++; }
   }
 
-  return { nome: "paredoes-basalto", S, G, material, grupo, adicionaLinha, noEm, malhaDe, tick, semCongelar: true,
+  return { nome: "paredoes-basalto", S, G, material, grupo, adicionaLinha, noEm, malhaDe, cobertura, tick, semCongelar: true,
     get ativo(){ return S.ativo; },
     info: () => "paredões basalto: " + S.linhas.length + " linhas · " + grupo.children.length + " trechos · " + Math.round(S.tris / 1000) + "k tri · fila " + S.fila.length + " · " + S.msUltimo.toFixed(1) + " ms" };
 }

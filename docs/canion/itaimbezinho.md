@@ -30,11 +30,13 @@ Testes: `t3d/test/eq-03-itaimbezinho-piloto.test.mjs`.
 
 Código: `t3d/src/mundo/terreno/borda-dem.js` (linha), `bordas-perfil.js` (altura do chão), `bordas-itaimbezinho.js` (malha e parede). Teste: `t3d/test/eq-25-paredoes.test.mjs`.
 
-1. **O KML diz por onde a borda passa; o DEM diz onde a escarpa está.** Em cada ponto procura-se, a até 270 m para cada lado, a quebra mais íngreme do DEM, contínua ao longo da borda. Onde os dois discordam, vale o DEM.
-2. **Só há parede com escarpa no DEM:** 35° ou mais em 60 m, 25 m ou mais de queda, planalto atrás e o vão do lado baixo, por 120 m ou mais. Fora disso `par` = 0 e o chão é a encosta do DEM. Nas pontas a parede some em 55 m.
-3. **Topo e pé saem só da faixa íngreme.** A rocha vertical fica em cima e o tálus (30° a 38°) desce até o pé; a proporção muda com a largura da faixa no DEM.
+1. **O KML diz por onde a borda passa; o DEM diz onde a escarpa está.** Procura-se a quebra mais íngreme do DEM, a até 270 m para cada lado, e dela sobe-se até a **quebra superior**, onde o planalto começa a cair. É ali que passa o topo. (O DEM de 30 m deita a rocha: a parte mais íngreme fica no meio da escarpa.)
+2. **Só há parede com escarpa funda no DEM:** 35° ou mais em 60 m, 60 m ou mais de queda, vão do lado baixo, por 150 m ou mais. Fora disso `par` = 0 e o chão é a encosta do DEM. Nas pontas a parede some em 110 m.
+3. **Rocha em cima, tálus embaixo.** Cerca de 2/3 do desnível em rocha vertical (de 45% a 72%, conforme a inclinação do DEM) e o resto em tálus de 30° a 40°, até o pé da escarpa. O tálus nunca passa por cima do DEM.
 4. **Vértice sem dono usa o DEM**, nunca a altura do planalto. Era a causa das paredes retas de 450 m a leste.
-5. **Parede e terreno andam juntos:** mesmo alcance (`ALCANCE_BORDAS`: 2.200 m na baixa, 3.100 m nas outras), e a parede só é desenhada sobre célula montada.
-6. **Cor clara só na rocha.** A rocha do terreno usa os eixos fixos do mundo: com a direção da normal, saía com veios de madeira.
+5. **Nunca abertura sem parede.** O terreno só abre onde há parede desenhada; onde ela não está montada, a cortina guardada na célula volta como forro de rocha (`atualizaForro`). Parede, forro e terreno distante têm `userData.semCorte`: o corte por distância os escondia além de 2,7 km e aparecia o céu.
+6. **Além do alcance** (`ALCANCE_BORDAS`: 2.200 m na baixa, 3.100 m nas outras) a malha distante dos campos desenha as células na altura do DEM e desce por baixo delas quando são montadas.
+7. **Cor clara só na rocha**, e longe da borda (420 a 700 m) a cor da célula passa para a do campo vizinho.
+8. **Quedas:** o KML diz quais afluentes despencam; a água cai no ponto mais baixo da borda nova, no paredão mais perto.
 
 **Exceção:** o piloto do Itaimbezinho até o km 1,3 (`ITAIM.protegidoM`) mantém a borda e o fundo aprovados; em 300 m passa para a regra acima. O Fortaleza tem terreno e paredes próprios (`mundo/index.js`, `relevo-fortaleza.js`) e não segue esta regra.

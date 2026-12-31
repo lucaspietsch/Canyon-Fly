@@ -62,7 +62,7 @@ export function criarCampos(M){
   const grade=yield* prepararGradeCampo(ix,iz,TAM,PASSO,solo,(x,z)=>mascara(x,z)===0);
   if(!grade.indices.length)return null;materiaisComuns();const a=new Group(),col=[];a.name='campo-'+ix+','+iz;a.userData.grade=grade;a.userData.ix=ix;a.userData.iz=iz;a.userData.biomas=new Set();a.userData.plantas=[];let anexado=false;
   try {
-  for(let i=0;i<grade.pos.length;i+=3){const x=grade.pos[i],z=grade.pos[i+2],h=grade.pos[i+1],decl=Math.max(Math.abs(grade.piso(x+U,z)-h),Math.abs(grade.piso(x,z+U)-h))/U,tipo=biomaCampo(x,z,decl),c=corAltitude(CORES[tipo],h),k=.88+ruidoCampo(x/(30*U),z/(30*U),21)*.24;col.push(c[0]*k,c[1]*k,c[2]*k);a.userData.biomas.add(tipo);if(i%96===0)yield;}
+  for(let i=0;i<grade.pos.length;i+=3){const x=grade.pos[i],z=grade.pos[i+2],h=grade.pos[i+1],decl=Math.max(Math.abs(grade.piso(x+U,z)-h),Math.abs(grade.piso(x,z+U)-h))/U,tipo=biomaCampo(x,z,decl),c=corEm(x,z,h,tipo);col.push(...c);a.userData.biomas.add(tipo);if(i%96===0)yield;}
   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(grade.pos,3));geo.setAttribute('color',new Float32BufferAttribute(col,3));geo.setIndex(grade.indices);geo.computeVertexNormals();const mesh=new Mesh(geo,materiais.solo);mesh.userData.pisoCaminhavel=true;a.add(mesh);
   // Vegetação em instâncias compartilhadas; áreas molhadas recebem juncos, sem obstáculos invisíveis.
   const grupos={folhosa:[],araucaria:[],junco:[]};for(let j=0;j<8;j++){yield;for(let i=0;i<8;i++){const x=(ix+(i+.2+.6*hashCampo(ix*8+i,iz*8+j,2))/8)*TAM,z=(iz+(j+.2+.6*hashCampo(ix*8+i,iz*8+j,3))/8)*TAM;if(peso(x,z)<.2)continue;const h=grade.piso(x,z),slope=Math.max(Math.abs(grade.piso(x+U,z)-h),Math.abs(grade.piso(x,z+U)-h))/U,tipo=biomaCampo(x,z,slope);if(slope>.5)continue;
@@ -71,25 +71,33 @@ export function criarCampos(M){
   g.add(a);S.vivos.set(key,a);anexado=true;return a;
   } finally { if(!anexado)descarta(a); }
  }
- /* a malha distante é larga e parava antes da divisa com as células dos cânions, deixando um rasgo; agora a última fileira passa por baixo do terreno delas */
- function porBaixo(x,z,p){let h=Infinity;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)h=Math.min(h,orig.relevo(x+i*p/2,z+j*p/2));return h;}
+ /* CÉLULAS DOS CÂNIONS NA MALHA DISTANTE: longe elas ainda não estão montadas, e antes o chão delas faltava (rasgos e picos
+    soltos além de 3 km). Agora a malha distante passa por todas: na altura certa onde a célula não está montada e, onde está,
+    por baixo do ponto mais baixo dela em volta do vértice. Muda junto com a montagem das células. */
+ const CEL=450*U;
+ function porCelula(x,z,p){const m=new Map();for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const a=x+i*p/2,b=z+j*p/2,k=Math.floor(a/CEL)+','+Math.floor(b/CEL);if(!M.bordasItaimbezinho.S.celulas.has(k))continue;const h=orig.relevo(a,b);m.set(k,Math.min(m.get(k)??Infinity,h));}return[...m];}
+ function assentaDivisa(malha){const B=M.bordasItaimbezinho?.S,D=malha?.userData.divisa;if(!B||!D||malha.userData.celV===B.celV)return;malha.userData.celV=B.celV;const P=malha.geometry.attributes.position;let mudou=false;
+  for(const{k,h,cel}of D){let y=h;for(const[c,b]of cel)if(B.vivos.has(c)||B.distantes.has(c))y=Math.min(y,b);y-=6*U;if(Math.abs(P.array[k*3+1]-y)>.01){P.array[k*3+1]=y;mudou=true;}}
+  if(mudou)P.needsUpdate=true;}
  function* preparaDistante(x,z){
   const n=leves?32:48, passo=8192*U/n, pos=new Float32Array((n+1)**2*3);
-  const cores=new Float32Array(pos.length),valido=new Uint8Array((n+1)**2);
+  const cores=new Float32Array(pos.length),valido=new Uint8Array((n+1)**2),divisa=[];
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
     const k=j*(n+1)+i,px=x-4096*U+i*passo,pz=z-4096*U+j*passo,key=px+','+pz;
     let amostra=cacheDistante.get(key);
     if(!amostra){
-      let valido=!parqueReservado(px,pz),h=valido?analitica(px,pz):0;if(!valido&&M.bordasItaimbezinho?.S.celulas.has(Math.floor(px/(450*U))+','+Math.floor(pz/(450*U)))&&distParque(px,pz)>passo){h=porBaixo(px,pz,passo);valido=2;}
-      amostra={h,c:CORES[biomaCampo(px,pz)],valido};
+      let valido=!parqueReservado(px,pz),h=valido?analitica(px,pz):0;if(!valido&&M.bordasItaimbezinho?.S.celulas.has(Math.floor(px/(450*U))+','+Math.floor(pz/(450*U)))&&distParque(px,pz)>passo){h=orig.relevo(px,pz);valido=2;}
+      const cel=valido&&M.bordasItaimbezinho?porCelula(px,pz,passo):[];
+      amostra={h,c:CORES[biomaCampo(px,pz)],valido,cel};
       if(cacheDistante.size>=3500)cacheDistante.delete(cacheDistante.keys().next().value);
       cacheDistante.set(key,amostra);
     }
+    if(amostra.cel.length)divisa.push({k,h:amostra.h,cel:amostra.cel});
     pos[k*3]=px;pos[k*3+1]=amostra.h-6*U;pos[k*3+2]=pz;
     cores.set(corAltitude(amostra.c,amostra.h),k*3);valido[k]=amostra.valido;
     if((k+1)%8===0)yield;
   }
-  const idx=[],liga=(a,b,c)=>valido[a]&&valido[b]&&valido[c]&&Math.min(valido[a],valido[b],valido[c])===1;   // 1 = campo; 2 = célula de borda (o triângulo da divisa entra por baixo dela)
+  const idx=[],liga=(a,b,c)=>valido[a]&&valido[b]&&valido[c];   // 1 = campo; 2 = célula de borda
   for(let j=0;j<n;j++){
     for(let i=0;i<n;i++){
       const a=j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;
@@ -102,7 +110,7 @@ export function criarCampos(M){
   geo.setAttribute('color',new Float32BufferAttribute(cores,3));geo.setIndex(idx);geo.computeVertexNormals();
   if(distante){g.remove(distante);distante.geometry.dispose();}
   distante=new Mesh(geo,materiais.solo);distante.name='campos-paisagem-distante';distante.renderOrder=3;
-  distante.userData.cx=x;distante.userData.cz=z;g.add(distante);
+  distante.userData.cx=x;distante.userData.cz=z;distante.userData.divisa=divisa;assentaDivisa(distante);g.add(distante);
   // O fundo cobre também a área próxima enquanto os blocos detalhados são preparados.
  }
  /* vegetação por altitude: o campo é do planalto; abaixo de ~900 m a encosta é toda mata fechada, na cor do vale do Fortaleza */
@@ -116,6 +124,7 @@ export function criarCampos(M){
    const w=nx+1;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=o+j*w+i;idx.push(a,a+w,a+1,a+1,a+w,a+w+1);}};
   faixa(E[1],E[1]+L,N[2]-L,E[3]+L);faixa(400,E[1],E[3],E[3]+L);faixa(N[0],E[1],N[2]-L,N[2]);faixa(N[0],E[0],N[3],N[3]+L);faixa(E[0],400,E[3],E[3]+L);faixa(E[0]-L,E[0],N[3]+L,E[3]+L);faixa(N[0]-L,N[0],N[2]-L,N[3]+L);
   const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(pos,3));geo.setAttribute('color',new Float32BufferAttribute(cor,3));geo.setIndex(idx);geo.computeVertexNormals();materiaisComuns();saia=new Mesh(geo,materiais.solo);saia.name='fortaleza-saia';saia.renderOrder=3;g.add(saia);}
+ function corEm(x,z,h,tipo=biomaCampo(x,z)){const c=corAltitude(CORES[tipo],h),k=.88+ruidoCampo(x/(30*U),z/(30*U),21)*.24;return[c[0]*k,c[1]*k,c[2]*k];}
  function descarta(a){a.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)o.geometry.dispose();if(o.isInstancedMesh)o.dispose();});a.removeFromParent();}
  function remove(k,a){descarta(a);S.vivos.delete(k);}
  function planeja(J, raio, adiante) {
@@ -177,6 +186,7 @@ export function criarCampos(M){
    const z = Math.floor((J.z + vz * .65) / (TAM * 2)) * TAM * 2;
    preparandoDistante = { x, z, tarefa: preparaDistante(x, z) };
   }
+  assentaDivisa(distante);
   const fim = performance.now() + (leves ? 1.5 : 3);
   const maxPassos = leves ? 48 : 96;
   let concluidos = 0;
@@ -229,5 +239,5 @@ export function criarCampos(M){
  materiaisComuns();
  M.estrada.aoMudar?.(desliga);
  M.dem?.aoCarregar?.(desliga);
- return { S, g, tick, desliga, peso, altura, analitica, bioma: biomaCampo };
+ return { S, g, tick, desliga, peso, altura, analitica, corEm, bioma: biomaCampo };
 }
